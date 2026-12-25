@@ -35,10 +35,6 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: Your location decides which sky the radar shows.
-    entitlements:
-      path: Generated/App.entitlements
-      properties:
-        com.apple.security.application-groups: [group.com.unknownexecutable.nearbyaircraft]
   RadarWidget:
     type: app-extension
     platform: iOS
@@ -62,10 +58,6 @@ targets:
         NSLocationWhenInUseUsageDescription: Your location decides which sky the radar shows.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    entitlements:
-      path: Generated/Widget.entitlements
-      properties:
-        com.apple.security.application-groups: [group.com.unknownexecutable.nearbyaircraft]
 schemes:
   NearbyAircraft:
     build:

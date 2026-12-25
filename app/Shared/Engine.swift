@@ -9,13 +9,11 @@ struct Choice: Hashable {
     var key: String { "state " + radius + (ground ? " ground" : "") }
 }
 
-/// Files that the app and its widgets share.
+/// Small files. The app and its widget each keep their own.
 enum Store {
-    static let group = "group.com.unknownexecutable.nearbyaircraft"
     private static let folder: URL = {
         let files = FileManager.default
-        let base = files.containerURL(forSecurityApplicationGroupIdentifier: group) ?? files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let folder = base.appendingPathComponent("radar", isDirectory: true)
+        let folder = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("radar", isDirectory: true)
         try? files.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
     }()
