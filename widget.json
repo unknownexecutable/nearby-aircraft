@@ -1,0 +1,28 @@
+{
+ "skill": "e73a1e9e.fa39f3be",
+ "harness": "1.7",
+ "name": "Nearby Aircraft",
+ "prompt": "A narrow Home Screen widget with a mini radar map of the aircraft in my vicinity, from the free adsb.lol API, on OpenStreetMap data, updating live with ft and spd. The airplanes glide on with their direction, turn and speed, and the course is adapted when new data comes. Only the closest aircraft is red. City names show where there is room. Corners mark military aircraft, a red ring closes until the closest is overhead, and a white ring fills once over the 6 minutes after a refresh, with a tap on the map to refresh",
+ "hosts": [
+  "api.adsb.lol",
+  "postpass.geofabrik.de",
+  "adsb.lol"
+ ],
+ "location": true,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "asked",
+   "words": "updating live with ft and spd",
+   "minutes": 5,
+   "wanted": 1
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": "second"
+  }
+ ]
+}

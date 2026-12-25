@@ -1,0 +1,24 @@
+name: TestFlight
+# Signs the app with Apple's cloud signing and uploads it. Needs the secrets ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID.
+on: workflow_dispatch
+jobs:
+  upload:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          APP=$(ls -d /Applications/Xcode*.app | grep -v -i beta | sort -V | tail -1); echo "DEVELOPER_DIR=$APP/Contents/Developer" >> "$GITHUB_ENV"
+          brew install xcodegen; cd app && sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"$(date -u +%y%m%d%H%M)\"/" project.yml && xcodegen generate
+      - env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"; printf '%s\n' "$P8" | tr -d '\r' > "$KEY"; cd app
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -quiet -project NearbyAircraft.xcodeproj -scheme NearbyAircraft -configuration Release -destination 'generic/platform=iOS' -archivePath build/app.xcarchive "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic archive
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string upload" -c "Add :teamID string $TEAM" -c "Add :signingStyle string automatic" options.plist
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist options.plist -exportPath build/out "${AUTH[@]}"
