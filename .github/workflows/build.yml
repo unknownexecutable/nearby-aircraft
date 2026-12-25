@@ -1,6 +1,9 @@
 name: Build
 # Compiles the app, runs it in the simulator over a test place and keeps a picture.
-on: [push, workflow_dispatch]
+on:
+  push: { branches: [main], paths-ignore: ['README.md', '.github/workflows/testflight.yml'] }
+  workflow_dispatch:
+permissions: { contents: write }
 jobs:
   build:
     runs-on: macos-latest
@@ -15,7 +18,7 @@ jobs:
       - name: Compile
         run: |
           cd app && set -o pipefail
-          xcodebuild -project NearbyAircraft.xcodeproj -scheme NearbyAircraft -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning: .*\.swift|BUILD|\*\*" | sort -u | head -60
+          xcodebuild -project NearbyAircraft.xcodeproj -scheme NearbyAircraft -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee full.log | grep -E "error:|warning: .*\.swift|BUILD|\*\*" | sort -u | head -60 | tee compile.txt
       - name: Start a virtual iPhone
         timeout-minutes: 8
         run: |
@@ -30,6 +33,9 @@ jobs:
           xcrun simctl launch --stdout="$PWD/log.txt" --stderr="$PWD/log.txt" "$ID" "$B"
           for i in 1 2 3; do sleep 12; xcrun simctl io "$ID" screenshot "shot-$i.png"; done
           cat log.txt | head -40; xcrun simctl spawn "$ID" log show --last 2m --predicate 'process == "NearbyAircraft"' --style compact 2>/dev/null | grep -i -E "radar|error" | head -20 || true
-      - uses: actions/upload-artifact@v4
+      - name: Keep the pictures on the branch results
         if: always()
-        with: { name: pictures, path: "app/*.png", if-no-files-found: ignore }
+        run: |
+          mkdir -p out; cp app/*.png app/*.txt out/ 2>/dev/null || true; ls out
+          cd out && git init -q -b results && git add -A && git -c user.name=build -c user.email=build@users.noreply.github.com commit -q --allow-empty -m "Run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" results
