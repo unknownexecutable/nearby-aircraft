@@ -1,0 +1,104 @@
+# The source of NearbyAircraft.xcodeproj. Run `xcodegen generate` after a change.
+name: NearbyAircraft
+options:
+  developmentLanguage: en
+  localPackagesGroup: Packages
+  groupSortPosition: top
+  deploymentTarget: { iOS: "26.0" }
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+fileGroups: [Config, README.md, ARCHITECTURE.md]
+packages:
+  NearbyAircraftKit: { path: Packages/NearbyAircraftKit }
+
+targetTemplates:
+  Base:
+    platform: iOS
+    sources: [Shared]
+    dependencies:
+      - { package: NearbyAircraftKit, products: [NearbyAircraftCore, NearbyAircraftPresentation] }
+
+targets:
+  NearbyAircraft:
+    templates: [Base]
+    type: application
+    sources: [App]
+    dependencies: [{ target: Widgets }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Nearby Aircraft
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false, UISceneConfigurations: {} }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # Allows 120 frames per second while the user moves the map.
+        CADisableMinimumFrameDurationOnPhone: true
+        NSLocationWhenInUseUsageDescription: The app shows the aircraft around you. Your location is rounded before it is sent to the aircraft databases.
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [$(APP_IDENTIFIER).refresh]
+        CFBundleURLTypes: [{ CFBundleURLName: $(APP_IDENTIFIER), CFBundleURLSchemes: [nearbyaircraft] }]
+        AppGroup: $(APP_GROUP)
+    entitlements:
+      path: App/NearbyAircraft.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP)]
+
+  Widgets:
+    templates: [Base]
+    type: app-extension
+    sources: [Widgets, { path: App/Localizable.xcstrings, buildPhase: resources }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER).widget
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Nearby Aircraft
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        NSWidgetWantsLocation: true
+        NSLocationWhenInUseUsageDescription: The widget shows the aircraft around you. Your location is rounded before it is sent to the aircraft databases.
+        AppGroup: $(APP_GROUP)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    entitlements:
+      path: Widgets/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP)]
+
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: NearbyAircraft }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: NearbyAircraft
+
+schemes:
+  NearbyAircraft:
+    build: { targets: { NearbyAircraft: all, Widgets: all, UITests: [test] } }
+    run: { config: Debug }
+    test:
+      config: Debug
+      targets:
+        - UITests
+        - package: NearbyAircraftKit/NearbyAircraftCoreTests
+        - package: NearbyAircraftKit/NearbyAircraftPresentationTests
+    profile: { config: Release }
+    analyze: { config: Debug }
+    archive: { config: Release }

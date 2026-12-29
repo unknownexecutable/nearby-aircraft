@@ -1,0 +1,70 @@
+import NearbyAircraftCore
+import NearbyAircraftPresentation
+import SwiftUI
+
+/// Chooses which aircraft the map shows.
+struct FilterScreen: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack {
+            Form { FilterFields(filter: $model.settings.mapFilter, units: model.settings.units) }
+                .navigationTitle("Filter")
+                .toolbar {
+                    Button("Reset") { model.settings.mapFilter = TrackFilter() }
+                        .disabled(model.settings.mapFilter.isEmpty)
+                }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// The fields of a filter for the map or for an alert.
+struct FilterFields: View {
+    @Binding var filter: TrackFilter
+    let units: UnitSystem
+
+    var body: some View {
+        Section("Aircraft") {
+            ForEach(AircraftGroup.allCases, id: \.self) { group in
+                Toggle(isOn: $filter[includes: group]) { Text(group.name) }
+            }
+            Toggle("Emergencies only", isOn: $filter.isInDistress)
+        }
+        Section("Altitude (\(units.lengthUnit.symbol))") {
+            NumberField("Lowest", value: $filter.minimumAltitude[feetIn: units])
+            NumberField("Highest", value: $filter.maximumAltitude[feetIn: units])
+        }
+        Section("Speed (\(units.speedUnit.symbol))") {
+            NumberField("Lowest", value: $filter.minimumSpeed[knotsIn: units])
+            NumberField("Highest", value: $filter.maximumSpeed[knotsIn: units])
+        }
+        Section {
+            TextField("Types, such as B73*, A388", value: $filter.typeNames, format: .nameList)
+            TextField("Flights or registrations", value: $filter.flightNames, format: .nameList)
+            TextField("Airlines, such as UAL, DLH", value: $filter.airlineCodes, format: .nameList)
+            TextField("Countries, such as US, DE", value: $filter.countryCodes, format: .nameList)
+        } header: {
+            Text("Names")
+        } footer: {
+            Text("A question mark stands for any character, and a star at the end for any continuation.")
+        }
+        .textInputAutocapitalization(.characters)
+        .autocorrectionDisabled()
+    }
+}
+
+struct NumberField: View {
+    private let title: LocalizedStringKey
+    @Binding private var value: Double?
+
+    init(_ title: LocalizedStringKey, value: Binding<Double?>) {
+        self.title = title
+        _value = value
+    }
+
+    var body: some View {
+        TextField(title, value: $value, format: .number.precision(.fractionLength(0...1))).keyboardType(.decimalPad)
+    }
+}
