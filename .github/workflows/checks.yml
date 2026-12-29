@@ -1,0 +1,66 @@
+name: Checks
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the format
+        run: swift format lint --strict --recursive App Shared Widgets UITests Packages
+      - name: Check that the Xcode project contains all files
+        run: |
+          find App Shared Widgets UITests -name "*.swift" -printf "%f\n" | while read -r file; do
+            grep --quiet --fixed-strings "/* $file */" NearbyAircraft.xcodeproj/project.pbxproj \
+              || { echo "$file is missing. Run xcodegen generate."; exit 1; }
+          done
+      - name: Install SQLite
+        run: apt-get update && apt-get install --yes libsqlite3-dev
+      - name: Test the package
+        # In Swift 6.1 for Linux, the library for Observation refers to a function that no other library contains.
+        run: swift test --package-path Packages/NearbyAircraftKit -Xlinker --allow-shlib-undefined
+
+  app:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select the latest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Select a simulator
+        run: |
+          id=$(xcrun simctl list devices available --json | jq --raw-output '
+            [.devices | to_entries[] | select(.key | contains("iOS"))] | sort_by(.key) | last
+            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid')
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+      - name: Build and test the app
+        run: |
+          set -o pipefail
+          xcodebuild test -project NearbyAircraft.xcodeproj -scheme NearbyAircraft \
+            -destination "id=$SIMULATOR" -resultBundlePath result.xcresult CODE_SIGN_IDENTITY=- \
+            | tee build.log | grep -E "error:|warning:|Test Case|✘|Test run with|\*\* "
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            build.log
+            result.xcresult
+          retention-days: 7

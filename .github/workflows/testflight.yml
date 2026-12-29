@@ -1,0 +1,63 @@
+name: TestFlight
+
+# Signs the app with a certificate that Apple manages, and uploads it.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read the API key
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in KEY KEY_ID ISSUER_ID TEAM_ID; do
+            [ -n "${!name}" ] || { echo "::error::The secret for $name is missing."; exit 1; }
+          done
+          printf '%s\n' "$KEY" | tr -d '\r' > "$RUNNER_TEMP/key.p8"
+      - name: Select the latest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive -project NearbyAircraft.xcodeproj -scheme NearbyAircraft \
+            -destination 'generic/platform=iOS' -archivePath build/NearbyAircraft.xcarchive \
+            CURRENT_PROJECT_VERSION="$(date -u +%y%m%d%H%M)" DEVELOPMENT_TEAM="$TEAM_ID" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            | grep -E "error:|warning:|\*\* "
+      - name: Upload
+        run: |
+          cat > ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key><string>app-store-connect</string>
+              <key>destination</key><string>upload</string>
+              <key>teamID</key><string>$TEAM_ID</string>
+              <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/NearbyAircraft.xcarchive \
+            -exportOptionsPlist ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+      - name: Delete the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
