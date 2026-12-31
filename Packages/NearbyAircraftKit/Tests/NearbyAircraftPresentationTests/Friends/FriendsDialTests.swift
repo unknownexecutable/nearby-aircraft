@@ -78,6 +78,17 @@ struct FriendsDialTests {
         #expect(glow == glow.sorted(by: >))
     }
 
+    @Test("leave free places for others in an invitation")
+    func invites() {
+        func freePlaces(_ dial: FriendsDial) -> Int {
+            (dial.drawing.shapes + dial.invitationDrawing().shapes).count { $0.style == .dashedLine }
+        }
+        #expect(freePlaces(dial([])) == 3)
+        #expect(freePlaces(dial([friend("South", at: LocalPoint(x: 0, y: -100))])) == 3)
+        // In the northeast, a hundred miles away, somebody already lives where a place would be.
+        #expect(freePlaces(dial([friend("Northeast", at: LocalPoint(x: 62, y: 79))])) < 3)
+    }
+
     @Test("make an aircraft turn to them by the shortest way")
     func turnsAircraft() {
         #expect(abs(FriendsDial.angle(toward: CGSize(width: 1, height: -100), from: 350) - 360.6) < 0.1)

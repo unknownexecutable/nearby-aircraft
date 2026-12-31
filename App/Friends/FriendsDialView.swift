@@ -204,7 +204,7 @@ extension FriendsModel.Recipient {
 }
 
 /// The beam of the radar, and the friends whom it meets.
-private struct DialBeam: View {
+struct DialBeam: View {
     let dial: FriendsDial
 
     var body: some View {

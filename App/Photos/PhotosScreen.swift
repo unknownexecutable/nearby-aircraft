@@ -18,7 +18,17 @@ struct PhotosScreen: View {
             }
             .tabViewStyle(.page)
             .navigationTitle(title)
-            .overlay { if photos.isEmpty { ContentUnavailableView("No photos", systemImage: "photo") } }
+            .overlay {
+                if photos.isEmpty {
+                    ContentUnavailableView {
+                        Label("No photos", systemImage: "photo")
+                    } description: {
+                        Text("Take one of an aircraft, and the app finds out which one it is.")
+                    } actions: {
+                        Button("Look up", systemImage: "viewfinder") { model.openSight() }.buttonStyle(.glass)
+                    }
+                }
+            }
             .onChange(of: photos.last?.id, initial: true) { selection = photos.last?.id }
             .alert(for: $failure)
         }
@@ -39,12 +49,18 @@ private struct PhotoPage: View {
 
     var body: some View {
         List {
-            preview
+            Section {
+                preview
+            } footer: {
+                Text(photo.date, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute())
+            }
             if let type = photo.sighting?.type { cardSection(type) }
             if photo.isDirectionKnown { aircraft }
             if let failure = photo.libraryFailure { librarySection(failure) }
         }
         .disabled(photo.isBeingStored)
+        .animation(.snappy, value: photo.aircraft?.id)
+        .sensoryFeedback(.selection, trigger: photo.aircraft?.id)
         .task { await model.photos.loadPreview(of: photo.id) }
     }
 
@@ -121,7 +137,11 @@ private struct PhotoPage: View {
             } else if case .loaded = photo.preview {
                 Button("Put it on the card", systemImage: "photo") { Task { await putOnCard() } }
             }
-            if let points = photo.sighting?.points, points > 0 { Text("+^[\(points) point](inflect: true)") }
+            if let points = photo.sighting?.points, points > 0 {
+                Text("+^[\(points) point](inflect: true)")
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(Color(.evening(0.1)))
+            }
         }
     }
 
@@ -156,11 +176,21 @@ private struct CandidateRow: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let distance = model.settings.units.text(distance: candidate.position.slantRange)
         LabeledContent {
-            if isSelected { Image(systemName: "checkmark").accessibilityLabel("Selected") }
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(isSelected ? AnyShapeStyle(Color(.ink)) : AnyShapeStyle(.secondary))
+                .contentTransition(.symbolEffect(.replace))
+                .accessibilityHidden(true)
         } label: {
-            Text(candidate.track.typeName)
-            Text("\(candidate.track.name), \(model.settings.units.text(distance: candidate.position.slantRange))")
+            HStack(spacing: 12) {
+                AircraftSymbolView(track: candidate.track)
+                VStack(alignment: .leading) {
+                    Text(verbatim: candidate.track.typeName)
+                    Text("\(candidate.track.name), \(distance)").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

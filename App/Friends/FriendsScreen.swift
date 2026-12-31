@@ -146,10 +146,6 @@ private struct NewsRow: View {
     }
 }
 
-extension FriendProfile {
-    var initial: String { name.prefix(1).uppercased() }
-}
-
 /// Shows the radar of the user to everybody in a FaceTime call.
 private struct WatchTogetherSection: View {
     @Environment(AppModel.self) private var model

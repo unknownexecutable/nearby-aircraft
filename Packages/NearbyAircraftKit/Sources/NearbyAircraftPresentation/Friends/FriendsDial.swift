@@ -119,10 +119,35 @@ public struct FriendsDial: Sendable {
             drawing.add(line, .line(width: isLong ? 1.3 : 0.8), .phosphor, opacity: isLong ? 0.8 : 0.45)
         }
         if isEmpty {
-            for (direction, radius) in [(38, 96), (152, 122), (266, 108)] as [(Degrees, Double)] {
-                let place = point(toward: direction, radius: radius)
-                drawing.add(.circle(around: place, radius: placeDiameter / 2), .dashedLine, .flash, opacity: 0.8)
+            for place in freePlaces { drawing.add(freePlace: place) }
+        }
+        return drawing
+    }
+
+    /// Where a friend could still appear, as an example. Nobody lives there.
+    private static let freePlaces = [(38, 96), (152, 122), (266, 108)].map { (direction: Degrees, radius: Double) in
+        point(toward: direction, radius: radius)
+    }
+
+    /// The friends as simple circles, and free places between them for the next ones.
+    public func invitationDrawing() -> LineDrawing {
+        var drawing = LineDrawing()
+        let font = StrokeFont(height: 13, lineWidth: 1.6)
+        for place in places {
+            let circle = [LineDrawing.Element].circle(around: place.position, radius: Self.placeDiameter / 2)
+            // The rings of the dial would cross the letter.
+            drawing.add(circle, .area, .background)
+            drawing.add(circle, .line(width: 1.6), .ink)
+            let position = CGPoint(x: place.position.x, y: place.position.y - font.height / 2)
+            drawing.write(place.friend.initial, at: position, in: font, .ink, alignment: .center)
+        }
+        // Without friends, the dial already shows the free places.
+        guard !places.isEmpty else { return drawing }
+        for free in Self.freePlaces {
+            let isFree = places.allSatisfy { place in
+                hypot(place.position.x - free.x, place.position.y - free.y) > Self.placeDiameter + 6
             }
+            if isFree { drawing.add(freePlace: free) }
         }
         return drawing
     }
@@ -188,5 +213,15 @@ extension FriendsDial {
     /// - Parameter angle: The one that it has now. It can be more than a full turn.
     public static func angle(toward offset: CGSize, from angle: Degrees) -> Degrees {
         angle + signedDegrees(direction(of: offset) - angle)
+    }
+}
+
+extension FriendProfile {
+    public var initial: String { name.prefix(1).uppercased() }
+}
+
+extension LineDrawing {
+    fileprivate mutating func add(freePlace place: CGPoint) {
+        add(.circle(around: place, radius: FriendsDial.placeDiameter / 2), .dashedLine, .flash, opacity: 0.8)
     }
 }
