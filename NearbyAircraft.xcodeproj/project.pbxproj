@@ -35,6 +35,7 @@
 		28D0BF16E95C8900E1ACBA8E /* SpokenText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA12A25FED4744DB420B18F /* SpokenText.swift */; };
 		291226B2BADEBFF23B69B9AC /* CardFace+Picture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C5238641A7D9431E5B78FB3 /* CardFace+Picture.swift */; };
 		2B3DD7BFB48ECE6879F77176 /* CardScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC496324E3C2B0A60F7A3E64 /* CardScreen.swift */; };
+		E0925C853E62C50899D54BE1 /* SightingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9BD669F991E9CB829C1DC92 /* SightingScreen.swift */; };
 		2BF0713C22EF20B2BA67FD4E /* InstrumentSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = F453BD79BD50C4C969400A8D /* InstrumentSections.swift */; };
 		2F2582E0D70D44318B87D719 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A7DBBF9093411CDD0ECE82 /* RootView.swift */; };
 		7DF08E5B7E008E8F1E03901B /* IntroductionPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F30648660F7DAC857DFD759 /* IntroductionPanel.swift */; };
@@ -47,6 +48,7 @@
 		3AE29FEB2B1015F3F45F11A3 /* FlightActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5668BF5CC6196FD1025AE4C1 /* FlightActivityWidget.swift */; };
 		3B3670E6A4233D330721A4C4 /* HandoffSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4EEF0FA77CB69AB1C5EACD4 /* HandoffSection.swift */; };
 		3B7C98F12B9AE812480A6A97 /* CardScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC496324E3C2B0A60F7A3E64 /* CardScreen.swift */; };
+		03BB30EEB78261A843DE8CA1 /* SightingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9BD669F991E9CB829C1DC92 /* SightingScreen.swift */; };
 		3C3D82E69D8B46D66FF38092 /* UserLocation+CoreLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D87DDC0DD004A6FF9586C3AF /* UserLocation+CoreLocation.swift */; };
 		3C9CCB276F414C239CDEC33C /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E03FCC732BAD7809AD2E5B2 /* SettingsScreen.swift */; };
 		3D01B11D8C2419FCF29B6783 /* PhoneServices+Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54602EDC74134D2DF586AEA8 /* PhoneServices+Notifications.swift */; };
@@ -413,6 +415,7 @@
 		F9D23C5A17822BF534B7A531 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		FBA3AD5CA97B2F87D11692CD /* NotificationFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationFilter.swift; sourceTree = "<group>"; };
 		FC496324E3C2B0A60F7A3E64 /* CardScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardScreen.swift; sourceTree = "<group>"; };
+		D9BD669F991E9CB829C1DC92 /* SightingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SightingScreen.swift; sourceTree = "<group>"; };
 		FECE5759664A778F39035BA3 /* Messages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Messages.swift; sourceTree = "<group>"; };
 		FFBEAF0996B3C8521A7C53EA /* AppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTests.swift; sourceTree = "<group>"; };
 		FFEB98D344FA8857558887C1 /* UpperAirScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpperAirScreen.swift; sourceTree = "<group>"; };
@@ -633,6 +636,7 @@
 			children = (
 				1C5238641A7D9431E5B78FB3 /* CardFace+Picture.swift */,
 				FC496324E3C2B0A60F7A3E64 /* CardScreen.swift */,
+				D9BD669F991E9CB829C1DC92 /* SightingScreen.swift */,
 				E2E8CBDAABDDFA3ABF201088 /* CardView.swift */,
 				918CEF60FDD5D15AA7AC864C /* TiltingCard.swift */,
 			);
@@ -1048,6 +1052,7 @@
 				8DC0A768029D3F502AD8C6E9 /* CardEntity.swift in Sources */,
 				291226B2BADEBFF23B69B9AC /* CardFace+Picture.swift in Sources */,
 				3B7C98F12B9AE812480A6A97 /* CardScreen.swift in Sources */,
+				03BB30EEB78261A843DE8CA1 /* SightingScreen.swift in Sources */,
 				8AB8A2E974C76269AE95044F /* CardView.swift in Sources */,
 				F55459A27C138D75BFC177D2 /* TiltingCard.swift in Sources */,
 				EEACA0FBC2F5367E596224CD /* CloudKitFriends.swift in Sources */,
@@ -1170,6 +1175,7 @@
 				08E10477D1888354A902C413 /* CardEntity.swift in Sources */,
 				CF394E51B1FC5E272D8083A0 /* CardFace+Picture.swift in Sources */,
 				2B3DD7BFB48ECE6879F77176 /* CardScreen.swift in Sources */,
+				E0925C853E62C50899D54BE1 /* SightingScreen.swift in Sources */,
 				80A5A7527D26C390033B5213 /* CardView.swift in Sources */,
 				8FBA66405666027E28D60D25 /* TiltingCard.swift in Sources */,
 				1072EA109A48B12E84004419 /* CloudKitFriends.swift in Sources */,
