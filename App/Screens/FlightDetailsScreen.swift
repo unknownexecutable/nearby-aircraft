@@ -188,7 +188,7 @@ private struct AirSection: View {
             Section("Air at this altitude") {
                 ValueRow("Contrail", String(localized: air.contrail(at: altitude).name))
                 ValueRow("Temperature", units.text(celsius: air.temperature(at: altitude)))
-                ValueRow("Wind", wind.map { String(localized: "about \(units.text(wind: $0))") })
+                ValueRow("Wind", wind.map(units.text(wind:)))
             }
         }
     }

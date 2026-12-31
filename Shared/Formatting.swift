@@ -56,6 +56,7 @@ extension UnitSystem {
     func text(wind: UpperAir.Wind) -> String {
         let speed = self.speed(wind.speed)
         let roundedSpeed = Measurement(value: 10 * (speed.value / 10).rounded(), unit: speed.unit)
+        if roundedSpeed.value == 0 { return String(localized: "Calm") }
         let direction = (10 * (wind.direction / 10).rounded()).headingText
         return "\(direction) \(Self.text(roundedSpeed, fractionLength: 0))"
     }

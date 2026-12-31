@@ -25,7 +25,8 @@ public struct RaceLine: Sendable {
                         from: CGPoint(x: Self.start + from * length, y: middle + offset),
                         to: CGPoint(x: Self.start + to * length, y: middle + offset)
                     ),
-                    .line(width: 1.2),
+                    // With round ends, the parts would overlap in bright dots.
+                    .line(width: 1.2, isRounded: false),
                     color,
                     opacity: 0.7 * to * to
                 )
