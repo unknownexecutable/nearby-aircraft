@@ -143,8 +143,8 @@ final class PageTests: XCTestCase {
         scroll(to: app.buttons["Invite friends"], "Invite friends", in: app)
         XCTAssertTrue(app.buttons["Send the link"].waitForExistence(timeout: 10))
         attachScreenshot(named: "Invitation")
-        // This page only covers the lower half.
-        drag(from: 0.55, to: 0.95, in: app)
+        // This page leaves the upper quarter free.
+        drag(from: 0.33, to: 0.95, in: app)
         app.swipeUp()
         attachScreenshot(named: "Friends, further down")
         openTab("Today", in: app)
