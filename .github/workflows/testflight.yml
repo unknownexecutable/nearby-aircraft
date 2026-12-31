@@ -33,7 +33,10 @@ jobs:
             { alg: "ES256", kid: ENV["KEY_ID"], typ: "JWT" },
             { iss: ENV["ISSUER_ID"], iat: now, exp: now + 300, aud: "appstoreconnect-v1" },
           ].map { |part| encode.(part.to_json) }.join(".")
-          signature = OpenSSL::PKey.read(ENV["KEY"].delete("\r")).sign("SHA256", text)
+          # A key that was pasted into a single line has lost its line breaks.
+          body = ENV["KEY"].gsub(/-----[A-Z ]+-----/, "").gsub("\\n", "").gsub(/\s/, "")
+          puts "Key: #{ENV["KEY"].lines.count} lines, #{body.length} characters without the header"
+          signature = OpenSSL::PKey.read(body.unpack1("m")).sign("SHA256", text)
           # Apple expects both numbers of the signature with 32 bytes each.
           numbers = OpenSSL::ASN1.decode(signature).value.map { |number| number.value.to_s(2).rjust(32, "\0") }
           token = "#{text}.#{encode.(numbers.join)}"
@@ -76,7 +79,13 @@ jobs:
           for name in KEY KEY_ID ISSUER_ID TEAM_ID; do
             [ -n "${!name}" ] || { echo "::error::The secret for $name is missing."; exit 1; }
           done
-          printf '%s\n' "$KEY" | tr -d '\r' > "$RUNNER_TEMP/key.p8"
+          # A key that was pasted into a single line has lost its line breaks.
+          body=$(printf '%s' "$KEY" | sed -E 's/-----[A-Z ]+-----//g; s/\\n//g' | tr -d '[:space:]')
+          {
+            echo "-----BEGIN PRIVATE KEY-----"
+            echo "$body" | fold -w 64
+            echo "-----END PRIVATE KEY-----"
+          } > "$RUNNER_TEMP/key.p8"
       - name: Select the latest Xcode 26
         run: |
           xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' ! -iname '*beta*' | sort -V | tail -1)
