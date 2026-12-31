@@ -5,26 +5,31 @@ on:
     paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      page_test:
+        description: Only take the pictures of one test of PageTests, such as testToday
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.ref }}-${{ github.event_name }}-${{ inputs.page_test }}
   cancel-in-progress: true
 
 jobs:
   package:
+    if: ${{ !inputs.page_test }}
     runs-on: ubuntu-latest
     container: swift:6.1
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - name: Check the format
-        run: swift format lint --strict --recursive App Shared Widgets UITests Packages
+        run: swift format lint --strict --recursive App Camera Capture Demo Shared Widgets UITests Packages
       - name: Check that the Xcode project contains all files
         run: |
-          find App Shared Widgets UITests -name "*.swift" -printf "%f\n" | while read -r file; do
+          find App Camera Capture Demo Shared Widgets UITests -name "*.swift" -printf "%f\n" | while read -r file; do
             grep --quiet --fixed-strings "/* $file */" NearbyAircraft.xcodeproj/project.pbxproj \
               || { echo "$file is missing. Run xcodegen generate."; exit 1; }
           done
@@ -35,26 +40,48 @@ jobs:
         run: swift test --package-path Packages/NearbyAircraftKit -Xlinker --allow-shlib-undefined
 
   app:
+    # In a private repository, a minute on a Mac counts as ten.
+    if: github.event_name != 'push'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - name: Select the latest Xcode
+      - name: Select the latest Xcode 26
         run: |
-          xcode=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' ! -iname '*beta*' | sort -V | tail -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - name: Select a simulator
         run: |
           id=$(xcrun simctl list devices available --json | jq --raw-output '
-            [.devices | to_entries[] | select(.key | contains("iOS"))] | sort_by(.key) | last
-            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid')
+            [.devices | to_entries[] | select(.key | contains("iOS-26"))
+              | {key, phones: [.value[] | select(.name | startswith("iPhone"))]} | select(.phones != [])]
+            | sort_by(.key) | last | .phones[0].udid')
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          # The airport of Los Angeles, where the screenshots always show some traffic.
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl location "$id" set 33.9425,-118.4081
       - name: Build and test the app
+        env:
+          PAGE_TEST: ${{ inputs.page_test }}
         run: |
           set -o pipefail
-          xcodebuild test -project NearbyAircraft.xcodeproj -scheme NearbyAircraft \
-            -destination "id=$SIMULATOR" -resultBundlePath result.xcresult CODE_SIGN_IDENTITY=- \
+          tests=(-scheme NearbyAircraft)
+          # The demo alone is built much faster.
+          if [ -n "$PAGE_TEST" ]; then tests=(-scheme Demo "-only-testing:PageTests/PageTests/$PAGE_TEST"); fi
+          xcodebuild test -project NearbyAircraft.xcodeproj "${tests[@]}" \
+            -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath result.xcresult CODE_SIGN_IDENTITY=- \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
             | tee build.log | grep -E "error:|warning:|Test Case|✘|Test run with|\*\* "
+      - name: Pack the demo
+        if: always() && hashFiles('build/Build/Products/Debug-iphonesimulator/Demo.app/Demo')
+        run: ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/Demo.app Demo.zip
+      - name: Export the screenshots
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path result.xcresult --output-path screenshots
+          jq --raw-output '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' \
+            screenshots/manifest.json | while IFS=$'\t' read -r file name; do mv "screenshots/$file" "screenshots/$name"; done
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
@@ -63,4 +90,19 @@ jobs:
           path: |
             build.log
             result.xcresult
+          retention-days: 7
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          retention-days: 7
+      - name: Keep the demo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo
+          path: Demo.zip
+          if-no-files-found: ignore
           retention-days: 7
