@@ -12,7 +12,7 @@ enum EveningSky {
     ].map { $0 / 255 }
 
     /// Few airliners fly higher.
-    private static let highestAltitude: Feet = 40_000
+    static let highestAltitude: Feet = 40_000
 
     /// Returns red, green and blue in sRGB.
     ///

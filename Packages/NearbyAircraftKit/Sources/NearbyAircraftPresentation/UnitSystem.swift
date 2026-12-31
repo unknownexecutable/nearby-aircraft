@@ -66,11 +66,6 @@ public enum UnitSystem: String, Sendable, Codable, CaseIterable {
 // Numbers of the engine as the user types them, in their own units.
 
 extension Double? {
-    public subscript(feetIn units: UnitSystem) -> Double? {
-        get { map { units.length($0).value } }
-        set { self = newValue.map { Measurement(value: $0, unit: units.lengthUnit).converted(to: .feet).value } }
-    }
-
     public subscript(knotsIn units: UnitSystem) -> Double? {
         get { map { units.speed($0).value } }
         set { self = newValue.map { Measurement(value: $0, unit: units.speedUnit).converted(to: .knots).value } }

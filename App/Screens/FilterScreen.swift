@@ -12,6 +12,7 @@ struct FilterScreen: View {
         NavigationStack {
             Form { FilterFields(filter: $model.settings.mapFilter, units: model.settings.units) }
                 .navigationTitle("Filter")
+                .navigationSubtitle(subtitle)
                 .toolbar {
                     Button("Reset") { model.settings.mapFilter = TrackFilter() }
                         .disabled(model.settings.mapFilter.isEmpty)
@@ -19,6 +20,9 @@ struct FilterScreen: View {
         }
         .presentationDetents([.medium, .large])
     }
+
+    /// How many aircraft are left on the map behind the page.
+    private var subtitle: Text { Text("\(model.map.picture.value?.aircraft.count ?? 0) aircraft on the map") }
 }
 
 /// The fields of a filter for the map or for an alert.
@@ -33,10 +37,7 @@ struct FilterFields: View {
             }
             Toggle("Emergencies only", isOn: $filter.isInDistress)
         }
-        Section("Altitude (\(units.lengthUnit.symbol))") {
-            NumberField("Lowest", value: $filter.minimumAltitude[feetIn: units])
-            NumberField("Highest", value: $filter.maximumAltitude[feetIn: units])
-        }
+        Section("Altitude") { HeightRangeSlider(range: $filter.heights, units: units) }
         Section("Speed (\(units.speedUnit.symbol))") {
             NumberField("Lowest", value: $filter.minimumSpeed[knotsIn: units])
             NumberField("Highest", value: $filter.maximumSpeed[knotsIn: units])

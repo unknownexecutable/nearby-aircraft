@@ -88,6 +88,7 @@
 		C85451263058D4A13D81A538 /* FlightHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615D471409384D9F65691F31 /* FlightHeader.swift */; };
 		654280BE99FC772BECAEB682 /* SightIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35440816281948AC1798CA7B /* SightIntent.swift */; };
 		6830E2BD299689234A010CFB /* FilterScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09D538A6DAAD8FF4B098AE40 /* FilterScreen.swift */; };
+		0F335619968E8C6E43AA2322 /* HeightRangeSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEA7F7806CA2FC9C243B1FAC /* HeightRangeSlider.swift */; };
 		69135F4209D28D2850CEC61C /* FlightActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5668BF5CC6196FD1025AE4C1 /* FlightActivityWidget.swift */; };
 		697D97BFA711A4E8E177E008 /* PhoneServices+LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6E1F0FF835C36C4E2FA5D6 /* PhoneServices+LiveActivities.swift */; };
 		6C506D220362E0BE44DF9646 /* AircraftSnippet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1258F22921DBD86394F401D8 /* AircraftSnippet.swift */; };
@@ -223,6 +224,7 @@
 		F832846BB0AF838294C270DA /* DayPictureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10F7A3A590FBF0CE6E6E1E7 /* DayPictureScreen.swift */; };
 		1C938ECE2F40A9EEEFB56CFE /* SkyHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC366C0BE3E454E449AB2F56 /* SkyHeader.swift */; };
 		F8A103A6901AEBADF3CA7914 /* FilterScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09D538A6DAAD8FF4B098AE40 /* FilterScreen.swift */; };
+		4EB73C47C88989112F4BA6DC /* HeightRangeSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEA7F7806CA2FC9C243B1FAC /* HeightRangeSlider.swift */; };
 		F8A697008764A4477F50B900 /* CountdownText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD12F93D0AC04DAF44D28026 /* CountdownText.swift */; };
 		F8B7420DB1D8B92D5A7D8CD3 /* Messages.swift in Sources */ = {isa = PBXBuildFile; fileRef = FECE5759664A778F39035BA3 /* Messages.swift */; };
 		FA102371161E03CF5CB3C3BA /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 59F5A71C06B8465AE4480E9D /* Localizable.xcstrings */; };
@@ -294,6 +296,7 @@
 		05BB0DAAC013EE51A897F645 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		09BEFF38F25E37608F38B8B2 /* LineDrawing+CoreGraphics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LineDrawing+CoreGraphics.swift"; sourceTree = "<group>"; };
 		09D538A6DAAD8FF4B098AE40 /* FilterScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterScreen.swift; sourceTree = "<group>"; };
+		AEA7F7806CA2FC9C243B1FAC /* HeightRangeSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeightRangeSlider.swift; sourceTree = "<group>"; };
 		0BEEB2FD2AC98D66BFFDA2EB /* SettingsButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsButton.swift; sourceTree = "<group>"; };
 		0C5A45E1904427506CC618B8 /* PageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTests.swift; sourceTree = "<group>"; };
 		0E7423509F329F9156A0AEFB /* SightScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SightScreen.swift; sourceTree = "<group>"; };
@@ -461,6 +464,7 @@
 				1B19411DFBD6A37A725364C1 /* EventsScreen.swift */,
 				E09DCA68D1D8BFDE4A79EAA9 /* Failure.swift */,
 				09D538A6DAAD8FF4B098AE40 /* FilterScreen.swift */,
+				AEA7F7806CA2FC9C243B1FAC /* HeightRangeSlider.swift */,
 				F70367EF67B3A30B1FFA4BE6 /* FlightDetailsScreen.swift */,
 				615D471409384D9F65691F31 /* FlightHeader.swift */,
 				BDF6C62985AD19C2EAD58382 /* ForegroundTask.swift */,
@@ -1050,6 +1054,7 @@
 				4977158B6900FC5809580A2C /* EventsScreen.swift in Sources */,
 				9B0B331D0AC8EC39FCC4A838 /* Failure.swift in Sources */,
 				6830E2BD299689234A010CFB /* FilterScreen.swift in Sources */,
+				0F335619968E8C6E43AA2322 /* HeightRangeSlider.swift in Sources */,
 				AFC11B26D0CAF2F4C689FB15 /* FlightActivityAttributes.swift in Sources */,
 				69135F4209D28D2850CEC61C /* FlightActivityWidget.swift in Sources */,
 				C62FB6E150072E0BD9E63AC0 /* FlightDetailsScreen.swift in Sources */,
@@ -1168,6 +1173,7 @@
 				3FD0C7EF8AE28024B844CAB5 /* EventsScreen.swift in Sources */,
 				CC48CED439D2739E84D16BC2 /* Failure.swift in Sources */,
 				F8A103A6901AEBADF3CA7914 /* FilterScreen.swift in Sources */,
+				4EB73C47C88989112F4BA6DC /* HeightRangeSlider.swift in Sources */,
 				88EC54719BEC0B892DF1838B /* FlightActivityAttributes.swift in Sources */,
 				64B553AF544EE45D5E91F516 /* FlightDetailsScreen.swift in Sources */,
 				C85451263058D4A13D81A538 /* FlightHeader.swift in Sources */,

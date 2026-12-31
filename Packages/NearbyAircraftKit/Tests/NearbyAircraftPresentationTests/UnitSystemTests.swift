@@ -26,14 +26,11 @@ struct UnitSystemTests {
         "apply to the numbers that the user types",
         arguments: zip(
             [UnitSystem.aviation, .metric, .imperial],
-            [(3000, 500, 10), (9842.52, 269.98, 5.4), (3000, 434.49, 8.69)]
+            [(500, 10), (269.98, 5.4), (434.49, 8.69)]
         )
     )
-    func convertTypedNumbers(units: UnitSystem, _ expected: (feet: Feet, knots: Knots, miles: NauticalMiles)) throws {
+    func convertTypedNumbers(units: UnitSystem, _ expected: (knots: Knots, miles: NauticalMiles)) throws {
         var number: Double?
-        number[feetIn: units] = 3000
-        #expect(abs(try #require(number) - expected.feet) < 0.01)
-        #expect(abs(try #require(number[feetIn: units]) - 3000) < 1e-9)
         number[knotsIn: units] = 500
         #expect(abs(try #require(number) - expected.knots) < 0.02)
         #expect(abs(try #require(number[knotsIn: units]) - 500) < 1e-9)
