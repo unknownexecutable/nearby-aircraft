@@ -15,7 +15,7 @@ public final class ScopeModel {
 
     public let renderer = ScopeRenderer()
     @ObservationIgnored private let core: AircraftCore
-    @ObservationIgnored private var screen: ScopeLayout.Screen?
+    private var screen: ScopeLayout.Screen?
     @ObservationIgnored private var baseMap: BaseMap?
     @ObservationIgnored private var backgroundTask: Task<Void, Never>?
 
@@ -27,6 +27,9 @@ public final class ScopeModel {
     }
 
     public var isReady: Bool { background != nil }
+
+    /// Where the antenna is, or `nil` until the size of the screen is known.
+    public var center: CGPoint? { screen.map { ScopeLayout($0, range: range).viewport.center } }
 
     /// Of the side view and the list, below the map.
     public var lowerAreaHeight: Double { background.map { $0.layout.lowerArea.height } ?? 0 }

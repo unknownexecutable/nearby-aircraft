@@ -58,8 +58,11 @@ public final class AppModel {
     /// Whether the first tab shows the map of the world instead of the scope.
     public var isMapShown = false
     public var page: Page? {
-        // The sight would cover it.
-        didSet { if page != nil { isSightShown = false } }
+        didSet {
+            // The sight would cover it.
+            if page != nil { isSightShown = false }
+            if case .sighting = oldValue, page == nil, introduction == .firstAircraft { introduction = .firstDay }
+        }
     }
     /// Whether the user holds the device up to the sky to find an aircraft.
     public var isSightShown = false {
@@ -72,8 +75,14 @@ public final class AppModel {
     public var settings: AppSettings { didSet { settingsDidChange(from: oldValue) } }
     /// Whether the latest change of the settings has been stored.
     @ObservationIgnored private var areSettingsStored = true
-    /// Whether the user has read why the app needs the location. The app does nothing before that.
+    /// Whether the user has turned the radar on, and has read why it needs the location. The app does nothing before that.
     public private(set) var hasFinishedWelcome: Bool
+    /// `nil` except after the first launch.
+    public internal(set) var introduction: Introduction?
+    /// When the user has seen the first aircraft on the radar.
+    var firstTurnStart: Timestamp?
+    /// The one that the introduction shows first.
+    public internal(set) var introducedAircraft: AircraftAddress?
     /// Where the device is, even if the user observes another place.
     var location = UserLocation.unknown
     /// The closest aircraft that the user can see. It is highlighted.
@@ -192,7 +201,8 @@ public final class AppModel {
 
     /// Returns what the scope shows at a point in time, or `nil` while it is not known where the user is.
     public func scopeSnapshot(at time: Timestamp) -> ScopeSnapshot? {
-        let selection = scopeCall?.scope.selection.map { [$0] } ?? []
+        let introduced = introduction == .firstAircraft ? introducedAircraft : nil
+        let selection = [scopeCall?.scope.selection, introduced].compactMap(\.self)
         return scope.snapshot(at: time, highlighted: closestAircraft, awaited: awaitedAircraft.union(selection))
     }
 
@@ -245,6 +255,7 @@ public final class AppModel {
 
     public func finishWelcome() {
         hasFinishedWelcome = true
+        introduction = .firstTurn
         services.setValue(true, for: .hasFinishedWelcome)
         enterForeground()
     }
@@ -272,7 +283,7 @@ public final class AppModel {
             allowReminders, postAlerts, keepSpaceStationAnnounced, announceCollectedTypes, keepCardsFindable,
             keepCollectionsJoined, photos.retryOriginals, receiveLockedPictures, photos.keepIdentified,
             announceExpectedViews, announceEvents, announceCrossings, keepFriendsUpToDate, announceHandoffs,
-            followScopeCalls, sight.observeMagneticVariation, speakTraffic,
+            followScopeCalls, sight.observeMagneticVariation, speakTraffic, introduce,
         ]
         let previousTasks = foregroundTasks
         foregroundTasks = activities.enumerated().map { index, activity in

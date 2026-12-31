@@ -6,29 +6,43 @@ import SwiftUI
 struct TodayScreen: View {
     @Environment(AppModel.self) private var model
     @State private var sky: SkyConditions?
+    @State private var dial = SunDial()
 
     var body: some View {
         NavigationStack {
-            // The aircraft move all the time.
-            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            // The aircraft move all the time. The countdowns run by themselves.
+            TimelineView(.periodic(from: .now, by: 5)) { timeline in
+                let day = model.isVisitingFriend ? nil : model.dayLight(on: timeline.date)
                 List {
-                    if model.isVisitingFriend { Label("This is the sky above a friend.", systemImage: "shareplay") }
-                    if let flight = model.followedFlight.value {
-                        Section("Followed flight") { FollowedFlightRow(flight: flight) }
+                    if let day {
+                        SkyHeader(day: day, dial: dial)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 8, trailing: 4))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
-                    switch model.surroundings {
-                    case .scene(let scene, let isUpToDate):
-                        let time = model.clock.timestamp(of: timeline.date)
-                        if !isUpToDate {
-                            Label.noConnection
-                        } else if let reception = scene.outdatedReception(at: time) {
-                            LastReceptionText(date: model.clock.date(of: reception))
+                    Group {
+                        if model.isVisitingFriend { Label("This is the sky above a friend.", systemImage: "shareplay") }
+                        if let flight = model.followedFlight.value {
+                            Section("Followed flight") { FollowedFlightRow(flight: flight) }
                         }
-                        contents(of: scene, at: time)
-                    case .loading, .noConnection, .locationDenied:
-                        SurroundingsPlaceholder(surroundings: model.surroundings)
+                        switch model.surroundings {
+                        case .scene(let scene, let isUpToDate):
+                            let time = model.clock.timestamp(of: timeline.date)
+                            if !isUpToDate {
+                                Label.noConnection
+                            } else if let reception = scene.outdatedReception(at: time) {
+                                LastReceptionText(date: model.clock.date(of: reception))
+                            }
+                            contents(of: scene, at: time)
+                        case .loading, .noConnection, .locationDenied:
+                            SurroundingsPlaceholder(surroundings: model.surroundings)
+                        }
                     }
+                    // The sky is behind the sections.
+                    .listRowBackground(Color(.background).opacity(0.58))
                 }
+                .scrollContentBackground(.hidden)
+                .background { SkyBackdrop(day: day, dial: dial) }
             }
             .safeAreaInset(edge: .bottom) {
                 if model.isLocationApproximate {

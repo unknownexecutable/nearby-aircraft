@@ -8,7 +8,7 @@ import CoreGraphics
 /// A picture made of lines and areas, as a vector display shows it.
 ///
 /// The app only has to copy it to the screen, so that the tests can check what the user sees.
-public struct LineDrawing: Sendable {
+public struct LineDrawing: Sendable, Equatable {
     public enum Element: Sendable, Equatable {
         case move(CGPoint)
         case line(CGPoint)
@@ -63,7 +63,7 @@ public struct LineDrawing: Sendable {
         case silhouette
     }
 
-    public struct Shape: Sendable {
+    public struct Shape: Sendable, Equatable {
         public let elements: [Element]
         public let style: Style
         public let color: Color

@@ -5,6 +5,7 @@ import UIKit
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     /// What lies above the tabs. After the model has changed, iOS needs a moment to close it.
     @State private var cover: Cover?
 
@@ -43,7 +44,12 @@ struct RootView: View {
         ) {
             SightScreen().onAppear { cover = .sight }
         }
-        .fullScreenCover(isPresented: .constant(!model.hasFinishedWelcome)) { WelcomeScreen() }
+        .overlay {
+            if !model.hasFinishedWelcome {
+                WelcomeScreen()
+                    .transition(TurnOnTransition(center: model.scope.center, reducesMotion: reducesMotion))
+            }
+        }
         // Also for everything that lies above the tabs. Only the closest aircraft has a color.
         .tint(Color(.ink))
         .onChange(of: model.settings.keepsScreenOn, initial: true) {
@@ -57,7 +63,11 @@ private struct PageView: View {
 
     var body: some View {
         switch page {
-        case .aircraft(let address): FlightDetailsScreen(address: address)
+        case .aircraft(let address):
+            FlightDetailsScreen(address: address)
+                // The radar remains visible, and the user can choose the next aircraft on it.
+                .presentationDetents([.fraction(0.45), .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.45)))
         case .airport(let airport): AirportScreen(airport: airport)
         case .mapFilter: FilterScreen()
         case .recordings: RecordingsScreen()
@@ -70,25 +80,6 @@ private struct PageView: View {
         case .invitation: InvitationScreen()
         case .alerts: AlertsScreen()
         case .settings: SettingsScreen()
-        }
-    }
-}
-
-struct WelcomeScreen: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("Nearby Aircraft", systemImage: "airplane")
-        } description: {
-            Text(
-                """
-                See which aircraft fly around you. For this, the app needs your location. It is rounded to about half a mile \
-                before it is sent to the aircraft databases.
-                """
-            )
-        } actions: {
-            Button(action: model.finishWelcome) { Text.onInk("Continue") }.buttonStyle(.glassProminent)
         }
     }
 }

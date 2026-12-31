@@ -23,7 +23,7 @@ struct CardFaceTests {
     }
 
     private func isFilled(_ face: CardFace) -> Bool {
-        face.drawing.shapes.contains { $0.style == .silhouette && $0.color == .ink }
+        face.drawing.shapes.contains { $0.style == .silhouette && $0.color != .background }
     }
 
     @Test("shows everything inside its frame", arguments: CardFace.State.allCases)
@@ -134,6 +134,35 @@ struct CardFaceTests {
         }
         #expect(blades.count == bladeCount)
     }
+
+    @Test("engraves only aircraft that the user has seen", arguments: CardFace.State.allCases)
+    func engravesSeenTypes(state: CardFace.State) throws {
+        let face = CardFace(of: try type("B744"), state, texts)
+        #expect(face.engraving.shapes.isEmpty == (state != .seen))
+    }
+
+    @Test("has more colors, the rarer the type is")
+    func hasInkByScarcity() {
+        func variety(_ scarcity: AircraftType.Scarcity) -> Double {
+            let colors = CardInk(scarcity).colors(tilt: 0)
+            return zip(colors, colors.dropFirst()).map { ($1 - $0).sum(abs) }.reduce(0, +)
+        }
+        #expect(variety(.veryRare) > 2 * variety(.common))
+    }
+
+    @Test(
+        "lets the ink change without a step while the user tilts the device",
+        arguments: AircraftType.Scarcity.allCases
+    )
+    func movesInk(scarcity: AircraftType.Scarcity) {
+        let ink = CardInk(scarcity)
+        #expect(zip(ink.colors(tilt: -1), ink.colors(tilt: 1)).contains { ($0 - $1).sum(abs) > 0.05 })
+        for tilt in stride(from: -1, to: 1, by: 0.02) {
+            for (color, next) in zip(ink.colors(tilt: tilt), ink.colors(tilt: tilt + 0.02)) {
+                #expect((next - color).sum(abs) < 0.1)
+            }
+        }
+    }
 }
 
 extension LineDrawing.Element {
@@ -145,4 +174,8 @@ extension LineDrawing.Element {
         case .close: []
         }
     }
+}
+
+extension SIMD3<Double> {
+    fileprivate func sum(_ transform: (Double) -> Double) -> Double { transform(x) + transform(y) + transform(z) }
 }

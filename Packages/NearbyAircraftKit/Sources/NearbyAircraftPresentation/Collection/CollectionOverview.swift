@@ -50,6 +50,7 @@ public struct CollectionOverview: Sendable {
     public let points: Int
     /// The number of days in a row on which the user has seen an aircraft.
     public let streak: Int
+    public let year: YearRing
 
     public var seenCount: Int { entries.count { $0.state == .seen } }
 
@@ -69,6 +70,7 @@ public struct CollectionOverview: Sendable {
         countries = visitors(contents.countries)
         points = contents.points + bonusPoints
         streak = contents.streak(on: date, in: timeZone)
+        year = YearRing(contents.sightingDays, on: date, in: timeZone)
     }
 }
 

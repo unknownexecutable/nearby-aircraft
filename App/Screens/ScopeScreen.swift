@@ -21,32 +21,22 @@ struct ScopeScreen: View {
         }
         .accessibilityChildren { ClosestFlights() }
         .overlay {
-            if !scope.isReady { SurroundingsPlaceholder(surroundings: model.surroundings) }
+            if !scope.isReady, model.introduction == nil { SurroundingsPlaceholder(surroundings: model.surroundings) }
         }
         .overlay(alignment: .bottomTrailing) {
-            GlassEffectContainer {
-                VStack {
-                    if !model.isVisitingFriend {
-                        Button("Look up", systemImage: "viewfinder") { model.openSight() }
-                    }
-                    Button("Map", systemImage: "map") { model.isMapShown = true }
-                    Button(
-                        model.isVoiceOn ? "Voice off" : "Voice on",
-                        systemImage: model.isVoiceOn ? "speaker.wave.2.fill" : "speaker"
-                    ) {
-                        model.isVoiceOn.toggle()
-                    }
-                }
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
-            .padding()
-            .padding(.bottom, scope.lowerAreaHeight)
+            if model.introduction == nil { controls }
         }
         .overlay(alignment: .top) {
             if let call = model.scopeCall { ScopeCallView(call: call).padding(.top, scope.captionsHeight + 8) }
         }
         .ignoresSafeArea()
+        .overlay(alignment: .bottom) {
+            if let step = model.introduction {
+                IntroductionPanel(step: step).id(step).padding(.horizontal, 16).transition(.blurReplace)
+            }
+        }
+        .animation(.smooth(duration: 0.5), value: model.introduction)
+        .toolbarVisibility(model.introduction == nil ? .automatic : .hidden, for: .tabBar)
         .contentShape(.rect)
         .gesture(SpatialTapGesture(coordinateSpace: .global).onEnded { model.openAircraftOnScope(at: $0.location) })
         .simultaneousGesture(
@@ -68,6 +58,31 @@ struct ScopeScreen: View {
             scope.resize(to: $0)
         }
         .foregroundTask { await scope.run() }
+    }
+
+    private var controls: some View {
+        GlassEffectContainer(spacing: 14) {
+            VStack(spacing: 10) {
+                if !model.isVisitingFriend {
+                    Button("Look up", systemImage: "viewfinder") { model.openSight() }
+                }
+                Button("Map", systemImage: "map") { model.isMapShown = true }
+                Button(
+                    model.isVoiceOn ? "Voice off" : "Voice on",
+                    systemImage: model.isVoiceOn ? "speaker.wave.2.fill" : "speaker"
+                ) {
+                    model.isVoiceOn.toggle()
+                }
+                .contentTransition(.symbolEffect(.replace))
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .sensoryFeedback(.selection, trigger: model.isVoiceOn)
+        .padding()
+        .padding(.bottom, scope.lowerAreaHeight)
     }
 }
 

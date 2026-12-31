@@ -83,7 +83,7 @@ struct SightScreen: View {
         // The sheet does not belong to the button for the photos, which disappears when the user deletes the only one.
         .sheet(isPresented: $arePhotosShown) { PhotosScreen().showsMessages() }
         .animation(.smooth, value: sight.aimedAt)
-        .sensoryFeedback(.selection, trigger: sight.aimedAt)
+        .haptic(.lock, trigger: sight.aimedAt)
         // The Camera Control and the volume buttons.
         .onCameraCaptureEvent(isEnabled: sight.isCameraOn && !arePhotosShown) { event in
             if event.phase == .ended { takePhoto() }
@@ -195,10 +195,10 @@ private struct AimedAircraft: View {
                     }
                     .font(.subheadline)
                     Spacer()
-                    if model.isInView(address, at: time) { SightingButton(address: address) }
+                    if model.isInView(address, at: time) { SightingButton(address: address, isProminent: true) }
                 }
-                .padding()
-                .glassEffect(in: .rect(cornerRadius: 24))
+                .padding(18)
+                .glassEffect(in: .rect(cornerRadius: 30))
             }
         }
     }

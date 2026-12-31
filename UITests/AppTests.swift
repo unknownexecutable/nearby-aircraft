@@ -4,18 +4,24 @@ import XCTest
 final class AppTests: XCTestCase {
     private static let springboard = "com.apple.springboard"
 
-    /// Launches the app. The first time, it explains why it needs the location, and iOS asks for the permission.
+    /// Launches the app. The first time, the test turns the radar on, and iOS asks for the location.
     @MainActor
     private func launchApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launch()
-        let continueButton = app.buttons["Continue"]
-        if continueButton.waitForExistence(timeout: 10) {
-            attachScreenshot(named: "Welcome")
-            continueButton.tap()
-            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
-        }
+        let powerSwitch = app.buttons["Turn the radar on"]
+        guard powerSwitch.waitForExistence(timeout: 10) else { return app }
+        attachScreenshot(named: "Welcome", after: 3)
+        powerSwitch.press(forDuration: 2.5)
         answerQuestion(with: "Allow While Using App")
+        attachScreenshot(named: "First turn", after: 3)
+        // The traffic decides which steps follow.
+        let tabBar = app.tabBars.firstMatch
+        for _ in 0..<12 where !tabBar.waitForExistence(timeout: 5) {
+            attachScreenshot(named: "Introduction")
+            for name in ["Later", "Not now"] where app.buttons[name].exists { app.buttons[name].tap() }
+        }
+        XCTAssertTrue(tabBar.exists)
         return app
     }
 

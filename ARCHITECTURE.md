@@ -59,18 +59,19 @@ A page that loads data for as long as it is open, such as that of an airport, re
 
 | Feature | Engine | Models and drawings |
 | --- | --- | --- |
-| Scope | `SkyScene` | `ScopeModel`, `ScopeRenderer` |
+| First launch | `SkyScene`, `Lookout` | `AppModel+Introduction`, `TubeWarmth` |
+| Scope | `SkyScene` | `ScopeModel`, `ScopeRenderer`, `ScopeBeam` |
 | Map, playback | `MapPicture`, `TrafficRecorder` | `MapModel`, `PlaybackModel` |
 | Events, such as formations and holdings | `EventWatcher`, `EventDetector` | `AppModel+Announcements` |
 | Goals of the day | `DailyTargets`, `TargetSelection` | `AppModel+Collection`, `CardFace+Targets` |
 | New types on their way | `Lookout`, `LongRangePath` | `AppModel+Collection` |
-| Collection, points, streak | `AircraftCollection`, `CollectionContents` | `CollectionOverview`, `CardFace` |
+| Collection, points, streak | `AircraftCollection`, `CollectionContents` | `CollectionOverview`, `CardFace`, `CardInk`, `YearRing` |
 | Collection in iCloud | `CollectionCopy` | `AppModel+CollectionCopies` |
 | Look up | `VisualContact`, `SkyPosition` | `SightModel`, `SightRenderer` |
 | Photos | `LockedPicture`, `PictureStore`, `PhotoAlbum`, `SkyObservation` | `PhotosModel`, `AppModel+Photos`, `PhotoDirection` |
 | Sound | `Sound`, `HeardAircraft`, `NoiseForecast` | `ListeningPlace` |
 | Upper air | `UpperAir`, `Contrail` | `UpperAirDrawing` |
-| Sun and moon | `Ephemeris`, `CelestialCrossing` | `AppModel+Announcements` |
+| Sun and moon | `Ephemeris`, `CelestialCrossing` | `AppModel+Announcements`, `DayLight` |
 | Picture of the day | `DailyReport` | `AppModel+Day`, `DayPicture` |
 | Voice | | `AppModel+Voice`, `TrafficCall`, `App/SpokenText.swift` |
 | Friends | `FriendProfile`, `HandoffLog` | `FriendsModel` |
@@ -130,17 +131,17 @@ The extra large widget of iOS 27 needs Xcode 27 and one more family in `RadarWid
 
 ## Where the look comes from
 
-Most pages only use standard components so far. Each of them is a view that gets everything from a model, so a new look only changes the view. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
+Each page is a view that gets everything from a model, so a new look only changes the view. The first launch, the radar, Today, the cards and the sight have the look of the app. The others still consist of standard components. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
 
 | Page | View | Drawing | Test |
 | --- | --- | --- | --- |
-| Welcome | `WelcomeScreen` | | `AppTests` |
+| First launch | `WelcomeScreen`, `IntroductionPanel` | `Lettering`, `YearRing` | `AppTests` |
 | Radar | `ScopeScreen`, `ScopeCanvas` | `ScopeRenderer` | `testRadar` |
 | Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `RecordingsScreen` | `Shared/MapDrawing.swift` | `testRadar` |
-| Today | `TodayScreen`, `EventsScreen` | `CardFace+Targets` | `testToday` |
+| Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
-| Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `SpotterLogScreen` | `CardFace`, `Silhouette` | `testCollection`, `testLinks` |
+| Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CardFace`, `Silhouette` | `testCollection`, `testLinks` |
 | Friends | `FriendsScreen`, `InvitationScreen` | | `testFriendsAndSettings` |
 | Settings | `SettingsScreen` | | `testFriendsAndSettings` |
 | Search, an airport | `SearchScreen`, `AirportScreen` | | `testSearch` |
@@ -150,7 +151,7 @@ Most pages only use standard components so far. Each of them is a view that gets
 | Widgets, Live Activity, Siri's card | `RadarWidget`, `LockScreenView`, `FlightActivityWidget`, `AircraftSnippet` | `Shared/MapDrawing.swift` | `testLinks` |
 | Camera on the Lock Screen | `Capture/CaptureScreen.swift` | | None, because the simulator has no camera |
 
-The colors are the cases of `LineDrawing.Color`, so a new one applies to the drawings, the pages and the widgets at once. Everything else is gray or has the colors of iOS. `StrokeFont` contains the letters of the drawings.
+The colors are the cases of `LineDrawing.Color`, so a new one applies to the drawings, the pages and the widgets at once. `EveningSky` stands for height: what is low is amber, and what is high is blue. The beam and what it meets have the blue and green light of an old tube. Red is only for the closest aircraft. Glass is only for controls, and never lies on other glass. `HapticPattern` contains everything that the user feels, and `Haptics` plays it. `StrokeFont` contains the letters of the drawings.
 
 ## Decisions
 
@@ -212,6 +213,7 @@ After half a minute, four fifths of the remaining error come from the third of t
 
 ## Adding something
 
+- **Something to feel** is a `HapticPattern`. A selection or a switch uses the feedback of iOS instead.
 - **A feature of the engine** that depends on the traffic is a function of a `SkyScene` or a `TrackSnapshot`, like `overheadPasses`. What the user sees or hears themselves is in `AircraftCore.ownScene`. The other scene, `scene`, can be the one above a friend. If it has to remember something, it is an actor with an `AsyncCurrentValue`, like `SpotterLog`.
 - **Data for a page** that is only loaded while the page is open is an `AsyncStream`, like `flightDetails(of:)`. It ends when the page disappears.
 - **Something that goes on while the app is open** is a function in the list of `AppModel.startForegroundTasks()`. A sequence of iOS goes through `AsyncStream(from:)`, because iOS does not promise that it ends together with its reader.

@@ -19,6 +19,20 @@ extension GraphicsContext {
     }
 }
 
+/// A drawing that is as large as the place that it gets.
+struct LineDrawingCanvas: View {
+    let drawing: LineDrawing
+    let size: CGSize
+
+    var body: some View {
+        Canvas { @Sendable [drawing, size] context, canvasSize in
+            context.scaleBy(x: canvasSize.width / size.width, y: canvasSize.height / size.height)
+            context.draw(drawing)
+        }
+        .aspectRatio(size, contentMode: .fit)
+    }
+}
+
 extension Path {
     init(_ elements: [LineDrawing.Element]) {
         self.init { path in

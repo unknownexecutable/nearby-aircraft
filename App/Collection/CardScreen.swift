@@ -16,8 +16,8 @@ struct CardScreen: View {
     var body: some View {
         NavigationStack {
             if let entry = model.collectionEntry(for: type) {
-                CardView(entry, photo: photo, units: model.settings.units)
-                    .padding()
+                TiltingCard(card: CardView(entry, photo: photo, units: model.settings.units))
+                    .padding(24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(.background))
                     .navigationTitle(entry.type.name)
@@ -108,12 +108,26 @@ struct SightingScreen: View {
     let sighting: Sighting
     let senders: [String]
     @Environment(AppModel.self) private var model
-    @State private var hasAppeared = false
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    /// The card comes in first, then the stamp comes down, and then the user reads what they have gained.
+    @State private var isCardShown = false
+    @State private var isStamped = false
+    @State private var areGainsShown = false
 
     var body: some View {
         VStack(spacing: 24) {
             if let entry = sighting.type.flatMap(model.collectionEntry) {
-                CardView(entry, units: model.settings.units)
+                TiltingCard(card: CardView(entry, units: model.settings.units, isStamped: isStamped))
+                    // The stamp presses the card down for a moment.
+                    .keyframeAnimator(initialValue: 1.0, trigger: isStamped) { content, scale in
+                        content.scaleEffect(scale)
+                    } keyframes: { _ in
+                        CubicKeyframe(1, duration: 0.14)
+                        CubicKeyframe(0.965, duration: 0.05)
+                        SpringKeyframe(1, duration: 0.5, spring: .bouncy)
+                    }
+                    .offset(y: isCardShown ? 0 : 420)
+                    .rotationEffect(.degrees(isCardShown ? 0 : 14))
             } else {
                 ContentUnavailableView("The type of this aircraft is not known", systemImage: "questionmark")
             }
@@ -128,25 +142,48 @@ struct SightingScreen: View {
                 let points = sighting.points + senders.count * Handoff.points
                 if points > 0 { Text("+^[\(points) point](inflect: true)") }
                 if let collection = model.collection, collection.streak > 1 {
-                    Text("Streak: \(collection.streak) days").foregroundStyle(.secondary)
+                    Text("Streak: \(collection.streak) days").foregroundStyle(Color(.evening(0.06)))
                 }
             }
+            .opacity(areGainsShown ? 1 : 0)
+            .offset(y: areGainsShown ? 0 : 12)
         }
-        .padding()
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.background))
-        .sensoryFeedback(.success, trigger: hasAppeared)
-        .onAppear { hasAppeared = true }
+        .task { await present() }
+    }
+
+    private func present() async {
+        guard !isStamped else { return }
+        withAnimation(reducesMotion ? nil : .spring(duration: 0.6, bounce: 0.22)) { isCardShown = true }
+        // The page can be closed in between. Then it does not matter what it shows.
+        try? await Task.sleep(for: .seconds(0.6))
+        withAnimation(reducesMotion ? nil : .easeIn(duration: 0.16)) { isStamped = true }
+        try? await Task.sleep(for: .seconds(0.15))
+        Haptics.play(.stamp)
+        try? await Task.sleep(for: .seconds(0.25))
+        withAnimation(.smooth) { areGainsShown = true }
     }
 }
 
 /// Adds an aircraft that the user sees to the collection.
 struct SightingButton: View {
     let address: AircraftAddress
+    /// Whether it is what the user most likely wants to do.
+    var isProminent = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button("I see it", systemImage: "eye") { Task { await model.addSighting(of: address) } }
-            .buttonStyle(.bordered)
+        let button = Button {
+            Task { await model.addSighting(of: address) }
+        } label: {
+            Label("I see it", systemImage: "eye")
+        }
+        if isProminent {
+            button.foregroundStyle(Color(.background)).buttonStyle(.borderedProminent).controlSize(.large)
+        } else {
+            button.buttonStyle(.bordered)
+        }
     }
 }

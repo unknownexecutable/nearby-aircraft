@@ -10,7 +10,8 @@ actor Camera {
         case noPicture
     }
 
-    nonisolated let session = AVCaptureSession()
+    /// AVFoundation allows the preview to use it on another thread.
+    nonisolated(unsafe) let session = AVCaptureSession()
     private let output = AVCapturePhotoOutput()
     private let queue = DispatchSerialQueue(label: "camera")
     private let controls = CameraControls()
@@ -168,6 +169,8 @@ private final class Horizon: Sendable {
     private nonisolated(unsafe) var observed: (AVCaptureDevice.RotationCoordinator, NSKeyValueObservation)?
 
     init(of device: AVCaptureDevice) {
+        // The coordinator only reads from it.
+        nonisolated(unsafe) let device = device
         queue.async { [self] in
             let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
             let observation = coordinator.observe(

@@ -24,6 +24,15 @@ extension PhoneServices {
         )
     }
 
+    /// How far the device leans to the right and forward, compared with how one usually holds it. Each number is from -1 to 1.
+    var lean: SIMD2<Double> {
+        guard let gravity = motionManager.deviceMotion?.gravity else { return .zero }
+        return SIMD2(1.5 * gravity.x, 1.2 * (gravity.z + 0.65)).clamped(
+            lowerBound: SIMD2(-1, -1),
+            upperBound: SIMD2(1, 1)
+        )
+    }
+
     private var screenOrientation: DeviceAttitude.ScreenOrientation {
         let scene = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first
         return switch scene?.effectiveGeometry.interfaceOrientation {
@@ -46,10 +55,11 @@ extension PhoneServices {
     private func updateMotion() {
         guard !motionUses.isEmpty else { return motionManager.stopDeviceMotionUpdates() }
         guard CMMotionManager.availableAttitudeReferenceFrames().contains(referenceFrame) else { return }
-        motionManager.deviceMotionUpdateInterval = motionUses.contains(.sight) ? 1 / 100 : 1 / 2
+        motionManager.deviceMotionUpdateInterval =
+            motionUses.contains(.sight) ? 1 / 100 : motionUses.contains(.card) ? 1 / 30 : 1 / 2
         guard !motionManager.isDeviceMotionActive else { return }
         // If the compass has to be calibrated, iOS explains how.
-        motionManager.showsDeviceMovementDisplay = true
+        motionManager.showsDeviceMovementDisplay = motionUses.contains { $0 != .card }
         motionManager.startDeviceMotionUpdates(using: referenceFrame)
     }
 }

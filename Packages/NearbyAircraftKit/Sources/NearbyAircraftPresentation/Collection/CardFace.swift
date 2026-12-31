@@ -2,7 +2,7 @@ import Foundation
 import NearbyAircraftCore
 
 /// A card with the silhouette of an aircraft type, like the ones from which spotters learned to recognize aircraft.
-public struct CardFace: Sendable {
+public struct CardFace: Sendable, Equatable {
     public enum State: Sendable, CaseIterable {
         /// No aircraft of the type has been in the area around the user yet.
         case missing
@@ -45,8 +45,17 @@ public struct CardFace: Sendable {
 
     public let size: CGSize
     public let drawing: LineDrawing
+    /// The aircraft alone, for a view that shows it in the moving colors of the ``ink``. It is empty unless the user has seen one.
+    public let engraving: LineDrawing
+    public let ink: CardInk
+    /// The postmark on the card of a type that the user has seen.
+    public let stamp: LineDrawing
     /// Where the photo of the user is, or `nil` if the card shows the silhouette.
     public let photoFrame: CGRect?
+
+    private static let stampCenter = CGPoint(x: 268, y: 397)
+    /// As parts of the width and the height.
+    public static let stampPosition = SIMD2(stampCenter.x / 320, stampCenter.y / 448)
 
     private static let codeFont = StrokeFont(height: 17, widthScale: 0.92, lineWidth: 1.7)
     private static let numberFont = StrokeFont(height: 17, lineWidth: 1.5)
@@ -57,9 +66,20 @@ public struct CardFace: Sendable {
 
     /// A card with everything about the type, to look at and to share.
     ///
-    /// - Parameter hasPhoto: Whether there is a photo of the user in the place of the silhouette.
-    public init(of type: AircraftType, _ state: State, _ texts: Texts, hasPhoto: Bool = false) {
+    /// - Parameters:
+    ///   - scarcity: `nil` for that of the type today.
+    ///   - hasPhoto: Whether there is a photo of the user in the place of the silhouette.
+    public init(
+        of type: AircraftType,
+        _ state: State,
+        _ texts: Texts,
+        scarcity: AircraftType.Scarcity? = nil,
+        hasPhoto: Bool = false
+    ) {
+        let scarcity = scarcity ?? type.scarcity
+        ink = CardInk(scarcity)
         size = CGSize(width: 320, height: 448)
+        var engraving = LineDrawing()
         var drawing = LineDrawing()
         Self.addFrame(to: &drawing, in: CGRect(origin: .zero, size: size), cornerRadius: 12)
         let (left, right) = (22.0, size.width - 22)
@@ -73,7 +93,9 @@ public struct CardFace: Sendable {
             photoFrame = nil
             let center = CGPoint(x: size.width / 2, y: 180)
             Self.addRings(around: center, radius: 112, to: &drawing)
-            Self.add(Silhouette(of: type).elements(around: center, size: 168), state, lineWidth: 1.4, to: &drawing)
+            let silhouette = Silhouette(of: type).elements(around: center, size: 168)
+            Self.add(silhouette, state, lineWidth: 1.4, ink.color, to: &drawing)
+            if state == .seen { engraving.add(silhouette, .silhouette, .ink) }
         }
         drawing.write(type.code.string, at: CGPoint(x: left, y: 22), in: Self.codeFont, .ink)
         drawing.write(
@@ -100,8 +122,14 @@ public struct CardFace: Sendable {
         drawing.write(texts.scarcity, at: CGPoint(x: left, y: 338), in: Self.textFont, .dimmedInk)
         drawing.write(texts.engines, at: CGPoint(x: right, y: 338), in: Self.textFont, .dimmedInk, alignment: .trailing)
         Self.add(texts.contact, state, in: CGRect(x: left, y: 362, width: right - left, height: 62), to: &drawing)
-        if state == .seen { Self.addPostmark(texts.postmark, around: CGPoint(x: right - 30, y: 397), to: &drawing) }
+        var stamp = LineDrawing()
+        if state == .seen {
+            let color = LineDrawing.Color.evening(scarcity >= .rare ? 0.88 : 0.06)
+            Self.addPostmark(texts.postmark, around: Self.stampCenter, color, to: &stamp)
+        }
         self.drawing = drawing
+        self.engraving = engraving
+        self.stamp = stamp
     }
 
     /// Returns where a photo of this size fills its frame, or `nil` if there is none. What is outside of the frame is not visible.
@@ -113,19 +141,26 @@ public struct CardFace: Sendable {
     }
 
     /// A small card for a page with many of them.
-    public init(thumbnailOf type: AircraftType, _ state: State) {
-        self.init(thumbnailWithLabel: type.code.string, isDimmed: state == .missing) { center, drawing in
-            Self.add(Silhouette(of: type).elements(around: center, size: 66), state, lineWidth: 1, to: &drawing)
+    public init(thumbnailOf type: AircraftType, _ state: State, scarcity: AircraftType.Scarcity? = nil) {
+        let scarcity = scarcity ?? type.scarcity
+        // Most cards are common. They stay in the color of paper, so that the others stand out.
+        let color = scarcity == .common ? .ink : CardInk(scarcity).color
+        let label = type.code.string
+        self.init(thumbnailWithLabel: label, isDimmed: state == .missing, scarcity) { center, drawing in
+            Self.add(Silhouette(of: type).elements(around: center, size: 66), state, lineWidth: 1, color, to: &drawing)
         }
     }
 
     init(
         thumbnailWithLabel label: String,
         isDimmed: Bool = false,
+        _ scarcity: AircraftType.Scarcity = .common,
         _ addSymbol: (_ center: CGPoint, _ drawing: inout LineDrawing) -> Void
     ) {
         size = CGSize(width: 108, height: 132)
         photoFrame = nil
+        (engraving, stamp) = (LineDrawing(), LineDrawing())
+        ink = CardInk(scarcity)
         var drawing = LineDrawing()
         Self.addFrame(to: &drawing, in: CGRect(origin: .zero, size: size), cornerRadius: 8)
         let center = CGPoint(x: size.width / 2, y: 54)
@@ -169,13 +204,14 @@ public struct CardFace: Sendable {
         _ silhouette: [LineDrawing.Element],
         _ state: State,
         lineWidth: Double,
+        _ ink: LineDrawing.Color = .ink,
         to drawing: inout LineDrawing
     ) {
         if state != .seen {
             // Only the outer half of the line remains, so that nothing is visible where parts overlap.
             drawing.add(silhouette, .line(width: 2 * lineWidth), .ink, opacity: state == .onRadar ? 0.9 : 0.32)
         }
-        drawing.add(silhouette, .silhouette, state == .seen ? .ink : .background)
+        drawing.add(silhouette, .silhouette, state == .seen ? ink : .background)
     }
 
     private static func add(_ lines: [String], _ state: State, in frame: CGRect, to drawing: inout LineDrawing) {
@@ -194,24 +230,28 @@ public struct CardFace: Sendable {
         }
     }
 
-    private static func addPostmark(_ lines: [String], around center: CGPoint, to drawing: inout LineDrawing) {
+    private static func addPostmark(
+        _ lines: [String],
+        around center: CGPoint,
+        _ color: LineDrawing.Color,
+        to drawing: inout LineDrawing
+    ) {
         guard lines.count == 3 else { return }
         var postmark = LineDrawing()
         for (radius, width) in [(29.0, 1.1), (25.5, 0.6)] {
-            postmark.add(.circle(around: .zero, radius: radius), .line(width: width), .ink, opacity: 0.8)
+            postmark.add(.circle(around: .zero, radius: radius), .line(width: width), color, opacity: 0.85)
         }
         let small = StrokeFont(height: 6, lineWidth: 0.9)
-        postmark.write(lines[0], at: CGPoint(x: 0, y: -16), in: small, .ink, opacity: 0.8, alignment: .center)
+        postmark.write(lines[0], at: CGPoint(x: 0, y: -16), in: small, color, opacity: 0.9, alignment: .center)
         postmark.write(
             lines[1],
             at: CGPoint(x: 0, y: -5),
             in: StrokeFont(height: 10, lineWidth: 1.4),
-            .ink,
-            opacity: 0.9,
+            color,
             alignment: .center,
             maximumWidth: 44
         )
-        postmark.write(lines[2], at: CGPoint(x: 0, y: 10), in: small, .ink, opacity: 0.8, alignment: .center)
+        postmark.write(lines[2], at: CGPoint(x: 0, y: 10), in: small, color, opacity: 0.9, alignment: .center)
         drawing.add(postmark, rotatedBy: -13, around: center)
     }
 }

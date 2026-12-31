@@ -11,6 +11,7 @@ extension CardFace {
         format.scale = scale
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
             context.cgContext.draw(drawing)
+            context.cgContext.draw(stamp)
             if let photo, let photoFrame, let place = placement(ofPhoto: photo.size) {
                 context.clip(to: photoFrame)
                 photo.draw(in: place)

@@ -149,6 +149,8 @@ public enum MotionUse: Sendable {
     case sight
     /// The direction once in a while is enough.
     case voice
+    /// Only how the device leans, for the light on a card.
+    case card
 }
 
 public enum CameraState: Sendable {
