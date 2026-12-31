@@ -62,6 +62,7 @@ struct WelcomeScreen: View {
 
     private func turnOn() {
         Haptics.play(.turnOn)
+        model.play(.turnOn)
         withAnimation(.easeOut(duration: reducesMotion ? 0.4 : 1.1)) { model.finishWelcome() }
     }
 }

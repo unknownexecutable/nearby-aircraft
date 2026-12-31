@@ -65,8 +65,10 @@ public protocol DeviceServices: AnyObject {
     ///   opens the app the next time.
     func observeLockedPictures(_ onPicture: (LockedPicture) async throws -> Void) async
 
-    // MARK: Voice
+    // MARK: Sound
 
+    /// - Parameter volume: From 0 to 1.
+    func play(_ sound: SoundEffect, volume: Double)
     /// Returns at the end, or when the task is cancelled.
     func speak(_ call: TrafficCall, units: UnitSystem) async
 

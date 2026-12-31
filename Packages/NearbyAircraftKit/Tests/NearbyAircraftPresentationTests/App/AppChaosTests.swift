@@ -409,7 +409,7 @@ struct AppChaosTests {
         settings.core.receiverAddress = Bool.random(using: &random) ? "raspberrypi.local" : ""
         settings.core.fixedLocation = Bool.random(using: &random) ? app.map.viewport.center : nil
         app.settings = settings
-        app.isVoiceOn = .random(using: &random)
+        app.radarSound = RadarSound.allCases.randomElement(using: &random) ?? .nothing
     }
 
     /// Lets a widget, Siri or the refresh in the background use the engine, also while the app is open.

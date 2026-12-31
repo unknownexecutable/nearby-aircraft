@@ -142,6 +142,13 @@ public final class ScopeModel {
 
     public var isBeamHeld: Bool { turn?.isHeld == true }
 
+    /// Returns where the beam points, and the time of the sky that it shows.
+    func beam(at time: Timestamp) -> (direction: Degrees, time: Timestamp) {
+        let date = core.environment.clock.date(of: time)
+        guard let turn = turn?.state(at: date) else { return (ScopeDisplay.beamDirection(at: date), time) }
+        return (turn.direction, time + turn.lead)
+    }
+
     /// How often the user has turned the beam.
     public var turnCount: Double { isBeamHeld ? turn?.count ?? 0 : 0 }
 

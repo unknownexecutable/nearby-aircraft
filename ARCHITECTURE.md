@@ -73,7 +73,7 @@ A page that loads data for as long as it is open, such as that of an airport, re
 | Upper air | `UpperAir`, `Contrail` | `UpperAirDrawing` |
 | Sun and moon | `Ephemeris`, `CelestialCrossing` | `AppModel+Announcements`, `DayLight` |
 | Picture of the day | `DailyReport` | `AppModel+Day`, `DayPicture` |
-| Voice | | `AppModel+Voice`, `TrafficCall`, `App/SpokenText.swift` |
+| Voice, notes of the beam | | `AppModel+Voice`, `TrafficCall`, `App/SpokenText.swift`, `AppModel+Sound`, `BeamContacts` |
 | Friends | `FriendProfile`, `HandoffLog` | `FriendsModel` |
 | Scope in a call | | `AppModel+ScopeCall`, `SharedScope` |
 | Followed flight | `FlightFollower` | `AppModel+FollowedFlight`, `FlightActivityContent` |
@@ -105,7 +105,8 @@ All of it is written, but only a device can show whether it works.
 | Compass, gyroscope | Where the user looks | `PhoneServices+Motion.swift` |
 | Photo library | Keeps the photos. The app may only add some, and cannot see what is there | `Camera/PhotoLibrary.swift` |
 | Speech | Says what comes close, and where the user has to look for it | `Voice.swift` |
-| Haptics | A tap when an aircraft is in the middle of the sight, for each step of the zoom, for news and for a sighting | `sensoryFeedback` in the screens |
+| Haptics | Patterns for the first launch, the radar, the sight, a new card and a handoff, and a tap for selections | `Haptics.swift`, `HapticPattern`, `sensoryFeedback` in the screens |
+| Audio | Small sounds for what the user does and finds, and on request a note for each aircraft that the beam meets, higher for those that fly higher. There are no files for them, because they are calculated. In silent mode, they are silent, and the music of other apps goes on | `Sounds.swift`, `SoundEffect`, `AppModel+Sound` |
 | Background | Alerts, the followed flight and the friends, every 20 minutes at best | `AppModel.refreshInBackground()` |
 | Low Power Mode, heat | Half of the frames, and fewer queries | `AppModel.observeEnergySaving()` |
 | Accessibility | VoiceOver reads the drawings as lists of aircraft. With Reduce Motion, the scope has no beam, and the map does not fly from place to place | `ScopeScreen`, `MapScreen`, `SightScreen` |
@@ -213,7 +214,7 @@ After half a minute, four fifths of the remaining error come from the third of t
 
 ## Adding something
 
-- **Something to feel** is a `HapticPattern`. A selection or a switch uses the feedback of iOS instead.
+- **Something to feel** is a `HapticPattern`, and something to hear is a `SoundEffect`. A selection or a switch uses the feedback of iOS instead.
 - **A feature of the engine** that depends on the traffic is a function of a `SkyScene` or a `TrackSnapshot`, like `overheadPasses`. What the user sees or hears themselves is in `AircraftCore.ownScene`. The other scene, `scene`, can be the one above a friend. If it has to remember something, it is an actor with an `AsyncCurrentValue`, like `SpotterLog`.
 - **Data for a page** that is only loaded while the page is open is an `AsyncStream`, like `flightDetails(of:)`. It ends when the page disappears.
 - **Something that goes on while the app is open** is a function in the list of `AppModel.startForegroundTasks()`. A sequence of iOS goes through `AsyncStream(from:)`, because iOS does not promise that it ends together with its reader.

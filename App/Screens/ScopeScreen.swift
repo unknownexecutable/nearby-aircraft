@@ -97,26 +97,37 @@ struct ScopeScreen: View {
     }
 
     private var controls: some View {
-        GlassEffectContainer(spacing: 14) {
+        @Bindable var model = model
+        return GlassEffectContainer(spacing: 14) {
             VStack(spacing: 10) {
                 if !model.isVisitingFriend {
                     Button("Look up", systemImage: "viewfinder") { model.openSight() }
                 }
                 Button("Map", systemImage: "map") { model.isMapShown = true }
-                Button(
-                    model.isVoiceOn ? "Voice off" : "Voice on",
-                    systemImage: model.isVoiceOn ? "speaker.wave.2.fill" : "speaker"
-                ) {
-                    model.isVoiceOn.toggle()
+                Menu {
+                    Picker("Listen to the sky", selection: $model.radarSound) {
+                        ForEach(RadarSound.allCases, id: \.self) { sound in
+                            Label {
+                                Text(sound.name)
+                            } icon: {
+                                Image(systemName: sound.symbolName)
+                            }.tag(sound)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label("Listen", systemImage: model.radarSound.symbolName)
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                .contentTransition(.symbolEffect(.replace))
+                .menuOrder(.fixed)
+                .accessibilityValue(Text(model.radarSound.name))
             }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .controlSize(.large)
-        .sensoryFeedback(.selection, trigger: model.isVoiceOn)
+        .sensoryFeedback(.selection, trigger: model.radarSound)
         .padding()
         .padding(.bottom, scope.lowerAreaHeight)
     }

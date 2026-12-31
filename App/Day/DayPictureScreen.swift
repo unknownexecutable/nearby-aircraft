@@ -39,6 +39,7 @@ struct DayPictureScreen: View {
             }
             .task { await develop() }
             .sensoryFeedback(.success, trigger: isComplete) { _, isComplete in isComplete }
+            .onChange(of: isComplete) { if isComplete { model.play(.complete) } }
             .alert(for: $failure)
         }
     }

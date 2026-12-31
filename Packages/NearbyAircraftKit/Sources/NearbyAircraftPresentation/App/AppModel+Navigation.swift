@@ -76,7 +76,9 @@ extension AppModel {
 
     /// Opens the page of the aircraft at a point on the scope.
     public func openAircraftOnScope(at point: CGPoint) {
-        if let address = scope.renderer.aircraft(at: point) { page = .aircraft(address) }
+        guard let address = scope.renderer.aircraft(at: point) else { return }
+        if let flight = core.scene.value?.nearbyFlight(address, at: clock.now) { play(.note(for: flight.altitude)) }
+        page = .aircraft(address)
     }
 
     /// The user turns the beam of the scope with a finger.

@@ -11,8 +11,8 @@ extension AppModel {
         var calls: [AircraftAddress: Timestamp] = [:]
         var isActive = false
         repeat {
-            if isVoiceOn != isActive {
-                isActive = isVoiceOn
+            if (radarSound == .voice) != isActive {
+                isActive.toggle()
                 if isActive {
                     services.startMotionUpdates(for: .voice)
                 } else {

@@ -84,6 +84,7 @@ struct SightScreen: View {
         .sheet(isPresented: $arePhotosShown) { PhotosScreen().showsMessages() }
         .animation(.smooth, value: sight.aimedAt)
         .haptic(.lock, trigger: sight.aimedAt)
+        .onChange(of: sight.aimedAt) { if sight.aimedAt != nil { model.play(.lock) } }
         // The Camera Control and the volume buttons.
         .onCameraCaptureEvent(isEnabled: sight.isCameraOn && !arePhotosShown) { event in
             if event.phase == .ended { takePhoto() }

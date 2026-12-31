@@ -293,3 +293,21 @@ extension Contrail {
         }
     }
 }
+
+extension RadarSound {
+    var name: LocalizedStringResource {
+        switch self {
+        case .nothing: "Off"
+        case .notes: "A note for every aircraft"
+        case .voice: "A voice for the closest"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .nothing: "speaker"
+        case .notes: "music.note"
+        case .voice: "speaker.wave.2.fill"
+        }
+    }
+}

@@ -29,6 +29,7 @@ final class PhoneServices: DeviceServices {
     let camera = Camera()
     /// `nil` before the camera has been used.
     var lens: Lens?
+    let sounds = Sounds()
     let voice = Voice()
 
     nonisolated static let refreshTaskIdentifier = (Bundle.main.bundleIdentifier ?? "") + ".refresh"

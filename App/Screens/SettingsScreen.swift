@@ -19,11 +19,16 @@ struct SettingsScreen: View {
                     Toggle("Aircraft on the ground", isOn: $model.settings.core.includesGroundTraffic)
                     fixedLocation
                 }
-                Section("Display") {
+                Section {
                     Picker("Units", selection: $model.settings.units) {
                         ForEach(UnitSystem.allCases, id: \.self) { Text($0.name).tag($0) }
                     }
                     Toggle("Keep the screen on", isOn: $model.settings.keepsScreenOn)
+                    Toggle("Sounds", isOn: $model.settings.playsSounds)
+                } header: {
+                    Text("Display and sound")
+                } footer: {
+                    Text("There are no sounds while your iPhone is in silent mode.")
                 }
                 Section {
                     Toggle("Aircraft that cross the sun", isOn: $model.settings.showsSunCrossings)

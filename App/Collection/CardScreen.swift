@@ -168,6 +168,7 @@ struct SightingScreen: View {
         withAnimation(reducesMotion ? nil : .easeIn(duration: 0.16)) { isStamped = true }
         try? await Task.sleep(for: .seconds(0.15))
         Haptics.play(.stamp)
+        model.play(.stamp)
         try? await Task.sleep(for: .seconds(0.25))
         withAnimation(.smooth) { areGainsShown = true }
     }

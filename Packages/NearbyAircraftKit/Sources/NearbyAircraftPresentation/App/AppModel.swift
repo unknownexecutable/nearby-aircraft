@@ -70,8 +70,7 @@ public final class AppModel {
     }
     /// When the user has opened the sight.
     @ObservationIgnored private var sightTime = Timestamp.distantPast
-    /// Whether a voice tells the user what comes close. It is not a setting, because it should never begin by itself.
-    public var isVoiceOn = false
+    public var radarSound = RadarSound.nothing
     public var settings: AppSettings { didSet { settingsDidChange(from: oldValue) } }
     /// Whether the latest change of the settings has been stored.
     @ObservationIgnored private var areSettingsStored = true
@@ -265,7 +264,7 @@ public final class AppModel {
         readStorage()
         guard hasFinishedWelcome, !isInForeground else { return }
         if clock.now - backgroundTime > Self.maximumPause {
-            isVoiceOn = false
+            radarSound = .nothing
             // Otherwise, the camera would start by itself. A notification may just have opened the sight.
             if sightTime < backgroundTime { isSightShown = false }
             // Until the device knows it again, there must be no alerts and no cards for the place where the user was before.
@@ -283,7 +282,7 @@ public final class AppModel {
             allowReminders, postAlerts, keepSpaceStationAnnounced, announceCollectedTypes, keepCardsFindable,
             keepCollectionsJoined, photos.retryOriginals, receiveLockedPictures, photos.keepIdentified,
             announceExpectedViews, announceEvents, announceCrossings, keepFriendsUpToDate, announceHandoffs,
-            followScopeCalls, sight.observeMagneticVariation, speakTraffic, introduce,
+            followScopeCalls, sight.observeMagneticVariation, speakTraffic, playNotes, introduce,
         ]
         let previousTasks = foregroundTasks
         foregroundTasks = activities.enumerated().map { index, activity in

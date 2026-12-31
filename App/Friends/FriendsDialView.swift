@@ -146,6 +146,7 @@ struct FriendsDialView: View {
         guard !isFlying else { return }
         let target = FriendsDial.offset(of: place)
         Haptics.play(.handOff)
+        model.play(.handOff)
         withAnimation(.snappy(duration: 0.25)) { angle = FriendsDial.angle(toward: target, from: angle) }
         withAnimation(.spring(duration: 0.52, bounce: 0.05)) {
             (isFlying, offset) = (true, target)

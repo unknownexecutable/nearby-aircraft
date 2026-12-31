@@ -113,6 +113,7 @@ final class DemoServices: DeviceServices {
 
     // MARK: Outside of the app
 
+    func play(_ sound: SoundEffect, volume: Double) {}
     func speak(_ call: TrafficCall, units: UnitSystem) async {}
     func requestNotificationPermission() async -> Bool { true }
     func notify(of alerts: [AircraftAlert], units: UnitSystem) async {}

@@ -135,6 +135,7 @@
 		8E8745D0C96B31F9327EF4E2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 24FD52479F6A869AA74844E5 /* PrivacyInfo.xcprivacy */; };
 		8FC574D01294323648F0E5B9 /* SettingsButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BEEB2FD2AC98D66BFFDA2EB /* SettingsButton.swift */; };
 		97741908BF26235962E2D5D1 /* PhoneServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7795949BEE493086613C957F /* PhoneServices.swift */; };
+		3360EB70D8641A6C0BD9934A /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = D966B8B2FC1D0DA614C7AB00 /* Sounds.swift */; };
 		24AA3434B2FE64189BFE3824 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D45F2DEC62AD5C33DC1ED44 /* Haptics.swift */; };
 		9A97A6D637CA42CC1A5EFF7B /* StopFollowingIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15D448791E7F9B4B9BF3DBF /* StopFollowingIntent.swift */; };
 		9B0B331D0AC8EC39FCC4A838 /* Failure.swift in Sources */ = {isa = PBXBuildFile; fileRef = E09DCA68D1D8BFDE4A79EAA9 /* Failure.swift */; };
@@ -143,6 +144,7 @@
 		A0BF1E554342EFF58B50D472 /* RefreshIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49AB49F5149397F1AA0A2C19 /* RefreshIntent.swift */; };
 		A0CBAADB9278D28D9299C702 /* UserLocation+CoreLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D87DDC0DD004A6FF9586C3AF /* UserLocation+CoreLocation.swift */; };
 		A18CB3AE36272E3EEE9E67CE /* PhoneServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7795949BEE493086613C957F /* PhoneServices.swift */; };
+		D87CA2CE3AD9BCEF9B344CA9 /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = D966B8B2FC1D0DA614C7AB00 /* Sounds.swift */; };
 		CD2C66BDDD507EE2010C3EAA /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D45F2DEC62AD5C33DC1ED44 /* Haptics.swift */; };
 		A2C2920E9D0ECC1649182F4C /* SpotterLogScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF1AA778A37CC4DF2CE69293 /* SpotterLogScreen.swift */; };
 		A548A494BC5DBFC5CC0FF5B8 /* ReceptionLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59C97771364D901AC820D43 /* ReceptionLabels.swift */; };
@@ -344,6 +346,7 @@
 		77679D2D7316253D7862C21B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		77784A8BAB81436124B3F73F /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		7795949BEE493086613C957F /* PhoneServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneServices.swift; sourceTree = "<group>"; };
+		D966B8B2FC1D0DA614C7AB00 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
 		3D45F2DEC62AD5C33DC1ED44 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		832C2947C806F7BD1DC6F3B8 /* CaptureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureScreen.swift; sourceTree = "<group>"; };
 		87194051EF011284E03B2907 /* PageTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -692,6 +695,7 @@
 				CDDBE35E4533B92E9930B324 /* CloudKitFriends.swift */,
 				CE50DC1285D790691AD25DE1 /* NotificationService.swift */,
 				7795949BEE493086613C957F /* PhoneServices.swift */,
+				D966B8B2FC1D0DA614C7AB00 /* Sounds.swift */,
 				3D45F2DEC62AD5C33DC1ED44 /* Haptics.swift */,
 				DEF6467B0B66E646B13A0F37 /* PhoneServices+Camera.swift */,
 				4DCBF9D3F522AAEB78E4949B /* PhoneServices+iCloud.swift */,
@@ -1088,6 +1092,7 @@
 				107E997AD73112889B9FCF14 /* PhoneServices+SharePlay.swift in Sources */,
 				AEC7700DFD5380819DD7704D /* PhoneServices+iCloud.swift in Sources */,
 				A18CB3AE36272E3EEE9E67CE /* PhoneServices.swift in Sources */,
+				D87CA2CE3AD9BCEF9B344CA9 /* Sounds.swift in Sources */,
 				CD2C66BDDD507EE2010C3EAA /* Haptics.swift in Sources */,
 				AFED4D7254CF0781F47443CE /* PhotoLibrary.swift in Sources */,
 				9BE0D5F92B416DA44F65AF64 /* PhotosScreen.swift in Sources */,
@@ -1206,6 +1211,7 @@
 				C105C1351A67441B84546B16 /* PhoneServices+SharePlay.swift in Sources */,
 				88E077DC4B474A1D31C01D15 /* PhoneServices+iCloud.swift in Sources */,
 				97741908BF26235962E2D5D1 /* PhoneServices.swift in Sources */,
+				3360EB70D8641A6C0BD9934A /* Sounds.swift in Sources */,
 				24AA3434B2FE64189BFE3824 /* Haptics.swift in Sources */,
 				02454485332A96DA09406F6E /* PhotoLibrary.swift in Sources */,
 				79706FF903B29E7CF01E130F /* PhotosScreen.swift in Sources */,

@@ -30,7 +30,7 @@ struct VoiceTests {
             try await phone.wait(30)
             #expect(phone.spokenCalls.isEmpty)
             #expect(phone.motionUses.isEmpty)
-            phone.app.isVoiceOn = true
+            phone.app.radarSound = .voice
             try await phone.wait(120)
             #expect(phone.motionUses == [.voice])
             let call = try #require(phone.spokenCalls.first)
@@ -44,7 +44,7 @@ struct VoiceTests {
             )
             try await phone.wait(60)
             #expect(phone.spokenCalls.map(\.airline) == ["United Airlines", "Delta Air Lines"])
-            phone.app.isVoiceOn = false
+            phone.app.radarSound = .nothing
             try await phone.wait(2)
             #expect(phone.motionUses.isEmpty)
         }
@@ -59,7 +59,7 @@ struct VoiceTests {
             for server in SimulatedNetwork.Server.allCases { phone.device.network[server] = .unreachable }
             try await phone.wait(100)
             #expect(phone.app.closestAircraft != nil, "The scope still shows where it should be.")
-            phone.app.isVoiceOn = true
+            phone.app.radarSound = .voice
             try await phone.wait(30)
             #expect(phone.spokenCalls.isEmpty)
             for server in SimulatedNetwork.Server.allCases { phone.device.network[server] = .normal }
@@ -76,7 +76,7 @@ struct VoiceTests {
             // The user looks at 113 degrees, so the north is at 8.2 o'clock and not at 8.7.
             phone.heldAttitude = DeviceAttitude(azimuth: 100, elevation: 0, isMagnetic: true)
             phone.openApp()
-            phone.app.isVoiceOn = true
+            phone.app.radarSound = .voice
             try await phone.wait(30)
             #expect(phone.spokenCalls.map(\.place) == [.clock(8)])
         }
@@ -87,7 +87,7 @@ struct VoiceTests {
         let phone = try SimulatedPhone(sky: SimulatedSky(aircraft: [Self.aircraft("UAL12", 1, miles: 6)]))
         try phone.run {
             phone.openApp()
-            phone.app.isVoiceOn = true
+            phone.app.radarSound = .voice
             try await phone.wait(2)
             #expect(phone.motionUses == [.voice])
             phone.leaveApp()
@@ -95,16 +95,16 @@ struct VoiceTests {
             #expect(phone.motionUses.isEmpty)
             #expect(phone.spokenCalls.isEmpty)
             phone.openApp()
-            #expect(phone.app.isVoiceOn, "The user has only looked at something else.")
+            #expect(phone.app.radarSound == .voice, "The user has only looked at something else.")
             phone.leaveApp()
             try await phone.wait(3600)
             phone.openApp()
-            #expect(!phone.app.isVoiceOn)
+            #expect(phone.app.radarSound == .nothing)
         }
         try phone.killApp()
         try phone.run {
             phone.openApp()
-            #expect(!phone.app.isVoiceOn)
+            #expect(phone.app.radarSound == .nothing)
         }
     }
 

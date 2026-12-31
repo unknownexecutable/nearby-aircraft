@@ -85,6 +85,7 @@ final class SimulatedPhone {
     private(set) var dayNotification: (report: DailyReport, date: Date)?
     private(set) var notifiedHandoffs: [FriendsModel.IncomingHandoff] = []
     private(set) var spokenCalls: [TrafficCall] = []
+    private(set) var playedSounds: [(sound: SoundEffect, volume: Double, time: Timestamp)] = []
     /// What the search of the phone finds.
     private(set) var indexedCards: [ShortCode: CardFace.State] = [:]
     fileprivate(set) var startedScopeCall: SharedScope?
@@ -474,7 +475,11 @@ extension SimulatedPhone: DeviceServices {
         }
     }
 
-    // MARK: Voice
+    // MARK: Sound
+
+    func play(_ sound: SoundEffect, volume: Double) {
+        playedSounds.append((sound, volume, device.simulation.environment.clock.now))
+    }
 
     func speak(_ call: TrafficCall, units: UnitSystem) async {
         spokenCalls.append(call)
