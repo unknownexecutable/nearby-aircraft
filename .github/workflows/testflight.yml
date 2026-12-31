@@ -1,7 +1,13 @@
 name: TestFlight
 
 # Signs the app with a certificate that Apple manages, and uploads it.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload the build. Without this, the run only shows whether the app can be signed
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -20,6 +26,7 @@ jobs:
           KEY: ${{ secrets.ASC_KEY_P8 }}
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          UPLOAD: ${{ inputs.upload }}
         run: |
           ruby <<'RUBY'
           require "json"
@@ -69,9 +76,12 @@ jobs:
           puts "Certificates: #{certificates["data"].map { |item| item["attributes"]["certificateType"] }.tally}" if certificates
           apps = ask.("apps?filter[bundleId]=#{identifier}&limit=50")
           if apps.nil? || apps["data"].none? { |app| app["attributes"]["bundleId"] == identifier }
-            abort "::error::App Store Connect has no app with the bundle ID #{identifier}."
+            message = "App Store Connect has no app with the bundle ID #{identifier}."
+            abort "::error::#{message}" if ENV["UPLOAD"] == "true"
+            puts message
+          else
+            puts "The app is in App Store Connect."
           end
-          puts "The app is in App Store Connect."
           RUBY
 
   upload:
@@ -111,7 +121,9 @@ jobs:
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
             | grep -E "error:|warning:|\*\* "
-      - name: Upload
+      - name: Sign for the App Store and upload
+        env:
+          DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
         run: |
           cat > ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -119,7 +131,7 @@ jobs:
           <plist version="1.0">
           <dict>
               <key>method</key><string>app-store-connect</string>
-              <key>destination</key><string>upload</string>
+              <key>destination</key><string>$DESTINATION</string>
               <key>teamID</key><string>$TEAM_ID</string>
               <key>manageAppVersionAndBuildNumber</key><false/>
           </dict>
