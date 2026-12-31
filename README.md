@@ -77,7 +77,7 @@ GitHub runs these workflows:
 | --- | --- | --- |
 | `Checks`, part `package` | Every push that changes more than a document, every pull request, or by hand | Checks the format and tests the package |
 | `Checks`, part `compile` | Every pull request, or by hand | Compiles all targets for devices, and lists every error and warning |
-| `Checks`, part `app` | After `compile` | Tests the app in the simulator and takes pictures of the pages. With the name of a test, such as `testToday`, it only builds the demo and takes the pictures of that page |
+| `Checks`, part `app` | After `compile` | Tests the app in the simulator and takes pictures of the pages. With the name of a test, such as `UITests/AppTests` or `PageTests/PageTests/testToday`, it starts at once and only runs that |
 | `TestFlight` | By hand | Uploads a build. It needs the secrets `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID` and `APPLE_TEAM_ID` |
 
 `codemagic.yaml` uploads a build from [Codemagic](https://codemagic.io), whenever a tag such as `testflight-1` is pushed. There, the app needs an API key of App Store Connect with the name `Nearby Aircraft`, a certificate for distribution, and an App Store profile each for the app, `.widget` and `.capture`.

@@ -28,7 +28,8 @@ let package = Package(
         .testTarget(
             name: "NearbyAircraftCoreTests",
             dependencies: ["NearbyAircraftCapture", "NearbyAircraftCore", "NearbyAircraftTestKit"],
-            resources: [.copy("Resources")]
+            // Two folders, because Xcode cannot sign a bundle that contains one with the name Resources.
+            resources: [.copy("Resources/Fixtures"), .copy("Resources/Reference")]
         ),
         .testTarget(
             name: "NearbyAircraftPresentationTests",

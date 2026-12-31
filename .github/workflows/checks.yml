@@ -6,20 +6,20 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      page_test:
-        description: Only take the pictures of one test of PageTests, such as testToday
+      test:
+        description: Only run these tests in the simulator, such as UITests/AppTests or PageTests/PageTests/testToday
         type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}-${{ github.event_name }}-${{ inputs.page_test }}
+  group: checks-${{ github.ref }}-${{ github.event_name }}-${{ inputs.test }}
   cancel-in-progress: true
 
 jobs:
   package:
-    if: ${{ !inputs.page_test }}
+    if: ${{ !inputs.test }}
     runs-on: ubuntu-latest
     container: swift:6.4
     timeout-minutes: 30
@@ -42,7 +42,7 @@ jobs:
   # The version for devices, without a signature. It shows the mistakes in all targets at once.
   compile:
     # In a private repository, a minute on a Mac counts as ten.
-    if: github.event_name != 'push' && !inputs.page_test
+    if: github.event_name != 'push' && !inputs.test
     runs-on: macos-26
     timeout-minutes: 30
     outputs:
@@ -63,7 +63,7 @@ jobs:
             | tee build.log | grep -E "error:|warning:|\*\* "
       - name: Check that there are no warnings
         run: |
-          if grep -E "$GITHUB_WORKSPACE/.*warning:" build.log | sort -u; then exit 1; fi
+          if grep -E "$GITHUB_WORKSPACE/.*warning:" build.log; then exit 1; fi
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v4
@@ -95,12 +95,13 @@ jobs:
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
       - name: Build the app and its tests
         env:
-          PAGE_TEST: ${{ inputs.page_test }}
+          TEST: ${{ inputs.test }}
         run: |
           set -o pipefail
           tests=(-scheme NearbyAircraft)
+          if [ -n "$TEST" ]; then tests+=("-only-testing:$TEST"); fi
           # The demo alone is built much faster.
-          if [ -n "$PAGE_TEST" ]; then tests=(-scheme Demo "-only-testing:PageTests/PageTests/$PAGE_TEST"); fi
+          if [[ "$TEST" == PageTests* ]]; then tests[1]=Demo; fi
           echo "TESTS=${tests[*]}" >> "$GITHUB_ENV"
           xcodebuild build-for-testing -project NearbyAircraft.xcodeproj "${tests[@]}" \
             -destination "id=$SIMULATOR" -derivedDataPath build CODE_SIGN_IDENTITY=- \
