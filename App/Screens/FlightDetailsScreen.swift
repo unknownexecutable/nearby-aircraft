@@ -39,7 +39,6 @@ struct FlightDetailsScreen: View {
             .toolbar { followButton }
         }
         .showsEntity(AircraftEntity.self, address.description)
-        .presentationDetents([.medium, .large])
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .foregroundTask {
             for await details in model.core.flightDetails(of: address) { self.details = details }

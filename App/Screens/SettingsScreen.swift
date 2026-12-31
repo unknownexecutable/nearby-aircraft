@@ -10,7 +10,7 @@ struct SettingsScreen: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section { RangeSection() }
+                Section { RangeSection(radius: model.settings.core.radius) }
                 Section {
                     Toggle(
                         "Aircraft on the ground",

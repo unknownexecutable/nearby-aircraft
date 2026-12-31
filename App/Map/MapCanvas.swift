@@ -7,12 +7,14 @@ import Synchronization
 struct MapCanvas: View {
     let model: MapModel
     let clock: CoreClock
+    /// Whether something else is in front of the whole map. iOS would go on drawing it.
+    let isCovered: Bool
     let onOpen: (Atlas.Airport) -> Void
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var renderer = MapRenderer()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: model.frameInterval, paused: model.isStill)) { timeline in
+        TimelineView(.animation(minimumInterval: model.frameInterval, paused: model.isStill || isCovered)) { timeline in
             let snapshot = model.snapshot(at: clock.timestamp(of: timeline.date))
             Canvas(rendersAsynchronously: true) { @Sendable [renderer] context, _ in
                 renderer.draw(snapshot, in: context)

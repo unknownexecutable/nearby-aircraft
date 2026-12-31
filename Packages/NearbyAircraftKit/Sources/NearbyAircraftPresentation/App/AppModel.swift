@@ -35,7 +35,8 @@ public final class AppModel {
         case alerts
         case settings
 
-        public var id: Self { self }
+        /// The same for all pages. Otherwise, iOS would close the sheet and open it again whenever one page leads to another.
+        public var id: Int { 0 }
     }
 
     /// Why something that the user wanted did not work.

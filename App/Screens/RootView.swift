@@ -76,13 +76,29 @@ private struct RadarTab: View {
         }
         .animation(.smooth(duration: 0.7), value: model.isMapShown)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: model.isMapShown)
+        // The buttons on the map are in the places that they have on the radar, also after the user has turned the device.
+        .onGeometryChange(for: ScopeLayout.Screen.self) { geometry in
+            ScopeLayout.Screen(
+                size: CGSize(
+                    width: geometry.size.width,
+                    height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
+                ),
+                topInset: geometry.safeAreaInsets.top,
+                bottomInset: geometry.safeAreaInsets.bottom
+            )
+        } action: {
+            model.scope.resize(to: $0)
+        }
     }
 }
 
 private struct PageView: View {
     let page: AppModel.Page
 
-    var body: some View {
+    var body: some View { content.presentationDetents(page.detents) }
+
+    @ViewBuilder
+    private var content: some View {
         switch page {
         case .aircraft(let address): FlightDetailsScreen(address: address)
         case .airport(let airport): AirportScreen(airport: airport)
@@ -99,6 +115,20 @@ private struct PageView: View {
         case .settings: SettingsScreen()
         }
     }
+}
+
+extension AppModel.Page {
+    /// How high the sheet can be. Those that belong to something on the radar or on the map leave half of it visible.
+    fileprivate var detents: Set<PresentationDetent> {
+        switch self {
+        case .aircraft, .airport, .mapFilter, .recordings: [.medium, .large]
+        case .invitation: [.fraction(0.72), .large]
+        case .card, .sighting, .dayPicture, .photos, .sounds, .upperAir, .alerts, .settings: [.large]
+        }
+    }
+
+    /// Whether nothing of the tabs is visible.
+    var coversTabs: Bool { detents == [.large] }
 }
 
 extension Text {

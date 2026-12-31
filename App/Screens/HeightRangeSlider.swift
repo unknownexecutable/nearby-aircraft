@@ -8,7 +8,6 @@ struct HeightRangeSlider: View {
     @State private var movedLimit: HeightRange.Limit?
 
     private static let knobSize = CGSize(width: 38, height: 26)
-    private static let trackName = "track"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -41,11 +40,28 @@ struct HeightRangeSlider: View {
                     ForEach(HeightRange.Limit.allCases, id: \.self) { knob(for: $0, in: width) }
                 }
                 .frame(maxHeight: .infinity)
-                .coordinateSpace(.named(Self.trackName))
+                .contentShape(.rect)
+                .gesture(
+                    PanGesture {
+                        move($0, in: width)
+                    } onEnd: { _ in
+                        movedLimit = nil
+                    }
+                )
             }
             .frame(height: 44)
         }
         .sensoryFeedback(.selection, trigger: range)
+    }
+
+    private func move(_ pan: PanGesture.Value, in width: Double) {
+        // The end of the track is half a knob away from the edge.
+        let (start, position) = (
+            (pan.startLocation.x - Self.knobSize.width / 2) / width, (pan.location.x - Self.knobSize.width / 2) / width
+        )
+        let limit = movedLimit ?? range.limit(closestTo: start, isMovingUp: pan.translation.width > 0)
+        movedLimit = limit
+        range.move(limit, to: position, in: units)
     }
 
     private func knob(for limit: HeightRange.Limit, in width: Double) -> some View {
@@ -57,14 +73,6 @@ struct HeightRangeSlider: View {
             .scaleEffect(isMoved ? 1.25 : 1)
             .animation(.snappy(duration: 0.25), value: isMoved)
             .offset(x: range.position(of: limit) * width)
-            .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.trackName))
-                    .onChanged { drag in
-                        movedLimit = limit
-                        range.move(limit, to: (drag.location.x - Self.knobSize.width / 2) / width, in: units)
-                    }
-                    .onEnded { _ in movedLimit = nil }
-            )
             .accessibilityElement()
             .accessibilityLabel(limit == .lowest ? "Lowest altitude" : "Highest altitude")
             .accessibilityValue(text(of: limit))

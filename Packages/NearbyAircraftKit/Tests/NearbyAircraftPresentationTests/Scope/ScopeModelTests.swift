@@ -105,6 +105,19 @@ struct ScopeModelTests {
         }
     }
 
+    @Test("knows its parts before it has anything to show, so that the buttons do not jump")
+    func knowsLayoutEarly() throws {
+        let phone = try SimulatedPhone(location: .unknown)
+        try phone.run {
+            phone.openApp()
+            let scope = phone.app.scope
+            scope.resize(to: ScopeLayout.Screen(size: CGSize(width: 440, height: 956), topInset: 62, bottomInset: 83))
+            #expect(!scope.isReady)
+            #expect(scope.lowerAreaHeight > 200)
+            #expect(scope.captionsHeight > 62)
+        }
+    }
+
     @Test("follows the units, the location and the size of the screen")
     func updatesBackground() throws {
         try phone.run { [phone] in

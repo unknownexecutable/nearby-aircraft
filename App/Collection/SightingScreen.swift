@@ -177,15 +177,16 @@ struct SightingButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let button = Button {
-            Task { await model.addSighting(of: address) }
-        } label: {
-            Label("I see it", systemImage: "eye")
-        }
+        let label = Label("I see it", systemImage: "eye")
         if isProminent {
-            button.foregroundStyle(Color(.background)).buttonStyle(.borderedProminent).controlSize(.large)
+            // The style has its own color for the text.
+            Button(action: add) { label.foregroundStyle(Color(.background)) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
         } else {
-            button.buttonStyle(.bordered)
+            Button(action: add) { label }.buttonStyle(.bordered)
         }
     }
+
+    private func add() { Task { await model.addSighting(of: address) } }
 }

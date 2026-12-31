@@ -172,7 +172,7 @@ private struct SetChooser: View {
         let (seenCount, count) =
             progress.map { ($0.seenCount, $0.entries.count) } ?? (collection.seenCount, collection.typeCount)
         HStack(spacing: 0) {
-            Button("Previous set", systemImage: "chevron.left") { move(by: -1) }.frame(width: 52, height: 52)
+            Button("Previous set", systemImage: "chevron.left") { move(by: -1) }
             Menu {
                 Picker("Set", selection: $set.animation(.snappy)) {
                     Text("Everything").tag(CollectionSet?.none)
@@ -193,9 +193,9 @@ private struct SetChooser: View {
                 }
                 .contentShape(.rect)
             }
-            Button("Next set", systemImage: "chevron.right") { move(by: 1) }.frame(width: 52, height: 52)
+            Button("Next set", systemImage: "chevron.right") { move(by: 1) }
         }
-        .labelStyle(.iconOnly)
+        .labelStyle(.largeIcon(52))
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .capsule)
         .simultaneousGesture(

@@ -18,7 +18,6 @@ struct FilterScreen: View {
                         .disabled(model.settings.mapFilter.isEmpty)
                 }
         }
-        .presentationDetents([.medium, .large])
     }
 
     /// How many aircraft are left on the map behind the page.

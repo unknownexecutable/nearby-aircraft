@@ -35,7 +35,6 @@ struct AirportScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Show on the map", systemImage: "map") { model.showOnMap(airport) } }
         }
-        .presentationDetents([.medium, .large])
         .foregroundTask {
             plan = AirportPlan(of: airport)
             runways = Atlas.bundled.runways(of: airport)

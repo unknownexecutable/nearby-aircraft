@@ -20,7 +20,9 @@ private struct MovingCanvas: View {
     var body: some View {
         // What the user moves with their own finger follows it in any case.
         let interval = reducesMotion && !model.scope.isBeamHeld ? 1 : model.minimumFrameInterval ?? 1 / 60
-        TimelineView(.animation(minimumInterval: interval, paused: model.isSightShown)) { timeline in
+        // iOS would go on drawing it behind the other pages.
+        let isCovered = model.isSightShown || model.page?.coversTabs == true
+        TimelineView(.animation(minimumInterval: interval, paused: isCovered)) { timeline in
             if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
                 let background = snapshot.background
                 // Not in the canvas, because the names below it depend on it.

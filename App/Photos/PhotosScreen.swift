@@ -6,6 +6,7 @@ import UIKit
 /// The last photos, and which aircraft are on them.
 struct PhotosScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @State private var selection: SkyPhoto.ID?
     @State private var failure: Failure?
 
@@ -25,7 +26,12 @@ struct PhotosScreen: View {
                     } description: {
                         Text("Take one of an aircraft, and the app finds out which one it is.")
                     } actions: {
-                        Button("Look up", systemImage: "viewfinder") { model.openSight() }.buttonStyle(.glass)
+                        Button("Look up", systemImage: "viewfinder") {
+                            // The sight can already be open below this page.
+                            dismiss()
+                            model.openSight()
+                        }
+                        .buttonStyle(.glass)
                     }
                 }
             }

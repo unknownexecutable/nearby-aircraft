@@ -10,48 +10,50 @@ struct MapScreen: View {
     private var map: MapModel { model.map }
 
     var body: some View {
-        MapCanvas(model: map, clock: model.clock) { model.page = .airport($0) }
-            .accessibilityElement()
-            .accessibilityLabel("Map")
-            .accessibilityChildren { ClosestFlights() }
-            .overlay(alignment: .bottomTrailing) {
-                // As high as on the radar. There, the button for the map is in the same place as the one for the radar here.
-                views.padding().padding(.bottom, max(220, model.scope.lowerAreaHeight))
-            }
-            .ignoresSafeArea()
-            .overlay(alignment: .topTrailing) { tools.padding() }
-            .overlay(alignment: .topLeading) {
-                VStack(alignment: .leading) {
-                    if map.playback == nil {
-                        TrafficLabel(coverage: model.mapCoverage.value, picture: map.picture.value, clock: model.clock)
-                    }
-                    if let filter = map.searchFilter {
-                        Button(filter.name, systemImage: "xmark") { map.searchFilter = nil }
-                            .buttonStyle(.glass)
-                            .accessibilityLabel("Stop showing only \(filter.name)")
-                    }
+        MapCanvas(model: map, clock: model.clock, isCovered: model.page?.coversTabs == true) {
+            model.page = .airport($0)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Map")
+        .accessibilityChildren { ClosestFlights() }
+        .overlay(alignment: .bottomTrailing) {
+            // As high as on the radar. There, the button for the map is in the same place as the one for the radar here.
+            views.padding().padding(.bottom, max(220, model.scope.lowerAreaHeight))
+        }
+        .ignoresSafeArea()
+        .overlay(alignment: .topTrailing) { tools.padding() }
+        .overlay(alignment: .topLeading) {
+            VStack(alignment: .leading) {
+                if map.playback == nil {
+                    TrafficLabel(coverage: model.mapCoverage.value, picture: map.picture.value, clock: model.clock)
                 }
-                .padding()
-            }
-            .safeAreaInset(edge: .bottom) {
-                ZStack {
-                    if let playback = map.playback {
-                        PlaybackControls(playback: playback, onClose: map.stopPlayback).transition(.blurReplace)
-                    } else if map.selection != nil {
-                        SelectionBar().transition(.blurReplace)
-                    }
+                if let filter = map.searchFilter {
+                    Button(filter.name, systemImage: "xmark") { map.searchFilter = nil }
+                        .buttonStyle(.glass)
+                        .accessibilityLabel("Stop showing only \(filter.name)")
                 }
-                .padding([.horizontal, .bottom])
-                .animation(.snappy, value: map.selection == nil)
-                .animation(.snappy, value: map.playback == nil)
             }
-            .sensoryFeedback(.selection, trigger: map.selection) { _, selection in selection != nil }
-            .alert("Your location is unknown", isPresented: $isLocationMissing) {
-                SettingsButton()
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Allow the location in the Settings app, or choose a place in the settings of this app.")
+            .padding()
+        }
+        .safeAreaInset(edge: .bottom) {
+            ZStack {
+                if let playback = map.playback {
+                    PlaybackControls(playback: playback, onClose: map.stopPlayback).transition(.blurReplace)
+                } else if map.selection != nil {
+                    SelectionBar().transition(.blurReplace)
+                }
             }
+            .padding([.horizontal, .bottom])
+            .animation(.snappy, value: map.selection == nil)
+            .animation(.snappy, value: map.playback == nil)
+        }
+        .sensoryFeedback(.selection, trigger: map.selection) { _, selection in selection != nil }
+        .alert("Your location is unknown", isPresented: $isLocationMissing) {
+            SettingsButton()
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Allow the location in the Settings app, or choose a place in the settings of this app.")
+        }
     }
 
     private var views: some View {
@@ -137,16 +139,13 @@ private struct SelectionBar: View {
                     }
                     .buttonStyle(.yielding)
                     .accessibilityHint("Opens its page")
-                    Group {
-                        Button("Keep in the center", systemImage: "target") {
-                            model.map.keepCentered(track, isAnimated: !reducesMotion)
-                        }
-                        .disabled(model.map.isSelectionCentered)
-                        Button("Close", systemImage: "xmark") { model.map.select(nil) }
+                    Button("Keep in the center", systemImage: "target") {
+                        model.map.keepCentered(track, isAnimated: !reducesMotion)
                     }
-                    .frame(width: 44, height: 44)
+                    .disabled(model.map.isSelectionCentered)
+                    Button("Close", systemImage: "xmark") { model.map.select(nil) }
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(.largeIcon())
                 .padding(.vertical, 10)
                 .padding(.leading, 16)
                 .padding(.trailing, 8)
@@ -190,7 +189,7 @@ private struct PlaybackControls: View {
                     SkyStrip(period: playback.period).frame(height: 8)
                     Slider(value: $playback.position) { Text("Time") }
                 }
-                HStack(spacing: 14) {
+                HStack(spacing: 4) {
                     Button(
                         playback.isPlaying ? "Pause" : "Play",
                         systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
@@ -204,7 +203,7 @@ private struct PlaybackControls: View {
                     .pickerStyle(.segmented)
                     Button("Close", systemImage: "xmark", action: onClose)
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(.largeIcon())
             }
             .padding()
             .glassEffect(in: .rect(cornerRadius: 24))

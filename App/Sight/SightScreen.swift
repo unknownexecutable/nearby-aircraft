@@ -32,7 +32,8 @@ struct SightScreen: View {
                     DragGesture()
                         .updating($isMovingSky) { _, isMovingSky, _ in isMovingSky = true }
                         .onChanged { drag in
-                            sight.moveSky(by: drag.translation.width - lastDrag, on: geometry.size)
+                            // While the user zooms, this is only the first of two fingers.
+                            if !isZooming { sight.moveSky(by: drag.translation.width - lastDrag, on: geometry.size) }
                             lastDrag = drag.translation.width
                         }
                 )

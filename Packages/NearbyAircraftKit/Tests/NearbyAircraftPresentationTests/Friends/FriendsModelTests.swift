@@ -469,11 +469,13 @@ struct FriendsModelTests {
             await friends.synchronize()
             try await robin.wait(30)
             let recipient = try #require(await friends.recipients(of: Self.bomber.address).first)
-            let offers = Task { await friends.offers() }
-            try await robin.wait(0.01)
+            robin.device.network[.routes] = .slow
+            let areFree = Task {
+                await friends.offers().allSatisfy { friends.handoffState(of: $0.id, to: recipient.friend) == nil }
+            }
+            while robin.device.network.requests(to: .routes).isEmpty { try await robin.wait(0.01) }
             try await friends.handOff(to: recipient)
-            #expect(await offers.value.allSatisfy { $0.id != Self.bomber.address })
-            #expect(robin.device.network.requests(to: .routes).count == 1)
+            #expect(await areFree.value)
         }
     }
 

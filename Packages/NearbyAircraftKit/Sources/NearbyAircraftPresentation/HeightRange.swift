@@ -22,6 +22,15 @@ public struct HeightRange: Sendable, Hashable {
         }
     }
 
+    /// Returns the limit that the user means when they touch the slider somewhere.
+    ///
+    /// - Parameter isMovingUp: Decides if one of the knobs covers the other one.
+    public func limit(closestTo position: Double, isMovingUp: Bool) -> Limit {
+        let (lowest, highest) = (self.position(of: .lowest), self.position(of: .highest))
+        if highest - lowest < 0.1 { return isMovingUp ? .highest : .lowest }
+        return position < (lowest + highest) / 2 ? .lowest : .highest
+    }
+
     /// Moves a limit to the closest round number in the unit of the user, but never past the other one.
     public mutating func move(_ limit: Limit, to position: Double, in units: UnitSystem) {
         let altitude = position.clamped(to: 0...1) * EveningSky.highestAltitude

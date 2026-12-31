@@ -9,21 +9,24 @@ struct SearchScreen: View {
     var body: some View {
         @Bindable var search = model.search
         NavigationStack {
-            List {
-                if search.text.isEmpty { SkyRecordsSection() }
-                switch search.worldwideSearch {
-                case .idle: EmptyView()
-                case .running: Section("Worldwide") { ProgressView() }
-                case .finished(let tracks):
-                    if !tracks.isEmpty {
-                        Section("Worldwide") { ForEach(tracks) { SearchResultRow(result: .aircraft($0)) } }
+            // The holders of the records change slowly.
+            TimelineView(.periodic(from: .now, by: 5)) { timeline in
+                List {
+                    if search.text.isEmpty { SkyRecordsSection(date: timeline.date) }
+                    switch search.worldwideSearch {
+                    case .idle: EmptyView()
+                    case .running: Section("Worldwide") { ProgressView() }
+                    case .finished(let tracks):
+                        if !tracks.isEmpty {
+                            Section("Worldwide") { ForEach(tracks) { SearchResultRow(result: .aircraft($0)) } }
+                        }
+                    case .failed:
+                        Section("Worldwide") {
+                            Label.noConnection
+                        }
                     }
-                case .failed:
-                    Section("Worldwide") {
-                        Label.noConnection
-                    }
+                    Section { ForEach(search.results) { SearchResultRow(result: $0) } }
                 }
-                Section { ForEach(search.results) { SearchResultRow(result: $0) } }
             }
             .overlay { if search.hasNoResults { ContentUnavailableView.search(text: search.text) } }
             .navigationTitle("Search")
@@ -36,21 +39,19 @@ struct SearchScreen: View {
 
 /// What stands out in the sky at the moment, as long as the user has not typed anything.
 private struct SkyRecordsSection: View {
+    let date: Date
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        // The holders of the records change slowly.
-        TimelineView(.periodic(from: .now, by: 5)) { timeline in
-            let time = model.clock.timestamp(of: timeline.date)
-            let records = model.ownScene.map { SkyRecords(in: $0, at: time).records } ?? []
-            if !records.isEmpty {
-                Section("Above you at the moment") {
-                    ForEach(records) { record in
-                        Button {
-                            model.page = .aircraft(record.flight.id)
-                        } label: {
-                            SkyRecordRow(record: record, units: model.settings.units)
-                        }
+        let time = model.clock.timestamp(of: date)
+        let records = model.ownScene.map { SkyRecords(in: $0, at: time).records } ?? []
+        if !records.isEmpty {
+            Section("Above you at the moment") {
+                ForEach(records) { record in
+                    Button {
+                        model.page = .aircraft(record.flight.id)
+                    } label: {
+                        SkyRecordRow(record: record, units: model.settings.units)
                     }
                 }
             }

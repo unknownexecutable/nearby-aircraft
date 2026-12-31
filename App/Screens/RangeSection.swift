@@ -6,7 +6,9 @@ struct RangeSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     /// The position of the slider. The engine only learns of it when the slider rests, because it loads the traffic again.
-    @State private var index = 0.0
+    @State private var index: Double
+
+    init(radius: Int) { _index = State(initialValue: Double(AppSettings.radii.firstIndex(of: radius) ?? 0)) }
 
     private var radius: Int { AppSettings.radii[Int(index)] }
 
@@ -45,7 +47,6 @@ struct RangeSection: View {
         Slider(value: $index, in: 0...Double(AppSettings.radii.count - 1), step: 1) { Text("Radius") }
             .accessibilityValue(model.settings.units.text(limit: Double(radius)))
             .sensoryFeedback(.selection, trigger: radius)
-            .onAppear { index = Double(AppSettings.radii.firstIndex(of: model.settings.core.radius) ?? 0) }
             .task(id: index) {
                 guard (try? await Task.sleep(for: .seconds(0.5))) != nil else { return }
                 model.settings.core.radius = radius

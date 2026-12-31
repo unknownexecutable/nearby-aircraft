@@ -31,7 +31,6 @@ struct InvitationScreen: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(Color(.background))
-        .presentationDetents([.fraction(0.72), .large])
         .sensoryFeedback(.success, trigger: link) { _, link in link != nil }
         .task { await show(model.friends.invitation) }
     }

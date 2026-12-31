@@ -5,6 +5,7 @@ import SwiftUI
 struct WelcomeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var tube = TubeWarmth()
     @State private var titleProgress = 0.0
     @GestureState private var isHeld = false
@@ -14,33 +15,42 @@ struct WelcomeScreen: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60)) { timeline in
             let warmth = tube.warmth(at: timeline.date)
-            VStack(spacing: 16) {
-                ForEach(Self.title.indices, id: \.self) { index in
-                    LetteringView(lettering: Self.title[index], progress: titleProgress)
+            // In landscape, one column would be higher than the screen.
+            let layout =
+                verticalSizeClass == .compact
+                ? AnyLayout(HStackLayout(spacing: 40)) : AnyLayout(VStackLayout(spacing: 16))
+            layout {
+                VStack(spacing: 16) {
+                    ForEach(Self.title.indices, id: \.self) { index in
+                        LetteringView(lettering: Self.title[index], progress: titleProgress)
+                    }
                 }
                 .accessibilityHidden(true)
                 Spacer()
-                PowerSwitch(warmth: warmth)
-                    .gesture(DragGesture(minimumDistance: 0).updating($isHeld) { _, isHeld, _ in isHeld = true })
-                    .accessibilityElement()
-                    .accessibilityLabel("Turn the radar on")
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { turnOn() }
-                    .padding(.bottom, 12)
-                Text(tube.isHeated ? "Keep holding" : "Hold to find out")
-                    .font(.headline)
-                    .contentTransition(.opacity)
-                    .animation(.smooth(duration: 0.25), value: tube.isHeated)
-                Text(
-                    "It needs your location, which is rounded to about half a mile before it is sent to the aircraft databases."
-                )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
+                VStack(spacing: 16) {
+                    PowerSwitch(warmth: warmth)
+                        .gesture(DragGesture(minimumDistance: 0).updating($isHeld) { _, isHeld, _ in isHeld = true })
+                        .accessibilityElement()
+                        .accessibilityLabel("Turn the radar on")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { turnOn() }
+                        .padding(.bottom, 12)
+                    Text(tube.isHeated ? "Keep holding" : "Hold to find out")
+                        .font(.headline)
+                        .contentTransition(.opacity)
+                        .animation(.smooth(duration: 0.25), value: tube.isHeated)
+                    Text(
+                        "It needs your location, which is rounded to about half a mile before it is sent to the aircraft databases."
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+                }
             }
-            .padding(.top, 64)
+            .padding(.top, verticalSizeClass == .compact ? 24 : 64)
             .padding(.bottom, 24)
+            .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { TubeLight(center: model.scope.center, warmth: warmth) }
         }
@@ -50,6 +60,8 @@ struct WelcomeScreen: View {
             withAnimation(reducesMotion ? nil : .easeInOut(duration: 1.8).delay(0.4)) { titleProgress = 1 }
         }
         .onChange(of: isHeld) {
+            // While the radar opens, the page is still there, and the finger leaves the switch.
+            guard !model.hasFinishedWelcome else { return }
             tube.setHeated(isHeld, at: .now)
             if isHeld { Haptics.play(.warmUp(from: tube.warmth(at: .now))) } else { Haptics.stop() }
         }

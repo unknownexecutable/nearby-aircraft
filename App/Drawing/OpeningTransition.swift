@@ -16,11 +16,15 @@ struct OpeningTransition: Transition {
             }
             .overlay {
                 if !reducesMotion {
-                    Ring(center: center, progress: progress)
-                        .stroke(Color(.flash), lineWidth: 5)
-                        .blur(radius: 5)
-                        .opacity(1 - progress)
-                        .ignoresSafeArea()
+                    // The overlay stays there afterwards. Blurring it would cost time in every frame of the radar.
+                    ForEach([(14.0, 0.12), (8, 0.25), (3, 0.9)], id: \.0) { width, opacity in
+                        Ring(center: center, progress: progress).stroke(
+                            Color(.flash).opacity(opacity),
+                            lineWidth: width
+                        )
+                    }
+                    .opacity(1 - progress)
+                    .ignoresSafeArea()
                 }
             }
             .opacity(reducesMotion ? 1 - progress : 1)
@@ -43,6 +47,7 @@ private struct Ring: Shape {
         let center = center ?? CGPoint(x: rect.midX, y: rect.height * 0.45)
         let radius = progress * 1.1 * hypot(rect.width, rect.height)
         var path = isFrame ? Path(rect) : Path()
+        guard radius > 0 else { return path }
         path.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius))
         return path
     }

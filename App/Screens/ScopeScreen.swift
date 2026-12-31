@@ -14,6 +14,9 @@ struct ScopeScreen: View {
             Color(.background)
             ScopeCanvas()
         }
+        .contentShape(.rect)
+        // Before the overlays. Otherwise, a tap on a text would open the aircraft below it.
+        .gesture(SpatialTapGesture(coordinateSpace: .global).onEnded { model.openAircraftOnScope(at: $0.location) })
         // Everything that follows remains an element of its own.
         .accessibilityElement()
         .accessibilityLabel("Radar")
@@ -46,9 +49,7 @@ struct ScopeScreen: View {
         }
         .animation(.smooth(duration: 0.5), value: model.introduction)
         .animation(.smooth, value: model.showsBeamHint)
-        .toolbarVisibility(model.introduction == nil ? .automatic : .hidden, for: .tabBar)
         .contentShape(.rect)
-        .gesture(SpatialTapGesture(coordinateSpace: .global).onEnded { model.openAircraftOnScope(at: $0.location) })
         .simultaneousGesture(
             DragGesture(minimumDistance: 12, coordinateSpace: .global)
                 .updating($isTurningBeam) { _, isTurningBeam, _ in isTurningBeam = true }
@@ -74,19 +75,8 @@ struct ScopeScreen: View {
             return count.isMultiple(of: 12) ? .impact(weight: .medium) : .selection
         }
         .sensoryFeedback(trigger: scope.isBeamAtEnd) { _, isAtEnd in isAtEnd ? .impact(weight: .heavy) : nil }
-        .sensoryFeedback(.selection, trigger: scope.range)
-        .onGeometryChange(for: ScopeLayout.Screen.self) { geometry in
-            ScopeLayout.Screen(
-                size: CGSize(
-                    width: geometry.size.width,
-                    height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
-                ),
-                topInset: geometry.safeAreaInsets.top,
-                bottomInset: geometry.safeAreaInsets.bottom
-            )
-        } action: {
-            scope.resize(to: $0)
-        }
+        // The slider in the settings has its own.
+        .sensoryFeedback(trigger: scope.range) { _, _ in model.page == nil ? .selection : nil }
         .foregroundTask { await scope.run() }
     }
 
@@ -130,9 +120,14 @@ struct ScopeScreen: View {
 /// Round buttons of glass at the edge of the radar and of the map.
 struct SideButtons<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        GlassEffectContainer(spacing: 14) { VStack(spacing: 10) { content } }
+        // In landscape, a column would be higher than the screen.
+        let layout =
+            verticalSizeClass == .compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
+        // The spacing of the container is smaller, so that the glass of the buttons does not flow together.
+        GlassEffectContainer(spacing: 8) { layout { content } }
             .labelStyle(.iconOnly)
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
@@ -165,10 +160,22 @@ private struct ScopeCallView: View {
     var body: some View {
         HStack {
             Label("\(call.participantCount) watching", systemImage: "shareplay")
-            Button("Leave", systemImage: "xmark", action: call.leave).labelStyle(.iconOnly)
+            Button("Leave", systemImage: "xmark", action: call.leave).labelStyle(.largeIcon())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.leading, 16)
         .glassEffect(.regular.interactive())
     }
+}
+
+/// Only the symbol, in an area that a finger can hit. A frame around the button would not react.
+struct LargeIconStyle: LabelStyle {
+    let size: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        Label(configuration).labelStyle(.iconOnly).frame(width: size, height: size).contentShape(.rect)
+    }
+}
+
+extension LabelStyle where Self == LargeIconStyle {
+    static func largeIcon(_ size: CGFloat = 44) -> LargeIconStyle { LargeIconStyle(size: size) }
 }

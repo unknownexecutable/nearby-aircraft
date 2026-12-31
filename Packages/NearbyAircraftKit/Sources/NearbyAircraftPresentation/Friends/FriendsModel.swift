@@ -430,8 +430,11 @@ public final class FriendsModel {
         return offers.filter { !isHandedOff($0.id) }
     }
 
+    /// Aircraft that the user has just handed off, until this is stored.
+    @ObservationIgnored private var pendingHandoffs: Set<AircraftAddress> = []
+
     private func isHandedOff(_ aircraft: AircraftAddress) -> Bool {
-        friends.contains { handoffState(of: aircraft, to: $0) != nil }
+        pendingHandoffs.contains(aircraft) || friends.contains { handoffState(of: aircraft, to: $0) != nil }
     }
 
     /// The friends who share their area, around the user.
@@ -457,6 +460,8 @@ public final class FriendsModel {
     }
 
     public func handOff(to recipient: Recipient) async throws {
+        pendingHandoffs.insert(recipient.view.id)
+        defer { pendingHandoffs.remove(recipient.view.id) }
         try await core.handOff(recipient.view, to: recipient.friend)
         await synchronize()
     }

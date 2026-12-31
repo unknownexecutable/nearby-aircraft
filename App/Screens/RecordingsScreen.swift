@@ -50,7 +50,6 @@ struct RecordingsScreen: View {
             }
             .alert(for: $failure)
         }
-        .presentationDetents([.medium, .large])
         .task { await load() }
         // Closing the page cancels it.
         .task(id: selection) { if let selection { await play(selection) } }

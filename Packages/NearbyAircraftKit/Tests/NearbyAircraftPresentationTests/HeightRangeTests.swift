@@ -43,6 +43,18 @@ struct HeightRangeTests {
         #expect(filter.minimumAltitude == 20_000)
     }
 
+    @Test("moves the knob that is closer, or the one that can move if both are in the same place")
+    mutating func findsLimit() {
+        #expect(filter.heights.limit(closestTo: 0.4, isMovingUp: true) == .lowest)
+        #expect(filter.heights.limit(closestTo: 0.6, isMovingUp: false) == .highest)
+        filter.heights.move(.lowest, to: 1, in: .aviation)
+        #expect(filter.heights.position(of: .lowest) == filter.heights.position(of: .highest))
+        #expect(filter.heights.limit(closestTo: 1, isMovingUp: false) == .lowest)
+        filter.heights.move(.lowest, to: 0, in: .aviation)
+        filter.heights.move(.highest, to: 0, in: .aviation)
+        #expect(filter.heights.limit(closestTo: 0, isMovingUp: true) == .highest)
+    }
+
     @Test("can be changed step by step")
     mutating func steps() {
         filter.heights.move(.lowest, by: 3, in: .aviation)

@@ -32,14 +32,17 @@ public final class ScopeModel {
 
     public var isReady: Bool { background != nil }
 
+    /// Also known while there is nothing to show yet.
+    private var layout: ScopeLayout? { screen.map { ScopeLayout($0, range: range) } }
+
     /// Where the antenna is, or `nil` until the size of the screen is known.
-    public var center: CGPoint? { screen.map { ScopeLayout($0, range: range).viewport.center } }
+    public var center: CGPoint? { layout?.viewport.center }
 
     /// Of the side view and the list, below the map.
-    public var lowerAreaHeight: Double { background.map { $0.layout.lowerArea.height } ?? 0 }
+    public var lowerAreaHeight: Double { layout.map { $0.lowerArea.height } ?? 0 }
 
     /// Of the captions above the map, from the top of the screen.
-    public var captionsHeight: Double { background.map { $0.layout.leadingCaption.maxY } ?? 0 }
+    public var captionsHeight: Double { layout.map { $0.leadingCaption.maxY } ?? 0 }
 
     /// Keeps the scope up to date while it is visible.
     public func run() async {

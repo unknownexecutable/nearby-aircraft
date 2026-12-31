@@ -11,7 +11,6 @@ struct FriendsDialView: View {
     @State private var offset = CGSize.zero
     @State private var angle = 0.0
     @State private var isFlying = false
-    @GestureState private var isHeld = false
     /// The friend to whom the finger points.
     @State private var aim: FriendProfile.ID?
     @State private var arrival: Arrival?
@@ -79,8 +78,6 @@ struct FriendsDialView: View {
                 .contentTransition(.opacity)
         }
         .sensoryFeedback(.selection, trigger: aim) { _, new in new != nil }
-        // iOS can also end the gesture, for example when a call comes in.
-        .onChange(of: isHeld) { if !isHeld, !isFlying { returnToMiddle() } }
         .alert(for: $failure)
         .foregroundTask {
             repeat {
@@ -109,32 +106,31 @@ struct FriendsDialView: View {
         }
     }
 
-    private func drag(_ offer: FriendsModel.Offer, on dial: FriendsDial, scale: Double) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($isHeld) { _, isHeld, _ in isHeld = true }
-            .onChanged { drag in
-                guard !isFlying else { return }
-                let offset = CGSize(width: drag.translation.width / scale, height: drag.translation.height / scale)
-                self.offset = offset
-                withAnimation(.spring(duration: 0.35, bounce: 0.3)) {
-                    aim = dial.target(at: offset, among: offer.recipients.map(\.id))?.id
-                    if hypot(offset.width, offset.height) > 8 {
-                        angle = FriendsDial.angle(toward: offset, from: angle)
-                    }
-                }
+    private func drag(_ offer: FriendsModel.Offer, on dial: FriendsDial, scale: Double) -> PanGesture {
+        PanGesture(directions: .all) { pan in
+            guard !isFlying else { return }
+            let offset = CGSize(width: pan.translation.width / scale, height: pan.translation.height / scale)
+            self.offset = offset
+            withAnimation(.spring(duration: 0.35, bounce: 0.3)) {
+                aim = dial.target(at: offset, among: offer.recipients.map(\.id))?.id
+                if hypot(offset.width, offset.height) > 8 { angle = FriendsDial.angle(toward: offset, from: angle) }
             }
-            .onEnded { drag in
-                guard !isFlying else { return }
-                let end = CGSize(
-                    width: drag.predictedEndTranslation.width / scale,
-                    height: drag.predictedEndTranslation.height / scale
+        } onEnd: { pan in
+            guard !isFlying else { return }
+            let end = pan.map { pan in
+                CGSize(
+                    width: pan.predictedEndTranslation.width / scale,
+                    height: pan.predictedEndTranslation.height / scale
                 )
-                if let place = dial.target(at: end, among: offer.recipients.map(\.id)),
-                    let recipient = offer.recipients.first(where: { $0.id == place.id })
-                {
-                    handOff(offer, to: recipient, at: place)
-                }
             }
+            if let end, let place = dial.target(at: end, among: offer.recipients.map(\.id)),
+                let recipient = offer.recipients.first(where: { $0.id == place.id })
+            {
+                handOff(offer, to: recipient, at: place)
+            } else {
+                returnToMiddle()
+            }
+        }
     }
 
     private func returnToMiddle() {
