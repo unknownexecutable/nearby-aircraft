@@ -139,7 +139,8 @@ final class PageTests: XCTestCase {
         let app = launchDemo()
         openTab("Friends", in: app)
         attachScreenshot(named: "Friends")
-        tap(app.buttons["Invite friends"], "Invite friends")
+        // It is below the friends around the user.
+        scroll(to: app.buttons["Invite friends"], "Invite friends", in: app)
         XCTAssertTrue(app.buttons["Send the link"].waitForExistence(timeout: 10))
         attachScreenshot(named: "Invitation")
         // This page only covers the lower half.

@@ -126,6 +126,7 @@ private struct PosterTitle: View {
 private struct PosterButton: View {
     let entry: CollectionOverview.Entry
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         Button(action: open) {
@@ -139,8 +140,8 @@ private struct PosterButton: View {
                 .overlay { if entry.state == .seen { CardView(entry, units: model.settings.units).light(tilt: 0.2) } }
                 .frame(width: 280)
         }
-        .scrollTransition { @Sendable content, phase in
-            content.opacity(phase.isIdentity ? 1 : 0.2).scaleEffect(phase.isIdentity ? 1 : 0.8)
+        .scrollTransition { @Sendable [reducesMotion] content, phase in
+            content.opacity(phase.isIdentity ? 1 : 0.2).scaleEffect(phase.isIdentity || reducesMotion ? 1 : 0.8)
         }
         .accessibilityLabel(entry.accessibilityLabel)
     }

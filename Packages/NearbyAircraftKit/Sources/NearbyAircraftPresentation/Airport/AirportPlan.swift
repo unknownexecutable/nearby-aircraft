@@ -109,7 +109,13 @@ public struct AirportPlan: Sendable {
                 let remainingTime = arrival.time - time
                 guard (0...Self.approachDuration).contains(remainingTime) else { continue }
                 let place = direction.point(before: length * remainingTime / Self.approachDuration)
-                add(arrival, direction.heading, at: place, to: &drawing)
+                drawing.addAircraft(
+                    Atlas.bundled.aircraftType(arrival.track.type),
+                    heading: direction.heading,
+                    at: place,
+                    size: 19,
+                    in: .height(arrival.track.altitude)
+                )
                 // The names must not be on top of another aircraft.
                 places.occupy(CGRect(x: place.x - 8, y: place.y - 8, width: 16, height: 16))
                 arrivals.append((arrival, place))
@@ -177,24 +183,6 @@ public struct AirportPlan: Sendable {
         let along = -x * sin(angle) + y * cos(angle)
         let square = along * along - (x * x + y * y) + Self.roseRadius * Self.roseRadius
         return max(0, square).squareRoot() - along
-    }
-
-    private func add(
-        _ arrival: AirportBoard.Arrival,
-        _ heading: Degrees,
-        at place: CGPoint,
-        to drawing: inout LineDrawing
-    ) {
-        var symbol = LineDrawing()
-        let color = LineDrawing.Color.height(arrival.track.altitude)
-        if let type = Atlas.bundled.aircraftType(arrival.track.type) {
-            let elements = Silhouette(of: type).elements(around: .zero, size: 19)
-            symbol.add(elements, .line(width: 3), .background)
-            symbol.add(elements, .silhouette, color)
-        } else {
-            symbol.add(.circle(around: .zero, radius: 4), .silhouette, color)
-        }
-        drawing.add(symbol, rotatedBy: heading, around: place)
     }
 
     private func addName(

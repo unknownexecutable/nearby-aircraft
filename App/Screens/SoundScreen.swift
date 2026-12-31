@@ -71,7 +71,10 @@ private struct HeardAircraftRow: View {
         LabeledContent {
             Text(aircraft.level.levelText)
         } label: {
-            Text(verbatim: [aircraft.track.name, aircraft.track.type.string].joined(separator: "  "))
+            HStack(spacing: 10) {
+                AircraftSymbolView(track: aircraft.track, altitude: .feet(aircraft.altitude))
+                Text(verbatim: [aircraft.track.name, aircraft.track.type.string].joined(separator: "  "))
+            }
             Text("\(age) ago, \(distance), \(units.text(length: aircraft.altitude))")
             let delay = Duration.seconds(aircraft.delay).formatted(.units(width: .wide))
             let flownDistance = units.text(distance: SoundPicture(of: aircraft).flownDistance)

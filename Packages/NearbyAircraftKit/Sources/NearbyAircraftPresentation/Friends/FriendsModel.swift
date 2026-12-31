@@ -360,11 +360,18 @@ public final class FriendsModel {
         public var id: AircraftAddress { track.address }
     }
 
+    /// Aircraft that fly to none of the friends, and when that was found out. Their routes are not asked for again all the time.
+    @ObservationIgnored private var aircraftWithoutRecipients: [AircraftAddress: Timestamp] = [:]
+
     /// Returns the aircraft around the user that fly to a friend, those in view first, and then the rarest.
     public func offers() async -> [Offer] {
         guard let scene = core.ownScene else { return [] }
         let now = core.environment.clock.now
-        let candidates = scene.flights.filter { flight in friends.contains { $0.isAhead(of: flight.track) } }
+        aircraftWithoutRecipients = aircraftWithoutRecipients.filter { now - $0.value < 600 }
+        let candidates = scene.flights
+            .filter { flight in
+                aircraftWithoutRecipients[flight.id] == nil && friends.contains { $0.isAhead(of: flight.track) }
+            }
             .map { flight in
                 let dailyCount = Atlas.bundled.aircraftType(flight.track.type)?.dailyCount ?? .infinity
                 return (track: flight.track, order: (scene.isInView(flight, at: now) ? 0 : 1, dailyCount, flight.id))
@@ -377,7 +384,11 @@ public final class FriendsModel {
             guard !recipients.contains(where: { handoffState(of: track.address, to: $0.friend) != nil }) else {
                 continue
             }
-            if !recipients.isEmpty { offers.append(Offer(track: track, recipients: recipients)) }
+            if recipients.isEmpty {
+                aircraftWithoutRecipients[track.address] = now
+            } else {
+                offers.append(Offer(track: track, recipients: recipients))
+            }
         }
         return offers
     }

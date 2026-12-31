@@ -52,14 +52,14 @@ public struct SoundPicture: Sendable {
         height = scale * heard.altitude / feetPerNauticalMile
         distance = hypot(hypot(user.x - origin.x, user.y - origin.y), height)
         color = .height(.feet(heard.altitude))
-        var symbol = LineDrawing()
-        if let type = Atlas.bundled.aircraftType(track.type) {
-            symbol.add(Silhouette(of: type).elements(around: .zero, size: 30), .silhouette, color)
-        } else {
-            symbol.add(.circle(around: .zero, radius: 5), .silhouette, color)
-        }
         var aircraft = LineDrawing()
-        aircraft.add(symbol, rotatedBy: track.heading ?? 0, around: .zero)
+        aircraft.addAircraft(
+            Atlas.bundled.aircraftType(track.type),
+            heading: track.heading,
+            at: .zero,
+            size: 30,
+            in: color
+        )
         self.aircraft = aircraft
     }
 

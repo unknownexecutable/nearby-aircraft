@@ -40,20 +40,42 @@ private struct EventRow: View {
     let place: EventPlace
     @Environment(AppModel.self) private var model
 
+    @State private var picture: EventPicture?
+
     var body: some View {
         Button {
             model.showOnMap(event)
         } label: {
-            LabeledContent {
-                if event.isOver {
-                    Text(event.start...event.end)
-                } else {
-                    Text(event.start, style: .relative)
+            HStack(spacing: 14) {
+                Group {
+                    if let picture {
+                        LineDrawingCanvas(drawing: picture.drawing, size: EventPicture.size)
+                    } else {
+                        Image(systemName: event.kind.symbolName).font(.title2).foregroundStyle(Color(.evening(0.06)))
+                    }
                 }
-            } label: {
-                Label(title: { Text(event.name) }, icon: { Image(systemName: event.kind.symbolName) })
-                Text(verbatim: participants)
-                Text(verbatim: whereabouts)
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(event.name).font(.headline)
+                    Text(verbatim: participants).font(.subheadline)
+                    Text(verbatim: whereabouts).font(.subheadline).foregroundStyle(.secondary)
+                    Group {
+                        if event.isOver {
+                            Text(event.start...event.end)
+                        } else {
+                            Text("For \(Text(event.start, style: .relative))")
+                        }
+                    }
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(event.isOver ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color(.evening(0.06))))
+                }
+            }
+        }
+        .task(id: event.isOver) {
+            while !Task.isCancelled {
+                picture = await model.picture(of: event)
+                guard !event.isOver, (try? await Task.sleep(for: .seconds(10))) != nil else { return }
             }
         }
     }

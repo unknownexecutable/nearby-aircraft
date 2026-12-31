@@ -78,6 +78,9 @@ extension AppModel {
         }
     }
 
+    /// The user has pushed the announcement away. The next one can appear.
+    public func dismissAnnouncement() { announcement = nil }
+
     public func open(_ announcement: Announcement) {
         self.announcement = nil
         switch announcement {

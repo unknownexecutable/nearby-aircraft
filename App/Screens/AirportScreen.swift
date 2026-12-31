@@ -106,7 +106,14 @@ struct AirportScreen: View {
         Button {
             model.page = .aircraft(track.address)
         } label: {
-            LabeledContent(track.name) { HStack(content: value) }
+            LabeledContent {
+                HStack(content: value)
+            } label: {
+                HStack(spacing: 12) {
+                    AircraftSymbolView(track: track)
+                    Text(track.name)
+                }
+            }
         }
     }
 }

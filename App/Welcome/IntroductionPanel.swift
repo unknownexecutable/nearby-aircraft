@@ -98,6 +98,7 @@ private struct FirstAircraft: View {
 /// The ring of the year after the first aircraft.
 private struct FirstDay: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var hasAppeared = false
 
     var body: some View {
@@ -108,8 +109,8 @@ private struct FirstDay: View {
                     Text("Day 1").font(.system(.title2, design: .rounded, weight: .semibold))
                         .foregroundStyle(Color(.evening(0.06)))
                 }
-                .scaleEffect(hasAppeared ? 1 : 0.8)
-                .rotationEffect(.degrees(hasAppeared ? 0 : -40))
+                .scaleEffect(hasAppeared || reducesMotion ? 1 : 0.8)
+                .rotationEffect(.degrees(hasAppeared || reducesMotion ? 0 : -40))
                 .accessibilityHidden(true)
                 .onAppear {
                     withAnimation(.spring(duration: 0.9, bounce: 0.25)) { hasAppeared = true }

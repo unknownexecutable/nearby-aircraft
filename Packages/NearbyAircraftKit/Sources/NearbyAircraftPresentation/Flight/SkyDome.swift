@@ -53,14 +53,7 @@ public struct SkyDome: Sendable, Equatable {
         drawing.add(.line(from: Self.center, to: place), .dashedLine, .flash, opacity: 0.8)
         drawing.add(.circle(around: Self.center, radius: 1.8), .silhouette, .ink)
 
-        var symbol = LineDrawing()
-        if let type {
-            symbol.add(Silhouette(of: type).elements(around: .zero, size: 24), .line(width: 3), .background)
-            symbol.add(Silhouette(of: type).elements(around: .zero, size: 24), .silhouette, color)
-        } else {
-            symbol.add(.circle(around: .zero, radius: 4), .silhouette, color)
-        }
-        drawing.add(symbol, rotatedBy: heading ?? 0, around: place)
+        drawing.addAircraft(type, heading: heading, at: place, size: 24, in: color)
         self.drawing = drawing
     }
 

@@ -67,13 +67,8 @@ private struct SkyRecordRow: View {
         LabeledContent {
             Text(value).monospacedDigit().contentTransition(.numericText())
         } label: {
-            HStack(spacing: 14) {
-                let color = LineDrawing.Color.height(record.flight.altitude)
-                if let symbol = AircraftSymbol(of: track.type, heading: track.heading, in: color) {
-                    LineDrawingCanvas(drawing: symbol.drawing, size: AircraftSymbol.size)
-                        .frame(width: 40, height: 40)
-                        .accessibilityHidden(true)
-                }
+            HStack(spacing: 12) {
+                AircraftSymbolView(track: track, altitude: record.flight.altitude)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(record.kind.name).font(.caption).foregroundStyle(.secondary)
                     Text(verbatim: track.typeName).font(.headline)
@@ -100,7 +95,19 @@ private struct SearchResultRow: View {
 
     var body: some View {
         switch result {
-        case .aircraft(let track): row(track.name, details: track.type.string, systemImage: "airplane")
+        case .aircraft(let track):
+            Button {
+                model.open(result)
+            } label: {
+                LabeledContent {
+                    Text(verbatim: track.type.string)
+                } label: {
+                    HStack(spacing: 12) {
+                        AircraftSymbolView(track: track)
+                        Text(track.name)
+                    }
+                }
+            }
         case .airport(let airport):
             row(airport.name, details: airport.code.string, systemImage: "airplane.departure")
         case .airline(let airline, let count):

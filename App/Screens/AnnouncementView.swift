@@ -2,9 +2,13 @@ import NearbyAircraftCore
 import NearbyAircraftPresentation
 import SwiftUI
 
+/// Something that is worth telling right now. A tap opens it, and a flick to the top pushes it away.
 struct AnnouncementView: View {
     let announcement: Announcement
+    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.4, bounce: 0.4)))
+    private var offset: CGFloat = 0
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         Button {
@@ -23,8 +27,20 @@ struct AnnouncementView: View {
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 30))
+        .offset(y: offset)
+        // The button would keep the finger for itself. A tap still belongs to it, because the finger hardly moves.
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 8)
+                .updating($offset) { drag, offset, _ in
+                    let height = drag.translation.height
+                    // It is attached to the top, so it hardly moves down.
+                    offset = height < 0 ? height : height / 6
+                }
+                .onEnded { if $0.predictedEndTranslation.height < -50 { model.dismissAnnouncement() } }
+        )
+        .accessibilityAction(named: "Dismiss") { model.dismissAnnouncement() }
         .padding()
-        .transition(.move(edge: .top).combined(with: .opacity))
+        .transition(reducesMotion ? AnyTransition.opacity : .move(edge: .top).combined(with: .opacity))
     }
 
     /// The aircraft, or where the user has to look.

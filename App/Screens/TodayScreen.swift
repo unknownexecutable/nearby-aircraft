@@ -71,10 +71,12 @@ struct TodayScreen: View {
         TargetSection(time: time)
         ExpectedSection(time: time)
         if model.isDayPictureAvailable {
-            Button("Picture of the day", systemImage: "photo") { model.page = .dayPicture }
+            PageButton("Picture of the day", systemImage: "photo", [.evening(0), .evening(0.6), .evening(1)]) {
+                model.page = .dayPicture
+            }
         }
         if model.upperAir.value != nil {
-            Button("Upper air and contrails", systemImage: "wind") { model.page = .upperAir }
+            PageButton("Upper air and contrails", systemImage: "wind", [.flash, .evening(1)]) { model.page = .upperAir }
         }
         if let events = model.nearbyEvents, !events.current.isEmpty || !events.past.isEmpty {
             EventSection(events: events)
@@ -154,6 +156,36 @@ private struct SkySection: View {
     }
 }
 
+/// Opens a page with a picture. The symbol has the colors of that picture.
+private struct PageButton: View {
+    private let title: LocalizedStringKey
+    private let systemImage: String
+    private let colors: [LineDrawing.Color]
+    private let action: @MainActor () -> Void
+
+    init(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        _ colors: [LineDrawing.Color],
+        action: @escaping @MainActor () -> Void
+    ) {
+        (self.title, self.systemImage, self.colors, self.action) = (title, systemImage, colors, action)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: systemImage)
+                    .foregroundStyle(
+                        LinearGradient(colors: colors.map { Color($0) }, startPoint: .bottom, endPoint: .top)
+                    )
+            }
+        }
+    }
+}
+
 /// The flight that the user follows, wherever it is.
 private struct FollowedFlightRow: View {
     let flight: FollowedFlight
@@ -177,14 +209,21 @@ private struct FollowedFlightRow: View {
                     Text(model.clock.date(of: track.timestamp), format: .relative(presentation: .named))
                 }
             } label: {
-                Text(verbatim: flight.name)
-                Text(
-                    verbatim: model.settings.units.text(
-                        status: flight.status,
-                        altitude: track?.altitude ?? .unknown,
-                        speed: track?.groundSpeed ?? 0
-                    )
-                )
+                HStack(spacing: 12) {
+                    if let track { AircraftSymbolView(track: track) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: flight.name).font(.headline)
+                        Text(
+                            verbatim: model.settings.units.text(
+                                status: flight.status,
+                                altitude: track?.altitude ?? .unknown,
+                                speed: track?.groundSpeed ?? 0
+                            )
+                        )
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
+                }
             }
         }
         .swipeActions {
@@ -201,12 +240,13 @@ struct NearbyFlightRow: View {
 
     var body: some View {
         let units = model.settings.units
-        HStack {
+        HStack(spacing: 12) {
+            AircraftSymbolView(track: flight.track, altitude: flight.altitude)
             VStack(alignment: .leading) {
                 HStack {
                     Text(flight.track.name).font(.headline)
                     if let rarity = flight.track.rarity(newTypes: Set(model.spottedToday.value.newTypes)) {
-                        Text(rarity.name).font(.caption)
+                        Text(rarity.name).font(.caption).foregroundStyle(Color(.evening(0.06)))
                     }
                 }
                 let texts = [flight.track.type.string, units.text(altitude: flight.altitude)].filter { !$0.isEmpty }
@@ -280,8 +320,13 @@ private struct ExpectedSection: View {
                             Text("\(view.timeText(model.clock)), \(view.position.azimuth.compassText)")
                                 .monospacedDigit()
                         } label: {
-                            Text(view.track.typeName)
-                            Text(view.track.name)
+                            HStack(spacing: 12) {
+                                AircraftSymbolView(track: view.track)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(view.track.typeName).font(.headline)
+                                    Text(view.track.name).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
                 }

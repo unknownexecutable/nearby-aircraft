@@ -38,6 +38,7 @@ struct DayPictureScreen: View {
                 }
             }
             .task { await develop() }
+            .sensoryFeedback(.success, trigger: isComplete) { _, isComplete in isComplete }
             .alert(for: $failure)
         }
     }

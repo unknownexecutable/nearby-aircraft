@@ -420,6 +420,36 @@ struct FriendsModelTests {
         #expect(robin.device.errors.value + alex.device.errors.value == [])
     }
 
+    @Test("do not make the app ask again and again for the route of an aircraft that flies to none of them")
+    func asksForRoutesOnce() throws {
+        try connect()
+        try alex.run { [alex] in
+            alex.app.friends.sharesPlace = true
+            await alex.app.friends.synchronize()
+        }
+        // Heads for Alex, but it would take almost an hour. The server does not know its route.
+        var airliner = Self.bomber
+        airliner.callsign = "SKW5000"
+        airliner.type = "E75L"
+        airliner.isMilitary = false
+        airliner.groundSpeed = 110
+        robin.device.network.sky = SimulatedSky(aircraft: [airliner])
+        try robin.run { [robin] in
+            let friends = robin.app.friends
+            await friends.synchronize()
+            try await robin.wait(30)
+            for _ in 0..<4 {
+                #expect(await friends.offers().isEmpty)
+                try await robin.wait(15)
+            }
+            #expect(robin.device.network.requests(to: .routes).count == 1)
+            // It can turn, or the server can get to know the route.
+            try await robin.wait(600)
+            #expect(await friends.offers().isEmpty)
+            #expect(robin.device.network.requests(to: .routes).count == 2)
+        }
+    }
+
     @Test("appear in the order in which an aircraft reaches them")
     func sortsRecipients() throws {
         try connect()

@@ -25,7 +25,8 @@ struct SpotterLogScreen: View {
                 }
             }
             Section("All types") {
-                ForEach(types) { LabeledContent($0.type.string, value: $0.count, format: .number) }
+                let maximum = types.map(\.count).max() ?? 1
+                ForEach(types) { TypeCountRow(entry: $0, maximum: maximum) }
             }
         }
         .navigationTitle("Log")
@@ -33,5 +34,43 @@ struct SpotterLogScreen: View {
             // If the log cannot be read, the last list remains.
             if let types = try? await model.core.spotterLog.types() { self.types = types }
         }
+    }
+}
+
+/// How many aircraft of a type there have been, with a bar.
+private struct TypeCountRow: View {
+    let entry: SpotterLog.TypeCount
+    /// The number for the longest bar.
+    let maximum: Int
+
+    var body: some View {
+        // Of the most common types, there are a hundred times as many as of the others.
+        let share = (Double(entry.count) / Double(max(1, maximum))).squareRoot()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                if let symbol = AircraftSymbol(of: entry.type, heading: 45, in: .ink) {
+                    LineDrawingCanvas(drawing: symbol.drawing, size: AircraftSymbol.size)
+                        .frame(width: 26, height: 26)
+                        .accessibilityHidden(true)
+                }
+                Text(Atlas.bundled.aircraftType(entry.type)?.name ?? entry.type.string)
+                Spacer(minLength: 8)
+                Text(entry.count, format: .number).monospacedDigit().foregroundStyle(.secondary)
+            }
+            GeometryReader { geometry in
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: LineDrawing.Color.heights(from: 0, to: 40_000).map { Color($0) },
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .mask(alignment: .leading) { Capsule().frame(width: max(4, geometry.size.width * share)) }
+            }
+            .frame(height: 4)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

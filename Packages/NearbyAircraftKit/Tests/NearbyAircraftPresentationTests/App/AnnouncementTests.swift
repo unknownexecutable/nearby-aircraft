@@ -191,6 +191,22 @@ struct AnnouncementTests {
         }
     }
 
+    @Test("make room for the next one when the user pushes them away")
+    func dismiss() throws {
+        let phone = try makePhone([Self.bomber])
+        try phone.run {
+            phone.openApp()
+            try await Self.occupy(phone, for: 60)
+            phone.app.dismissAnnouncement()
+            #expect(phone.app.announcement == nil)
+            #expect(phone.app.page == nil)
+            guard case .expectedView = try await Self.announcement(on: phone) else {
+                Issue.record("The next one does not come.")
+                return
+            }
+        }
+    }
+
     @Test("do not come any more if a pause of the app was too long")
     func expire() throws {
         let phone = try makePhone([Self.bomber, Self.fighter])

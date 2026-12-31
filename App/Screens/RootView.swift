@@ -50,7 +50,7 @@ struct RootView: View {
                     .transition(TurnOnTransition(center: model.scope.center, reducesMotion: reducesMotion))
             }
         }
-        // Also for everything that lies above the tabs. Only the closest aircraft has a color.
+        // Also for everything that lies above the tabs. Colors belong to the drawings, not to the controls.
         .tint(Color(.ink))
         .onChange(of: model.settings.keepsScreenOn, initial: true) {
             UIApplication.shared.isIdleTimerDisabled = model.settings.keepsScreenOn
