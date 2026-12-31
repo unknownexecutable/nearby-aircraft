@@ -132,7 +132,7 @@ The extra large widget of iOS 27 needs Xcode 27 and one more family in `RadarWid
 
 ## Where the look comes from
 
-Each page is a view that gets everything from a model, so a new look only changes the view. The first launch, the radar, Today, the collection, the page of an aircraft and the sight have the look of the app. The others still consist of standard components. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
+Each page is a view that gets everything from a model, so a new look only changes the view. Except for the settings and the camera on the Lock Screen, every page has drawings of its own. The package calculates them as data, so tests can check them on any computer. Lists, forms and controls are the standard components of iOS, which bring Liquid Glass, larger text and VoiceOver along. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
 
 | Page | View | Drawing | Test |
 | --- | --- | --- | --- |
