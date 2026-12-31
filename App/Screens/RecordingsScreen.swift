@@ -20,7 +20,7 @@ struct RecordingsScreen: View {
                 } label: {
                     PeriodLabel(
                         period: period,
-                        part: period.duration / (periods.map(\.duration).max() ?? period.duration)
+                        part: period.duration / max(1, periods.map(\.duration).max() ?? 1)
                     )
                 }
             }
