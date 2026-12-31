@@ -41,16 +41,28 @@ jobs:
           numbers = OpenSSL::ASN1.decode(signature).value.map { |number| number.value.to_s(2).rjust(32, "\0") }
           token = "#{text}.#{encode.(numbers.join)}"
 
-          ask = lambda do |path|
+          ask = lambda do |path, content = nil|
             url = URI("https://api.appstoreconnect.apple.com/v1/#{path}")
-            response = Net::HTTP.get_response(url, "Authorization" => "Bearer #{token}")
+            headers = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+            response = content ? Net::HTTP.post(url, content.to_json, headers) : Net::HTTP.get_response(url, headers)
             answer = JSON.parse(response.body)
             next answer if response.is_a?(Net::HTTPSuccess)
             puts "#{path.split("?").first}: #{response.code} #{answer["errors"]&.map { |error| error["title"] }&.join(", ")}"
           end
 
-          identifiers = ask.("bundleIds?filter[identifier]=#{identifier}&limit=50")
-          puts "Registered: #{identifiers["data"].map { |item| item["attributes"]["identifier"] }.sort.join(", ")}" if identifiers
+          # Xcode registers them, too, but the form for a new app only offers identifiers that Apple knows already.
+          names = {
+            identifier => "Nearby Aircraft",
+            "#{identifier}.widget" => "Nearby Aircraft Widgets",
+            "#{identifier}.capture" => "Nearby Aircraft Capture",
+          }
+          known = ask.("bundleIds?filter[identifier]=#{identifier}&limit=50")
+          known = known ? known["data"].map { |item| item["attributes"]["identifier"] } : []
+          names.reject { |missing, _| known.include?(missing) }.each do |missing, name|
+            attributes = { identifier: missing, name: name, platform: "IOS" }
+            answer = ask.("bundleIds", { data: { type: "bundleIds", attributes: attributes } })
+            puts "Registered #{missing}" if answer
+          end
           devices = ask.("devices?limit=1")
           puts "Devices: #{devices["meta"]["paging"]["total"]}" if devices
           certificates = ask.("certificates?limit=200")
