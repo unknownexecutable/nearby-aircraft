@@ -30,6 +30,13 @@ extension UnitSystem {
         Self.text(self.distance(distance), fractionLength: distance < 10 ? 1 : 0)
     }
 
+    /// For a distance that somebody has chosen. Whole numbers have no fraction, because it does not change all the time.
+    func text(limit: NauticalMiles) -> String {
+        let distance = self.distance(limit)
+        let isWhole = abs(distance.value - distance.value.rounded()) < 0.05
+        return Self.text(distance, fractionLength: isWhole || distance.value >= 10 ? 0 : 1)
+    }
+
     func text(speed: Knots) -> String { Self.text(self.speed(speed), fractionLength: 0) }
 
     func text(verticalRate: FeetPerMinute) -> String {

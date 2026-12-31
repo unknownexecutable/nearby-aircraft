@@ -42,7 +42,7 @@ extension AlertRule {
             filter.maximumAltitude.map { String(localized: "up to \(heights($0))") },
             filter.minimumSpeed.map { String(localized: "from \(speeds($0))") },
             filter.maximumSpeed.map { String(localized: "up to \(speeds($0))") },
-            maximumDistance.map { String(localized: "within \(units.text(distance: $0))") },
+            maximumDistance.map { String(localized: "within \(units.text(limit: $0))") },
         ].compactMap(\.self)
         return parts.formatted(.list(type: .and, width: .narrow))
     }

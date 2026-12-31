@@ -20,7 +20,7 @@ struct RangeSection: View {
                     .frame(maxWidth: 260)
                     .animation(reducesMotion ? nil : .spring(duration: 0.8, bounce: 0.25), value: radius)
                     .padding(.bottom, 10)
-                Text(model.settings.units.text(distance: Double(radius)))
+                Text(model.settings.units.text(limit: Double(radius)))
                     .font(.system(.title, design: .rounded, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(radius)))
@@ -43,7 +43,7 @@ struct RangeSection: View {
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         Slider(value: $index, in: 0...Double(AppSettings.radii.count - 1), step: 1) { Text("Radius") }
-            .accessibilityValue(model.settings.units.text(distance: Double(radius)))
+            .accessibilityValue(model.settings.units.text(limit: Double(radius)))
             .sensoryFeedback(.selection, trigger: radius)
             .onAppear { index = Double(AppSettings.radii.firstIndex(of: model.settings.core.radius) ?? 0) }
             .task(id: index) {

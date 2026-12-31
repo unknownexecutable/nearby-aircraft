@@ -85,7 +85,7 @@ struct TodayScreen: View {
         if let sky { SkySection(sky: sky) }
         let flights = scene.nearbyFlights(at: time)
         Section("Aircraft") {
-            if flights.isEmpty { Text("No aircraft within \(model.settings.units.text(distance: scene.area.radius))") }
+            if flights.isEmpty { Text("No aircraft within \(model.settings.units.text(limit: scene.area.radius))") }
             ForEach(flights) { flight in
                 HStack {
                     Button {

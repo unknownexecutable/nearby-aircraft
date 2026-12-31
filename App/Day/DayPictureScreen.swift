@@ -44,7 +44,7 @@ struct DayPictureScreen: View {
         }
     }
 
-    private var minimumRadius: String { model.settings.units.text(distance: Double(DayPicture.minimumRadius)) }
+    private var minimumRadius: String { model.settings.units.text(limit: Double(DayPicture.minimumRadius)) }
 
     /// What the user can share, as soon as it is complete.
     private var picture: Image? { isComplete ? image.map(Image.init(uiImage:)) : nil }
