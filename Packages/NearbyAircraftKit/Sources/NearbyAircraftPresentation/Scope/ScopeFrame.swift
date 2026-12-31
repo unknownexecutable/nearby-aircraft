@@ -25,9 +25,9 @@ public struct ScopeFrame: Sendable {
         let edge = viewport.distanceToEdge(toward: snapshot.beam.direction)
         drawing.add(
             .line(from: viewport.center, to: viewport.point(toward: snapshot.beam.direction, distance: edge)),
-            .line(width: 0.8),
-            .phosphor,
-            opacity: 0.5
+            .line(width: 0.9),
+            .flash,
+            opacity: 0.75
         )
         let echoes = EchoDrawing(viewport: viewport, time: snapshot.time, highlighted: snapshot.highlighted)
         echoes.add(display.echoes(in: viewport), latest: latest, to: &drawing)

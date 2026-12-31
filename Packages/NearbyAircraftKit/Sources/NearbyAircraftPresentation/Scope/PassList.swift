@@ -26,7 +26,13 @@ struct PassList {
             }
             drawing.write(text.name, at: position(0), in: font, color)
             drawing.write(text.type, at: position(0.22), in: .scopeDimmed, .dimmedInk)
-            drawing.write(text.values, at: position(0.38), in: font, color)
+            let isHighlighted = pass.id == snapshot.highlighted
+            drawing.write(
+                text.values,
+                at: position(0.38),
+                in: font,
+                isHighlighted ? .highlight : .height(pass.track.altitude)
+            )
             drawing.write(countdown(to: pass), at: position(1), in: font, color, alignment: .trailing)
         }
     }

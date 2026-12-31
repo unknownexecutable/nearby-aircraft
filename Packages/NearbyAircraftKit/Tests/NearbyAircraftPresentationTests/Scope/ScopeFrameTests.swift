@@ -119,12 +119,34 @@ struct ScopeFrameTests {
         func opacity(of echo: ScopeDisplay.Echo) -> Double {
             let center = viewport.point(of: echo.position)
             return drawing.shapes.filter { shape in
-                shape.color == .ink && shape.elements.compactMap(\.end).contains { abs($0.x - center.x) < 12 }
+                shape.color == .evening(0.25) && shape.elements.compactMap(\.end).contains { abs($0.x - center.x) < 12 }
             }.map(\.opacity).max() ?? 0
         }
         #expect(opacity(of: echoes[0]) > 0.1)
         #expect(opacity(of: echoes[1]) > opacity(of: echoes[0]))
         #expect(opacity(of: echoes[2]) > opacity(of: echoes[1]) + 0.2)
+    }
+
+    @Test("shows how high an aircraft is by its color", arguments: [(1500.0, "low"), (39_500, "high")])
+    func colorsByHeight(altitude: Double, name: String) throws {
+        let scene = scene([report(1, x: 5, y: 5) { $0.altitude = .feet(altitude) }])
+        let drawing = try frame(of: scene).drawing
+        let colors = Set(drawing.shapes.map(\.color)).compactMap { color in
+            if case .evening(let position) = color { position } else { nil }
+        }
+        #expect(!colors.isEmpty)
+        #expect(colors.allSatisfy { name == "low" ? $0 < 0.1 : $0 > 0.9 })
+    }
+
+    @Test("lets the light behind the beam turn from blue to green, and become weaker")
+    func beamCools() throws {
+        let stops = ScopeBeam.freshLight.sorted { $0.location > $1.location }
+        let (first, last) = (try #require(stops.first), try #require(stops.last))
+        #expect(first.location == 1)
+        #expect(first.color.z > first.color.y)
+        #expect(last.color.y > last.color.z)
+        #expect(zip(stops, stops.dropFirst()).allSatisfy { $0.opacity > $1.opacity })
+        #expect(last.opacity < 0.01)
     }
 
     @Test("puts corners around the aircraft that the user is waiting for, and prefers their texts")

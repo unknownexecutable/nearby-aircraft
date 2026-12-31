@@ -32,7 +32,11 @@ struct Benchmarks {
     ) async throws {
         let clock = ContinuousClock()
         var durations: [Duration] = []
-        for _ in 0..<runCount { durations.append(try await clock.measure(operation)) }
+        for _ in 0..<runCount {
+            let start = clock.now
+            try await operation()
+            durations.append(start.duration(to: clock.now))
+        }
         let median = durations.sorted()[durations.count / 2]
         print("\(name): \(median.formatted(.units(allowed: [.microseconds])))")
         #expect(median < limit, "\(name)")

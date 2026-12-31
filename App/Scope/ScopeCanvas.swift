@@ -22,21 +22,22 @@ private struct MovingCanvas: View {
         TimelineView(.animation(minimumInterval: interval, paused: model.isSightShown)) { timeline in
             if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
                 let background = snapshot.background
+                let ground = LineDrawingView(drawing: background.ground, background: background).equatable()
                 ZStack {
-                    LineDrawingView(drawing: background.ground, background: background).equatable()
-                        .mask {
-                            if reducesMotion {
-                                Color.white.opacity(0.6)
-                            } else {
-                                BeamGlow(
-                                    beam: snapshot.beam,
-                                    stops: ScopeBeam.groundGlow,
-                                    center: UnitPoint(background.antenna)
-                                )
-                            }
+                    ZStack {
+                        LineDrawingView(drawing: background.surface, background: background).equatable()
+                        ground
+                    }
+                    .mask {
+                        if reducesMotion {
+                            Color.white.opacity(0.6)
+                        } else {
+                            BeamGlow(snapshot, stops: ScopeBeam.groundGlow)
                         }
+                    }
                     if !reducesMotion {
-                        BeamGlow(beam: snapshot.beam, stops: ScopeBeam.haze, center: UnitPoint(background.antenna))
+                        BeamGlow(snapshot, stops: ScopeBeam.freshLight).mask { ground }.blendMode(.plusLighter)
+                        BeamGlow(snapshot, stops: ScopeBeam.haze)
                     }
                     LineDrawingView(drawing: background.overlay, background: background).equatable()
                     Canvas { @Sendable [renderer = model.scope.renderer] context, _ in
@@ -89,17 +90,26 @@ private struct LineDrawingView: View, Equatable {
 
 /// The turn that ends at the beam.
 private struct BeamGlow: View {
-    let beam: ScopeBeam
-    let stops: [ScopeBeam.GlowStop]
-    let center: UnitPoint
+    private let direction: Double
+    private let center: UnitPoint
+    private let stops: [ScopeBeam.GlowStop]
+
+    init(_ snapshot: ScopeSnapshot, stops: [ScopeBeam.GlowStop]) {
+        direction = snapshot.beam.direction
+        center = UnitPoint(snapshot.background.antenna)
+        self.stops = stops
+    }
 
     var body: some View {
         AngularGradient(
-            stops: stops.map { Gradient.Stop(color: Color(.phosphor).opacity($0.opacity), location: $0.location) },
+            stops: stops.map { stop in
+                let color = Color(red: stop.color.x, green: stop.color.y, blue: stop.color.z)
+                return Gradient.Stop(color: color.opacity(stop.opacity), location: stop.location)
+            },
             center: center,
             // The angles of SwiftUI begin in the east.
-            startAngle: .degrees(beam.direction - 90 - 360),
-            endAngle: .degrees(beam.direction - 90)
+            startAngle: .degrees(direction - 90 - 360),
+            endAngle: .degrees(direction - 90)
         )
     }
 }

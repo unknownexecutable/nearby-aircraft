@@ -30,7 +30,7 @@ struct SideView {
                 from: CGPoint(x: frame.minX, y: y(of: level)),
                 to: CGPoint(x: frame.maxX, y: y(of: level))
             )
-            drawing.add(line, .dashedLine, .phosphor, opacity: 0.3)
+            drawing.add(line, .dashedLine, .evening(EveningSky.position(of: level)), opacity: 0.45)
         }
         drawing.add(
             .line(from: CGPoint(x: frame.minX, y: frame.maxY), to: CGPoint(x: frame.maxX, y: frame.maxY)),
@@ -63,13 +63,14 @@ struct SideView {
             )
         }
         drawing.add(stems, .line(width: 0.6, isRounded: false), .phosphor, opacity: 0.3)
-        for isHighlighted in [false, true] {
-            let outlines = aircraft.filter { ($0.echo.track.address == highlighted) == isHighlighted }.flatMap {
-                echo,
-                position in
-                Self.outline(of: echo.track, at: position)
-            }
-            drawing.add(outlines, .area, isHighlighted ? .highlight : .ink)
+        // The highlighted one is in front of the others.
+        let (front, back) = (
+            aircraft.filter { $0.echo.track.address == highlighted },
+            aircraft.filter { $0.echo.track.address != highlighted }
+        )
+        for (echo, position) in back + front {
+            let color = echo.track.address == highlighted ? LineDrawing.Color.highlight : .height(echo.altitude)
+            drawing.add(Self.outline(of: echo.track, at: position), .area, color)
         }
     }
 

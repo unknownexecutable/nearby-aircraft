@@ -7,7 +7,9 @@ struct GroundReturns {
     static let opacities = [0.2, 0.3, 0.42, 0.55, 0.7, 0.86]
 
     /// One group of arcs for each of the ``opacities``.
-    let levels: [[LineDrawing.Element]]
+    typealias Levels = [[LineDrawing.Element]]
+    let country: Levels
+    let towns: Levels
 
     private static let ringDistance = 2.05
 
@@ -16,10 +18,11 @@ struct GroundReturns {
     ///   - roads: Where many of them run close together is a town.
     init(from land: [[CGPoint]], _ roads: [[CGPoint]], in viewport: ScopeViewport) {
         let land = AreaMask(land, height: viewport.bounds.maxY)
-        let towns = RoadDensity(roads, size: viewport.bounds.size)
+        let roads = RoadDensity(roads, size: viewport.bounds.size)
         let center = viewport.center
         var random = RandomSequence(seed: 11)
-        var levels: [[LineDrawing.Element]] = Array(repeating: [], count: Self.opacities.count)
+        var country = Levels(repeating: [], count: Self.opacities.count)
+        var towns = country
         for distance in stride(from: 5, to: viewport.radius, by: Self.ringDistance) {
             // The beam is wider far away.
             let pitch = 2.7 + min(distance, 260) * 0.013
@@ -32,21 +35,24 @@ struct GroundReturns {
                 let (x, y) = (center.x + distance * dx, center.y + distance * dy)
                 guard viewport.contains(CGPoint(x: x, y: y), margin: 4), land.contains(x, y) else { continue }
                 let isShore = !land.contains(x - dx * 4.5, y - dy * 4.5)
+                let density = roads.density(x, y)
                 let strength =
                     0.32 + 0.46 * Noise.value(x * 0.043 + 9, y * 0.043) + 0.36 * Noise.value(x * 0.16, y * 0.16 + 5)
-                    + 0.55 * towns.density(x, y) + (isShore ? 0.4 : 0) + 0.14
+                    + 0.55 * density + (isShore ? 0.4 : 0) + 0.14
                     * Noise.value(angle * 11, distance * 0.012)
                     - 0.1 * distance / viewport.radius + 0.3 * (noise - 0.5)
                 guard strength > 0.1 else { continue }
-                let level = min(levels.count - 1, Int((strength - 0.1) / 0.175))
+                let level = min(country.count - 1, Int((strength - 0.1) / 0.175))
                 let length = pitch * (0.3 + 0.42 * min(1, strength)) / 2
-                levels[level] += .line(
+                let arc = [LineDrawing.Element].line(
                     from: CGPoint(x: x + dy * length, y: y - dx * length),
                     to: CGPoint(x: x - dy * length, y: y + dx * length)
                 )
+                // Without a border, because a town becomes thinner toward its edge.
+                if density + 0.4 * (noise - 0.5) > 0.3 { towns[level] += arc } else { country[level] += arc }
             }
         }
-        self.levels = levels
+        (self.country, self.towns) = (country, towns)
     }
 }
 

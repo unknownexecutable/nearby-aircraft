@@ -7,6 +7,8 @@ struct DataBlocks {
         let text: AircraftText
         let placement: DataBlockLayout.Placement
         let isHighlighted: Bool
+        /// Tells how high the aircraft is.
+        let valuesColor: LineDrawing.Color
     }
 
     private let blocks: [Block]
@@ -31,7 +33,7 @@ struct DataBlocks {
         }
         let important = echoes.map { (echo: $0, rank: rank($0)) }.sorted { $0.rank < $1.rank }.map(\.echo)
         let texts = important.prefix(Self.maximumCount).map {
-            (id: $0.track.address, text: AircraftText($0.track, $0.altitude, snapshot.units))
+            (id: $0.track.address, text: AircraftText($0.track, $0.altitude, snapshot.units), altitude: $0.altitude)
         }
         let placements = blockLayout.place(
             zip(important, texts).map { echo, text in
@@ -50,8 +52,16 @@ struct DataBlocks {
             avoiding: snapshot.background.nameFrames,
             in: viewport.bounds
         )
-        blocks = texts.compactMap { id, text in
-            placements[id].map { Block(text: text, placement: $0, isHighlighted: id == snapshot.highlighted) }
+        blocks = texts.compactMap { id, text, altitude in
+            placements[id].map { placement in
+                let isHighlighted = id == snapshot.highlighted
+                return Block(
+                    text: text,
+                    placement: placement,
+                    isHighlighted: isHighlighted,
+                    valuesColor: isHighlighted ? .highlight : .height(altitude)
+                )
+            }
         }
         targets = important.map { echo in
             let id = echo.track.address
@@ -83,7 +93,12 @@ struct DataBlocks {
             drawing.write(text.name, at: frame.origin, in: font, color)
             let typeX = frame.minX + font.width(of: text.name) + Self.typeSpacing
             drawing.write(text.type, at: CGPoint(x: typeX, y: frame.minY), in: .scopeDimmed, .dimmedInk)
-            drawing.write(text.values, at: CGPoint(x: frame.minX, y: frame.minY + Self.lineHeight), in: font, color)
+            drawing.write(
+                text.values,
+                at: CGPoint(x: frame.minX, y: frame.minY + Self.lineHeight),
+                in: font,
+                block.valuesColor
+            )
         }
     }
 }

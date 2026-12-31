@@ -92,6 +92,29 @@ struct ScopeBackgroundTests {
         #expect(strength(of: map) > 1.3 * strength(of: Self.map))
     }
 
+    @Test("lights the towns in another color than the country")
+    func lightsTowns() {
+        var map = Self.map
+        map.roads = (0..<20).map { Self.line([(2, -12 + Double($0) * 0.2), (8, -12 + Double($0) * 0.2)]) }
+        func colors(of map: BaseMap) -> Set<LineDrawing.Color> {
+            Set(
+                background(of: map).ground.shapes.compactMap { shape in
+                    if case .line(_, isRounded: false) = shape.style { shape.color } else { nil }
+                }
+            )
+        }
+        #expect(colors(of: Self.map).count == 1)
+        #expect(colors(of: map).count == 2)
+    }
+
+    @Test("draws the water below the land")
+    func drawsWater() {
+        let shapes = background().surface.shapes
+        #expect(shapes.first?.color == .water)
+        #expect(shapes.contains { $0.color == .background && $0.style == .area })
+        #expect(background(of: nil).surface.shapes.isEmpty)
+    }
+
     @Test("writes the names without any overlap, and those of the largest towns in the largest letters")
     func placesNames() {
         var map = Self.map

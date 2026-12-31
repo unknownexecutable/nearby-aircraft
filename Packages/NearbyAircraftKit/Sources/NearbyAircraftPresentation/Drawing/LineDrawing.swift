@@ -16,14 +16,26 @@ public struct LineDrawing: Sendable {
         case close
     }
 
-    public enum Color: Sendable, CaseIterable {
+    public enum Color: Sendable, Hashable, CaseIterable {
         case ink
         case dimmedInk
         /// The glow of the phosphor.
         case phosphor
+        /// The phosphor where the beam meets it.
+        case flash
+        /// A color of ``EveningSky``, from 0 at the horizon to 1 at the zenith.
+        case evening(Double)
+        /// Only for areas. It is too dark for lines and texts.
+        case water
         /// Only for the closest aircraft.
         case highlight
         case background
+
+        /// The evening sky has many more colors between these.
+        public static var allCases: [Self] {
+            [.ink, .dimmedInk, .phosphor, .flash, .water, .highlight, .background]
+                + stride(from: 0, through: 1, by: 0.125).map(evening)
+        }
 
         /// Red, green and blue in sRGB, from 0 to 1.
         public var components: SIMD3<Double> {
@@ -32,6 +44,9 @@ public struct LineDrawing: Sendable {
                 case .ink: SIMD3(0xF2, 0xEF, 0xE6)
                 case .dimmedInk: SIMD3(0xAB, 0xA7, 0x9C)
                 case .phosphor: SIMD3(0xE2, 0xDC, 0xCE)
+                case .flash: SIMD3(0xB8, 0xE3, 0xFF)
+                case .evening(let position): 255 * EveningSky.color(at: position)
+                case .water: SIMD3(0x0F, 0x3D, 0x70)
                 case .highlight: SIMD3(0xF2, 0x3A, 0x4E)
                 case .background: SIMD3(0x05, 0x05, 0x06)
                 }

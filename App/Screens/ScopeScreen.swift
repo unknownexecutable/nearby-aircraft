@@ -44,7 +44,7 @@ struct ScopeScreen: View {
             .padding(.bottom, scope.lowerAreaHeight)
         }
         .overlay(alignment: .top) {
-            if let call = model.scopeCall { ScopeCallView(call: call).padding(.top, 100) }
+            if let call = model.scopeCall { ScopeCallView(call: call).padding(.top, scope.captionsHeight + 8) }
         }
         .ignoresSafeArea()
         .contentShape(.rect)

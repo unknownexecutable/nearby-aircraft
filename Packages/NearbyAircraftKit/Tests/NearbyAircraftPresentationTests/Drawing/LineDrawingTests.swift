@@ -30,7 +30,7 @@ struct LineDrawingTests {
 
     @Test("has colors that everybody can read on the background, and only one of them is red")
     func hasReadableColors() {
-        for color in LineDrawing.Color.allCases where color != .background {
+        for color in LineDrawing.Color.allCases where ![.background, .water].contains(color) {
             #expect(contrast(of: color) >= 4.5, "\(color)")
             let components = color.components
             #expect((components.x > 1.5 * components.y) == (color == .highlight), "\(color)")

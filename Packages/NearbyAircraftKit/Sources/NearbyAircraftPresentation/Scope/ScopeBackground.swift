@@ -14,6 +14,8 @@ public struct ScopeBackground: Sendable, Equatable {
     }
 
     let contents: Contents
+    /// The water, and the land without its echoes.
+    public let surface: LineDrawing
     /// The echoes of the ground, which become brighter when the beam meets them.
     public let ground: LineDrawing
     /// The lines and names on the glass.
@@ -34,7 +36,9 @@ public struct ScopeBackground: Sendable, Equatable {
         self.contents = contents
         placeName = atlas.placeName(at: contents.location, contents.map)
         let projection = LocalProjection(center: contents.location)
-        ground = contents.map.map { Self.ground(of: $0, on: projection, in: contents.layout.viewport) } ?? LineDrawing()
+        (surface, ground) =
+            contents.map.map { Self.drawings(of: $0, on: projection, in: contents.layout.viewport) }
+            ?? (LineDrawing(), LineDrawing())
 
         let (viewport, units) = (contents.layout.viewport, contents.units)
         let runways = atlas.runways(around: contents.location, radius: viewport.range).runways
@@ -70,34 +74,50 @@ public struct ScopeBackground: Sendable, Equatable {
         self.overlay = overlay
     }
 
+    private static let country = LineDrawing.Color.evening(0.5)
+    /// The lights of a town at night.
+    private static let town = LineDrawing.Color.evening(0.05)
+    private static let shore = LineDrawing.Color.evening(0.78)
+
     /// The rest follows from the contents.
     public static func == (lhs: ScopeBackground, rhs: ScopeBackground) -> Bool { lhs.contents == rhs.contents }
 
-    private static func ground(
+    private static func drawings(
         of map: BaseMap,
         on projection: LocalProjection,
         in viewport: ScopeViewport
-    ) -> LineDrawing {
+    ) -> (surface: LineDrawing, ground: LineDrawing) {
         func points(_ line: BaseMap.Line) -> [CGPoint] { line.map { viewport.point(of: projection.point(of: $0)) } }
         let land = (map.land + map.water).map(points)
         let roads = (map.roads ?? []).map(points)
         let shores = land.flatMap { [LineDrawing.Element].smoothLine(through: $0) }
         let roadLines = roads.flatMap { [LineDrawing.Element].smoothLine(through: $0) }
 
-        var drawing = LineDrawing()
-        drawing.add(shores, .area, .phosphor, opacity: 0.075)
-        for (level, arcs) in GroundReturns(from: land, roads, in: viewport).levels.enumerated() {
-            drawing.add(
-                arcs,
-                .line(width: 0.88 + 0.05 * Double(level), isRounded: false),
-                .phosphor,
-                opacity: GroundReturns.opacities[level]
-            )
+        var surface = LineDrawing()
+        // The water is what the land leaves free. It is brighter at the shore.
+        surface.add(.rectangle(viewport.bounds) + shores, .area, .water, opacity: 0.6)
+        for (width, opacity) in [(36.0, 0.2), (18, 0.3), (7, 0.4)] {
+            surface.add(shores, .line(width: width), .water, opacity: opacity)
         }
-        drawing.add(shores, .line(width: 0.7), .phosphor, opacity: 0.8)
-        drawing.add(roadLines, .line(width: 2.2), .background, opacity: 0.6)
-        drawing.add(roadLines, .line(width: 0.7), .phosphor, opacity: 0.4)
-        return drawing
+        surface.add(shores, .area, .background)
+        surface.add(shores, .area, country, opacity: 0.075)
+
+        var ground = LineDrawing()
+        let returns = GroundReturns(from: land, roads, in: viewport)
+        for (color, levels) in [(country, returns.country), (town, returns.towns)] {
+            for (level, arcs) in levels.enumerated() {
+                ground.add(
+                    arcs,
+                    .line(width: 0.88 + 0.05 * Double(level), isRounded: false),
+                    color,
+                    opacity: GroundReturns.opacities[level]
+                )
+            }
+        }
+        ground.add(shores, .line(width: 0.8), shore, opacity: 0.8)
+        ground.add(roadLines, .line(width: 2.2), .background, opacity: 0.6)
+        ground.add(roadLines, .line(width: 0.7), town, opacity: 0.5)
+        return (surface, ground)
     }
 
     static func add(_ runways: [Runway], in viewport: ScopeViewport, to drawing: inout LineDrawing) {

@@ -7,20 +7,29 @@ struct EchoDrawing {
     let time: Timestamp
     let highlighted: AircraftAddress?
 
-    /// Echoes of about the same brightness are drawn together.
+    /// Echoes of about the same brightness and height are drawn together.
     private struct Group: Hashable, Comparable {
         var brightness: Int
+        /// From 0 to ``EchoDrawing/heightLevelCount``, or `nil` for the highlighted aircraft and for unknown altitudes.
+        var height: Int?
         var isHighlighted: Bool
 
-        var color: LineDrawing.Color { isHighlighted ? .highlight : .ink }
+        var color: LineDrawing.Color {
+            if isHighlighted { return .highlight }
+            return height.map { .evening(Double($0) / EchoDrawing.heightLevelCount) } ?? .ink
+        }
 
         /// The brightest ones are drawn last, and of these the highlighted one.
         static func < (lhs: Group, rhs: Group) -> Bool {
-            lhs.brightness == rhs.brightness ? !lhs.isHighlighted && rhs.isHighlighted : lhs.brightness < rhs.brightness
+            func order(_ group: Group) -> (Int, Int, Int) {
+                (group.brightness, group.isHighlighted ? 1 : 0, group.height ?? -1)
+            }
+            return order(lhs) < order(rhs)
         }
     }
 
     private static let brightnessLevelCount = 16.0
+    private static let heightLevelCount = 12.0
 
     /// - Parameter latest: The last echo of each aircraft. The aircraft will fly along a line from there.
     func add(
@@ -46,7 +55,8 @@ struct EchoDrawing {
         }
         for (group, elements) in flashes.sorted(by: { $0.key < $1.key }) {
             let brightness = Double(group.brightness) / Self.brightnessLevelCount
-            drawing.add(elements, .line(width: 4 + 5 * brightness), group.color, opacity: 0.16 * brightness)
+            let color = group.isHighlighted ? group.color : .flash
+            drawing.add(elements, .line(width: 4 + 5 * brightness), color, opacity: 0.24 * brightness)
         }
         for (group, elements) in arcs.sorted(by: { $0.key < $1.key }) {
             let brightness = Double(group.brightness) / Self.brightnessLevelCount
@@ -71,9 +81,12 @@ struct EchoDrawing {
     }
 
     private func group(of echo: ScopeDisplay.Echo, _ brightness: Double) -> Group {
-        Group(
+        let isHighlighted = echo.track.address == highlighted
+        let height = echo.altitude.feet.map { EveningSky.position(of: $0) * Self.heightLevelCount }
+        return Group(
             brightness: Int((brightness * Self.brightnessLevelCount).rounded(.up)),
-            isHighlighted: echo.track.address == highlighted
+            height: isHighlighted ? nil : height.map { Int($0.rounded()) },
+            isHighlighted: isHighlighted
         )
     }
 

@@ -31,6 +31,9 @@ public final class ScopeModel {
     /// Of the side view and the list, below the map.
     public var lowerAreaHeight: Double { background.map { $0.layout.lowerArea.height } ?? 0 }
 
+    /// Of the captions above the map, from the top of the screen.
+    public var captionsHeight: Double { background.map { $0.layout.leadingCaption.maxY } ?? 0 }
+
     /// Keeps the scope up to date while it is visible.
     public func run() async {
         await withDiscardingTaskGroup { group in
