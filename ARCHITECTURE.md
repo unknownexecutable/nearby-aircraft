@@ -224,7 +224,8 @@ After half a minute, four fifths of the remaining error come from the third of t
 - **A question for Siri** is a function of `AppModel`, like those in `AppModel+Questions`, and an App Intent that puts the answer into words.
 - **A notification** is a case of `NotificationKind` and a function of `DeviceServices`. The Focus filter then asks for a switch.
 - **A screen** gets its values and functions from a model. `Names.swift` and `Formatting.swift` contain the words for the values of the engine. `PageTests` should open it.
-- **A page on top of the tabs** is a case of `AppModel.Page`. iOS shows only one at a time, so a view should not have a sheet of its own. Only the sight has one, for its photos, because it covers all pages.
+- **A page on top of the tabs** is a case of `AppModel.Page`. iOS shows only one at a time, so a view should not have a sheet of its own. Only the sight has one, for its photos, because it covers all pages. When a page leads to another one, the sheet stays open and shows that one. `RootView` knows how high the sheet of each page is.
+- **A drag on a part of a page that scrolls** is a `PanGesture`. It decides with the first movement whether that belongs to the part or to the page.
 - **Something that the user wants and that can fail** says so with a `Failure` on its page. If the page may be closed by then, it is a case of `AppModel.Problem`.
 - **A setting** is a property of `AppSettings`. An older file without it keeps all other settings.
 
