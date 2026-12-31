@@ -138,7 +138,7 @@ Each page is a view that gets everything from a model, so a new look only change
 | --- | --- | --- | --- |
 | First launch | `WelcomeScreen`, `IntroductionPanel` | `Lettering`, `YearRing` | `AppTests` |
 | Radar | `ScopeScreen`, `ScopeCanvas` | `ScopeRenderer`, `BeamTurn` | `testRadar` |
-| Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `HeightRangeSlider`, `RecordingsScreen` | `Shared/MapDrawing.swift`, `HeightRange`, `DayLight` | `testRadar` |
+| Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `HeightRangeSlider`, `RecordingsScreen`, `SkyStrip` | `Shared/MapDrawing.swift`, `HeightRange`, `DayLight` | `testRadar` |
 | Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing`, `EventPicture` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |

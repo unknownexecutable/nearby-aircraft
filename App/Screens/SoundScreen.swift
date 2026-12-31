@@ -130,7 +130,8 @@ private struct QuietSection: View {
                 Text("Not in the next few minutes")
             }
             ForEach(forecast.noises.filter { $0.period.upperBound > time }) { noise in
-                CountdownRow(
+                SoonRow(
+                    track: noise.track,
                     title: "\(noise.track.name), \(noise.level.levelText)",
                     date: model.clock.date(of: noise.period.lowerBound)
                 )

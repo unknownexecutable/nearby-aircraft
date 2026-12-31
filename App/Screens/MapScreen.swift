@@ -11,11 +11,15 @@ struct MapScreen: View {
 
     var body: some View {
         MapCanvas(model: map, clock: model.clock) { model.page = .airport($0) }
-            .ignoresSafeArea()
             .accessibilityElement()
             .accessibilityLabel("Map")
             .accessibilityChildren { ClosestFlights() }
-            .overlay(alignment: .topTrailing) { buttons.padding() }
+            .overlay(alignment: .bottomTrailing) {
+                // As high as on the radar. There, the button for the map is in the same place as the one for the radar here.
+                views.padding().padding(.bottom, max(220, model.scope.lowerAreaHeight))
+            }
+            .ignoresSafeArea()
+            .overlay(alignment: .topTrailing) { tools.padding() }
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading) {
                     if map.playback == nil {
@@ -30,12 +34,18 @@ struct MapScreen: View {
                 .padding()
             }
             .safeAreaInset(edge: .bottom) {
-                if let playback = map.playback {
-                    PlaybackControls(playback: playback, onClose: map.stopPlayback).padding()
-                } else if map.selection != nil {
-                    SelectionBar().padding()
+                ZStack {
+                    if let playback = map.playback {
+                        PlaybackControls(playback: playback, onClose: map.stopPlayback).transition(.blurReplace)
+                    } else if map.selection != nil {
+                        SelectionBar().transition(.blurReplace)
+                    }
                 }
+                .padding([.horizontal, .bottom])
+                .animation(.snappy, value: map.selection == nil)
+                .animation(.snappy, value: map.playback == nil)
             }
+            .sensoryFeedback(.selection, trigger: map.selection) { _, selection in selection != nil }
             .alert("Your location is unknown", isPresented: $isLocationMissing) {
                 SettingsButton()
                 Button("OK", role: .cancel) {}
@@ -44,19 +54,20 @@ struct MapScreen: View {
             }
     }
 
-    private var buttons: some View {
-        GlassEffectContainer {
-            VStack {
-                Button("Radar", systemImage: "scope") { model.isMapShown = false }
-                Button("My location", systemImage: "location") {
-                    isLocationMissing = !model.showUserOnMap(isAnimated: !reducesMotion)
-                }
-                Button("Filter", systemImage: filterImage) { model.page = .mapFilter }
-                Button("Playback", systemImage: "clock.arrow.circlepath") { model.page = .recordings }
-                Button("Settings", systemImage: "gear") { model.page = .settings }
+    private var views: some View {
+        SideButtons {
+            Button("My location", systemImage: "location") {
+                isLocationMissing = !model.showUserOnMap(isAnimated: !reducesMotion)
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
+            Button("Radar", systemImage: "scope") { model.isMapShown = false }
+            Button("Filter", systemImage: filterImage) { model.page = .mapFilter }
+        }
+    }
+
+    private var tools: some View {
+        SideButtons {
+            Button("Playback", systemImage: "clock.arrow.circlepath") { model.page = .recordings }
+            Button("Settings", systemImage: "gear") { model.page = .settings }
         }
     }
 
@@ -109,7 +120,7 @@ private struct TrafficLabel: View {
     }
 }
 
-/// The selected aircraft, below the map.
+/// The selected aircraft, below the map. A tap opens its page.
 private struct SelectionBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -118,28 +129,48 @@ private struct SelectionBar: View {
         // The name and the values change with every scan.
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             if let track = model.map.selectedTrack {
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(track.name).font(.headline)
-                        Text(
-                            verbatim: [track.type.string, model.settings.units.text(altitude: track.altitude)].joined(
-                                separator: "  "
-                            )
-                        )
-                        .font(.subheadline)
+                HStack(spacing: 0) {
+                    Button {
+                        model.page = .aircraft(track.address)
+                    } label: {
+                        summary(of: track)
                     }
-                    Spacer()
-                    Button("Keep in the center", systemImage: "scope") {
-                        model.map.keepCentered(track, isAnimated: !reducesMotion)
+                    .buttonStyle(.yielding)
+                    .accessibilityHint("Opens its page")
+                    Group {
+                        Button("Keep in the center", systemImage: "target") {
+                            model.map.keepCentered(track, isAnimated: !reducesMotion)
+                        }
+                        .disabled(model.map.isSelectionCentered)
+                        Button("Close", systemImage: "xmark") { model.map.select(nil) }
                     }
-                    .disabled(model.map.isSelectionCentered)
-                    Button("Details", systemImage: "info.circle") { model.page = .aircraft(track.address) }
-                    Button("Close", systemImage: "xmark") { model.map.select(nil) }
+                    .frame(width: 44, height: 44)
                 }
                 .labelStyle(.iconOnly)
-                .padding()
-                .glassEffect()
+                .padding(.vertical, 10)
+                .padding(.leading, 16)
+                .padding(.trailing, 8)
+                .glassEffect(.regular.interactive(), in: .capsule)
             }
+        }
+    }
+
+    private func summary(of track: Track) -> some View {
+        let altitude = model.settings.units.text(altitude: track.altitude)
+        return HStack(spacing: 12) {
+            AircraftSymbolView(track: track)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: track.name).font(.headline)
+                Text(verbatim: track.typeName).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            Text(verbatim: altitude)
+                .font(.system(.headline, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(Color(.height(track.altitude)))
+                .contentTransition(.numericText())
+                .animation(.snappy, value: altitude)
         }
     }
 }
@@ -151,14 +182,20 @@ private struct PlaybackControls: View {
     var body: some View {
         // The time advances on the screen while the recording is played.
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-            VStack {
-                Text(playback.date, format: .dateTime.weekday().hour().minute().second()).monospacedDigit()
-                Slider(value: $playback.position) { Text("Time") }
-                HStack {
+            VStack(spacing: 12) {
+                Text(playback.date, format: .dateTime.weekday().hour().minute().second())
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
+                VStack(spacing: 6) {
+                    SkyStrip(period: playback.period).frame(height: 8)
+                    Slider(value: $playback.position) { Text("Time") }
+                }
+                HStack(spacing: 14) {
                     Button(
                         playback.isPlaying ? "Pause" : "Play",
                         systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
                     ) { playback.isPlaying.toggle() }
+                    .contentTransition(.symbolEffect(.replace))
                     Picker("Speed", selection: $playback.speed) {
                         ForEach(PlaybackClock.Speed.allCases) { speed in
                             Text(verbatim: "\(Int(speed.rawValue))×").tag(speed)

@@ -1,3 +1,5 @@
+import NearbyAircraftCore
+import NearbyAircraftPresentation
 import SwiftUI
 
 /// A row with a title and a value. Without a value there is no row.
@@ -42,6 +44,25 @@ struct CountdownRow: View {
             CountdownText(date: date)
         } label: {
             Text(title)
+        }
+    }
+}
+
+/// What an aircraft will do soon. A tap opens its page.
+struct SoonRow: View {
+    let track: Track
+    let title: LocalizedStringResource
+    let date: Date
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button {
+            model.page = .aircraft(track.address)
+        } label: {
+            HStack(spacing: 12) {
+                AircraftSymbolView(track: track)
+                CountdownRow(title: title, date: date)
+            }
         }
     }
 }

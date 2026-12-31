@@ -95,14 +95,12 @@ public struct DayLight: Sendable {
     /// - Parameter part: Of the day, from 0 to 1.
     public func date(at part: Double) -> Date { interval.start + part.clamped(to: 0...1) * interval.duration }
 
-    /// Returns the colors at the horizon during a part of the day, with the same time between them.
+    /// Returns the colors at the horizon in a period, with the same time between them. It can also end on another day.
     public func colors(from start: Date, to end: Date) -> [SIMD3<Double>] {
-        let (first, last) = (part(of: start), part(of: end))
-        return (0...8).map { index in
-            let position = (first + (last - first) * Double(index) / 8) * Double(colors.count - 1)
-            let (before, after) = (Int(position.rounded(.down)), Int(position.rounded(.up)))
-            return colors[before] + (colors[after] - colors[before]) * (position - Double(before))
-        }
+        let duration = max(0, end.timeIntervalSince(start))
+        // The dusk only lasts about an hour.
+        let count = max(8, Int(duration / 1200))
+        return (0...count).map { light(at: start + duration * Double($0) / Double(count)).horizon }
     }
 
     public func sunElevation(at date: Date) -> Degrees {

@@ -136,25 +136,6 @@ struct TodayScreen: View {
     }
 }
 
-/// What an aircraft will do soon. A tap opens its page.
-private struct SoonRow: View {
-    let track: Track
-    let title: LocalizedStringResource
-    let date: Date
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Button {
-            model.page = .aircraft(track.address)
-        } label: {
-            HStack(spacing: 12) {
-                AircraftSymbolView(track: track)
-                CountdownRow(title: title, date: date)
-            }
-        }
-    }
-}
-
 private struct SkySection: View {
     let sky: SkyConditions
     @Environment(AppModel.self) private var model

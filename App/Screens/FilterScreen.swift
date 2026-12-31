@@ -33,9 +33,19 @@ struct FilterFields: View {
     var body: some View {
         Section("Aircraft") {
             ForEach(AircraftGroup.allCases, id: \.self) { group in
-                Toggle(isOn: $filter[includes: group]) { Text(group.name) }
+                Toggle(isOn: $filter[includes: group]) {
+                    HStack(spacing: 14) {
+                        TypeSymbol(type: group.exampleType) { EmptyView() }
+                        Text(group.name)
+                    }
+                }
             }
-            Toggle("Emergencies only", isOn: $filter.isInDistress)
+            Toggle(isOn: $filter.isInDistress) {
+                HStack(spacing: 14) {
+                    TypeSymbol(type: nil) { Image(systemName: "exclamationmark.triangle") }
+                    Text("Emergencies only")
+                }
+            }
         }
         Section("Altitude") { HeightRangeSlider(range: $filter.heights, units: units) }
         Section("Speed (\(units.speedUnit.symbol))") {

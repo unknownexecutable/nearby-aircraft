@@ -116,7 +116,7 @@ final class PageTests: XCTestCase {
         attachScreenshot(named: "Events")
         // The map shows where that is, and selects the aircraft.
         tap(button(beginningWith: "Formation", in: app), "Formation")
-        XCTAssertTrue(app.buttons["Details"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Keep in the center"].waitForExistence(timeout: 10))
         attachScreenshot(named: "Event on the map", after: 5)
     }
 

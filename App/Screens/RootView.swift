@@ -18,7 +18,7 @@ struct RootView: View {
         @Bindable var model = model
         TabView(selection: $model.tab) {
             Tab("Radar", systemImage: "scope", value: AppModel.Tab.radar) {
-                if model.isMapShown { MapScreen() } else { ScopeScreen() }
+                RadarTab()
             }
             Tab("Today", systemImage: "sun.horizon", value: AppModel.Tab.today) { TodayScreen() }
             Tab("Collection", systemImage: "square.grid.2x2", value: AppModel.Tab.collection) { CollectionScreen() }
@@ -29,6 +29,7 @@ struct RootView: View {
         .toggleStyle(.inkSwitch)
         .showsMessages(isOnTop: model.page == nil && !model.isSightShown)
         .sensoryFeedback(.selection, trigger: model.announcement?.id) { _, new in new != nil }
+        .sensoryFeedback(.selection, trigger: model.tab)
         .onChange(of: model.announcement?.id) {
             guard let announcement = model.announcement else { return }
             let texts = [model.title(of: announcement), model.detail(of: announcement)].map(String.init(inflecting:))
@@ -47,7 +48,7 @@ struct RootView: View {
         .overlay {
             if !model.hasFinishedWelcome {
                 WelcomeScreen()
-                    .transition(TurnOnTransition(center: model.scope.center, reducesMotion: reducesMotion))
+                    .transition(OpeningTransition(center: model.scope.center, reducesMotion: reducesMotion))
             }
         }
         // Also for everything that lies above the tabs. Colors belong to the drawings, not to the controls.
@@ -55,6 +56,26 @@ struct RootView: View {
         .onChange(of: model.settings.keepsScreenOn, initial: true) {
             UIApplication.shared.isIdleTimerDisabled = model.settings.keepsScreenOn
         }
+    }
+}
+
+/// The radar, and the map below it.
+private struct RadarTab: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        ZStack {
+            if model.isMapShown {
+                MapScreen().transition(.opacity)
+            } else {
+                ScopeScreen()
+                    .transition(OpeningTransition(center: model.scope.center, reducesMotion: reducesMotion))
+                    .zIndex(1)
+            }
+        }
+        .animation(.smooth(duration: 0.7), value: model.isMapShown)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: model.isMapShown)
     }
 }
 

@@ -51,6 +51,9 @@ public final class PlaybackModel {
         set { clock.setSpeed(newValue, at: now) }
     }
 
+    /// The whole recording.
+    public var period: ClosedRange<Date> { clock.period }
+
     /// The date in the recording.
     public var date: Date { clock.date(at: now) }
 

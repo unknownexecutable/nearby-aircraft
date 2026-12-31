@@ -15,6 +15,8 @@
 		08E10477D1888354A902C413 /* CardEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF135010BAEC0853301B510B /* CardEntity.swift */; };
 		753DAD65C9E74281FF1ABC71 /* ProgressRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */; };
 		4EFFD727471B6F16B178A098 /* AircraftSymbolView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D6448791FE90166780EA04 /* AircraftSymbolView.swift */; };
+		390F76E0E5C698625B9539D0 /* OpeningTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A2901D09AD5AFFBD012CFE /* OpeningTransition.swift */; };
+		3B606089AF32AD26824522B1 /* TypeSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03D157E7BC4AB76576C7110 /* TypeSymbol.swift */; };
 		0B8CC466CEBD6B0D2EEF5557 /* InvitationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130A9F5D683AAE68B28B3021 /* InvitationScreen.swift */; };
 		0CDBD3A4BEB50206B1EC714B /* SoundScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB76F5EDD0B4D89A372075E /* SoundScreen.swift */; };
 		0E24E6CDBA37237A0B532BF6 /* StopFollowingIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15D448791E7F9B4B9BF3DBF /* StopFollowingIntent.swift */; };
@@ -161,6 +163,8 @@
 		AB83EAD016809C4E6D310AD6 /* MapCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5253CD6A9629AB5E676EB5 /* MapCanvas.swift */; };
 		5A72C07AA416609F1959CC3D /* ProgressRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */; };
 		8EFF0DBF5E5F624F0F40802D /* AircraftSymbolView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D6448791FE90166780EA04 /* AircraftSymbolView.swift */; };
+		4EBABDB9B77440A62B4B77C0 /* OpeningTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A2901D09AD5AFFBD012CFE /* OpeningTransition.swift */; };
+		C2B72F441ECF474FEBC4A183 /* TypeSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03D157E7BC4AB76576C7110 /* TypeSymbol.swift */; };
 		ACA5A22157C6ED46441F1A31 /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 34E86D65464180AD3CF16097 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AD4701DFDF5DAD5DE3DB05FD /* SightIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35440816281948AC1798CA7B /* SightIntent.swift */; };
 		AE1B0A750C6D5BA77DAC8259 /* NearbyAircraftCapture in Frameworks */ = {isa = PBXBuildFile; productRef = 7429EC3E97F26C8451BC8ED3 /* NearbyAircraftCapture */; };
@@ -233,6 +237,7 @@
 		F6F33445F30DCDD402CF7FD3 /* Screenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BF613A4F16028FB0A0E7BB0 /* Screenshots.swift */; };
 		F832846BB0AF838294C270DA /* DayPictureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10F7A3A590FBF0CE6E6E1E7 /* DayPictureScreen.swift */; };
 		1C938ECE2F40A9EEEFB56CFE /* SkyHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC366C0BE3E454E449AB2F56 /* SkyHeader.swift */; };
+		FC0860898587B0E33E3AC774 /* SkyStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC042E002D2A7A8C10E76EF1 /* SkyStrip.swift */; };
 		F8A103A6901AEBADF3CA7914 /* FilterScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09D538A6DAAD8FF4B098AE40 /* FilterScreen.swift */; };
 		4EB73C47C88989112F4BA6DC /* HeightRangeSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEA7F7806CA2FC9C243B1FAC /* HeightRangeSlider.swift */; };
 		F8A697008764A4477F50B900 /* CountdownText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD12F93D0AC04DAF44D28026 /* CountdownText.swift */; };
@@ -241,6 +246,7 @@
 		FAFBF2BB05FFEF154229CCD3 /* SightIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35440816281948AC1798CA7B /* SightIntent.swift */; };
 		FCE39A87F5415303A8776E93 /* DayPictureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10F7A3A590FBF0CE6E6E1E7 /* DayPictureScreen.swift */; };
 		67AE9931E5A54349DF2F35A4 /* SkyHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC366C0BE3E454E449AB2F56 /* SkyHeader.swift */; };
+		7CF72D6C2D69D715A97860FB /* SkyStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC042E002D2A7A8C10E76EF1 /* SkyStrip.swift */; };
 		FF65CCEB9507134ECD5F8042 /* DayPictureCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF286C75B2059EF0E1B43C15 /* DayPictureCanvas.swift */; };
 /* End PBXBuildFile section */
 
@@ -362,6 +368,8 @@
 		87194051EF011284E03B2907 /* PageTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressRing.swift; sourceTree = "<group>"; };
 		51D6448791FE90166780EA04 /* AircraftSymbolView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AircraftSymbolView.swift; sourceTree = "<group>"; };
+		55A2901D09AD5AFFBD012CFE /* OpeningTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningTransition.swift; sourceTree = "<group>"; };
+		A03D157E7BC4AB76576C7110 /* TypeSymbol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeSymbol.swift; sourceTree = "<group>"; };
 		8D65C885BE52AEDDFC394C99 /* Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatting.swift; sourceTree = "<group>"; };
 		8E2EBC5EA619EE1C3EDF01EF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		903E885319FF3C44F6B30425 /* AirportScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirportScreen.swift; sourceTree = "<group>"; };
@@ -412,6 +420,7 @@
 		EE83240B0B91605961CD0052 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		F10F7A3A590FBF0CE6E6E1E7 /* DayPictureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPictureScreen.swift; sourceTree = "<group>"; };
 		BC366C0BE3E454E449AB2F56 /* SkyHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyHeader.swift; sourceTree = "<group>"; };
+		BC042E002D2A7A8C10E76EF1 /* SkyStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyStrip.swift; sourceTree = "<group>"; };
 		F1433C0734A5F4BC0549695D /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		F453BD79BD50C4C969400A8D /* InstrumentSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentSections.swift; sourceTree = "<group>"; };
 		F4EEF0FA77CB69AB1C5EACD4 /* HandoffSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandoffSection.swift; sourceTree = "<group>"; };
@@ -553,6 +562,7 @@
 				CF286C75B2059EF0E1B43C15 /* DayPictureCanvas.swift */,
 				F10F7A3A590FBF0CE6E6E1E7 /* DayPictureScreen.swift */,
 				BC366C0BE3E454E449AB2F56 /* SkyHeader.swift */,
+				BC042E002D2A7A8C10E76EF1 /* SkyStrip.swift */,
 			);
 			path = Day;
 			sourceTree = "<group>";
@@ -779,6 +789,8 @@
 				09BEFF38F25E37608F38B8B2 /* LineDrawing+CoreGraphics.swift */,
 				76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */,
 				51D6448791FE90166780EA04 /* AircraftSymbolView.swift */,
+				55A2901D09AD5AFFBD012CFE /* OpeningTransition.swift */,
+				A03D157E7BC4AB76576C7110 /* TypeSymbol.swift */,
 			);
 			path = Drawing;
 			sourceTree = "<group>";
@@ -1071,6 +1083,7 @@
 				E13F97A204743A7BB4BD0268 /* DayPictureCanvas.swift in Sources */,
 				F832846BB0AF838294C270DA /* DayPictureScreen.swift in Sources */,
 				1C938ECE2F40A9EEEFB56CFE /* SkyHeader.swift in Sources */,
+				FC0860898587B0E33E3AC774 /* SkyStrip.swift in Sources */,
 				6E2207E0F41A6C39DC0FCF21 /* DemoApp.swift in Sources */,
 				4977158B6900FC5809580A2C /* EventsScreen.swift in Sources */,
 				9B0B331D0AC8EC39FCC4A838 /* Failure.swift in Sources */,
@@ -1092,6 +1105,8 @@
 				75E6C0B8688C21D332B66F9A /* LineDrawing+CoreGraphics.swift in Sources */,
 				753DAD65C9E74281FF1ABC71 /* ProgressRing.swift in Sources */,
 				4EFFD727471B6F16B178A098 /* AircraftSymbolView.swift in Sources */,
+				390F76E0E5C698625B9539D0 /* OpeningTransition.swift in Sources */,
+				3B606089AF32AD26824522B1 /* TypeSymbol.swift in Sources */,
 				6372CEBB363E2F307D991B4B /* LockScreenView.swift in Sources */,
 				AB83EAD016809C4E6D310AD6 /* MapCanvas.swift in Sources */,
 				3A3742844036D149A328B5E7 /* MapDrawing.swift in Sources */,
@@ -1196,6 +1211,7 @@
 				FF65CCEB9507134ECD5F8042 /* DayPictureCanvas.swift in Sources */,
 				FCE39A87F5415303A8776E93 /* DayPictureScreen.swift in Sources */,
 				67AE9931E5A54349DF2F35A4 /* SkyHeader.swift in Sources */,
+				7CF72D6C2D69D715A97860FB /* SkyStrip.swift in Sources */,
 				3FD0C7EF8AE28024B844CAB5 /* EventsScreen.swift in Sources */,
 				CC48CED439D2739E84D16BC2 /* Failure.swift in Sources */,
 				F8A103A6901AEBADF3CA7914 /* FilterScreen.swift in Sources */,
@@ -1215,6 +1231,8 @@
 				C363E7E2EFF00C6AF8104FBB /* LineDrawing+CoreGraphics.swift in Sources */,
 				5A72C07AA416609F1959CC3D /* ProgressRing.swift in Sources */,
 				8EFF0DBF5E5F624F0F40802D /* AircraftSymbolView.swift in Sources */,
+				4EBABDB9B77440A62B4B77C0 /* OpeningTransition.swift in Sources */,
+				C2B72F441ECF474FEBC4A183 /* TypeSymbol.swift in Sources */,
 				BACABB85E4B98535AA42A4B4 /* MapCanvas.swift in Sources */,
 				06683855578722EC539E3301 /* MapDrawing.swift in Sources */,
 				EACFFEC617A5045D1B586644 /* MapGestures.swift in Sources */,

@@ -98,38 +98,45 @@ struct ScopeScreen: View {
 
     private var controls: some View {
         @Bindable var model = model
-        return GlassEffectContainer(spacing: 14) {
-            VStack(spacing: 10) {
-                if !model.isVisitingFriend {
-                    Button("Look up", systemImage: "viewfinder") { model.openSight() }
-                }
-                Button("Map", systemImage: "map") { model.isMapShown = true }
-                Menu {
-                    Picker("Listen to the sky", selection: $model.radarSound) {
-                        ForEach(RadarSound.allCases, id: \.self) { sound in
-                            Label {
-                                Text(sound.name)
-                            } icon: {
-                                Image(systemName: sound.symbolName)
-                            }.tag(sound)
-                        }
-                    }
-                    .pickerStyle(.inline)
-                } label: {
-                    Label("Listen", systemImage: model.radarSound.symbolName)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .menuOrder(.fixed)
-                .accessibilityValue(Text(model.radarSound.name))
+        return SideButtons {
+            if !model.isVisitingFriend {
+                Button("Look up", systemImage: "viewfinder") { model.openSight() }
             }
+            Button("Map", systemImage: "map") { model.isMapShown = true }
+            Menu {
+                Picker("Listen to the sky", selection: $model.radarSound) {
+                    ForEach(RadarSound.allCases, id: \.self) { sound in
+                        Label {
+                            Text(sound.name)
+                        } icon: {
+                            Image(systemName: sound.symbolName)
+                        }.tag(sound)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label("Listen", systemImage: model.radarSound.symbolName)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .menuOrder(.fixed)
+            .accessibilityValue(Text(model.radarSound.name))
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
         .sensoryFeedback(.selection, trigger: model.radarSound)
         .padding()
         .padding(.bottom, scope.lowerAreaHeight)
+    }
+}
+
+/// Round buttons of glass at the edge of the radar and of the map.
+struct SideButtons<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GlassEffectContainer(spacing: 14) { VStack(spacing: 10) { content } }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
     }
 }
 

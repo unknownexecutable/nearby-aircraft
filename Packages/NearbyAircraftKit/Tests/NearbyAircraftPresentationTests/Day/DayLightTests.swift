@@ -50,6 +50,18 @@ struct DayLightTests {
         #expect(day.part(of: Self.winter + 5 * 86_400) == 1)
     }
 
+    @Test("knows the colors of a period, also past midnight")
+    func hasColorsOfPeriod() throws {
+        let day = light(Self.winter)
+        // From eight in the evening to ten in the morning.
+        let (start, end) = (Self.winter + 8 * 3600, Self.winter + 22 * 3600)
+        let colors = day.colors(from: start, to: end)
+        let (night, morning) = (try #require(colors.first), try #require(colors.last))
+        #expect((night, morning) == (day.light(at: start).horizon, day.light(at: end).horizon))
+        #expect(morning.z > 3 * night.z, "The sun is up again.")
+        #expect(day.colors(from: start, to: start).allSatisfy { $0 == night })
+    }
+
     @Test("is orange at sunset, blue at noon and full of stars at night")
     func hasColors() {
         let (night, dusk, noon) = (SkyLight(sunElevation: -40), SkyLight(sunElevation: -3), SkyLight(sunElevation: 60))

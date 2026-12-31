@@ -91,7 +91,6 @@ private struct PeriodLabel: View {
     let period: RecordedPeriod
     /// Of the longest period, from 0 to 1.
     let part: Double
-    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -103,20 +102,10 @@ private struct PeriodLabel: View {
             }
             .monospacedDigit()
             GeometryReader { geometry in
-                Capsule()
-                    .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
-                    .overlay { Capsule().strokeBorder(Color(.ink).opacity(0.25)) }
-                    .frame(width: max(10, part * geometry.size.width))
+                SkyStrip(period: period.start...period.end).frame(width: max(10, part * geometry.size.width))
             }
             .frame(height: 10)
-            .accessibilityHidden(true)
         }
         .foregroundStyle(Color(.ink))
-    }
-
-    private var colors: [Color] {
-        let light = model.dayLight(on: period.start)
-        return light?.colors(from: period.start, to: period.end).map { Color(red: $0.x, green: $0.y, blue: $0.z) }
-            ?? [Color(.dimmedInk)]
     }
 }

@@ -112,22 +112,13 @@ struct AlertsScreen: View {
 /// What a rule is about, with the shape of an aircraft that it can report.
 private struct RuleLabel: View {
     let rule: AlertRule
-    @ScaledMetric private var size = 34
     @Environment(AppModel.self) private var model
 
     var body: some View {
         HStack(spacing: 14) {
-            Group {
-                if let type = rule.exampleType, let symbol = AircraftSymbol(of: type, heading: 0, in: .evening(0.1)) {
-                    LineDrawingCanvas(drawing: symbol.drawing, size: AircraftSymbol.size)
-                } else {
-                    Image(systemName: rule.filter.isInDistress ? "exclamationmark.triangle" : "bell")
-                        .font(.title3)
-                        .foregroundStyle(Color(.evening(0.1)))
-                }
+            TypeSymbol(type: rule.exampleType) {
+                Image(systemName: rule.filter.isInDistress ? "exclamationmark.triangle" : "bell")
             }
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(rule.name)
                 Text(rule.summary(model.settings.units)).font(.footnote).foregroundStyle(.secondary)
