@@ -16,44 +16,9 @@ struct AlertsScreen: View {
         let suggestions = AlertSuggestion.missing(in: rules)
         NavigationStack(path: $path) {
             List {
-                Section("Rules") {
-                    ForEach(rules) { rule in NavigationLink(value: rule) { RuleLabel(rule: rule) } }
-                        .onDelete { indices in remove(indices.map { rules[$0] }) }
-                    Button("New rule", systemImage: "plus") {
-                        path.append(AlertRule(name: "", filter: TrackFilter(), maximumDistance: 10))
-                    }
-                }
-                if !suggestions.isEmpty {
-                    Section("Suggestions") {
-                        ForEach(suggestions, id: \.self) { suggestion in
-                            let rule = suggestion.rule(named: String(localized: suggestion.name))
-                            Button {
-                                Task { await add(rule) }
-                            } label: {
-                                HStack {
-                                    RuleLabel(rule: rule)
-                                    Image(systemName: "plus.circle.fill").font(.title3).accessibilityHidden(true)
-                                }
-                            }
-                            .accessibilityHint("Adds this rule")
-                        }
-                    }
-                }
-                Section("Latest alerts") {
-                    if model.alerts.value.isEmpty { Text("No alerts yet") }
-                    ForEach(model.alerts.value) { alert in
-                        Button {
-                            model.page = .aircraft(alert.address)
-                        } label: {
-                            LabeledContent {
-                                Text(alert.date, format: .relative(presentation: .named))
-                            } label: {
-                                Text(alert.aircraftName)
-                                Text(alert.ruleName)
-                            }
-                        }
-                    }
-                }
+                ruleSection(rules)
+                if !suggestions.isEmpty { suggestionSection(suggestions) }
+                alertSection
             }
             .animation(.smooth, value: rules)
             .sensoryFeedback(.success, trigger: rules.count) { old, new in new > old }
@@ -77,6 +42,51 @@ struct AlertsScreen: View {
                 Text.permissionHint
             }
             .alert(for: $failure)
+        }
+    }
+
+    private func ruleSection(_ rules: [AlertRule]) -> some View {
+        Section("Rules") {
+            ForEach(rules) { rule in NavigationLink(value: rule) { RuleLabel(rule: rule) } }
+                .onDelete { indices in remove(indices.map { rules[$0] }) }
+            Button("New rule", systemImage: "plus") {
+                path.append(AlertRule(name: "", filter: TrackFilter(), maximumDistance: 10))
+            }
+        }
+    }
+
+    private func suggestionSection(_ suggestions: [AlertSuggestion]) -> some View {
+        Section("Suggestions") {
+            ForEach(suggestions, id: \.self) { suggestion in
+                let rule = suggestion.rule(named: String(localized: suggestion.name))
+                Button {
+                    Task { await add(rule) }
+                } label: {
+                    HStack {
+                        RuleLabel(rule: rule)
+                        Image(systemName: "plus.circle.fill").font(.title3).accessibilityHidden(true)
+                    }
+                }
+                .accessibilityHint("Adds this rule")
+            }
+        }
+    }
+
+    private var alertSection: some View {
+        Section("Latest alerts") {
+            if model.alerts.value.isEmpty { Text("No alerts yet") }
+            ForEach(model.alerts.value) { alert in
+                Button {
+                    model.page = .aircraft(alert.address)
+                } label: {
+                    LabeledContent {
+                        Text(alert.date, format: .relative(presentation: .named))
+                    } label: {
+                        Text(alert.aircraftName)
+                        Text(alert.ruleName)
+                    }
+                }
+            }
         }
     }
 
