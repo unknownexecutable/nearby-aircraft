@@ -127,9 +127,10 @@ actor CloudKitFriends: FriendCloud {
     /// Asks iCloud to wake the app up after a friend has shared something.
     private func subscribe() async throws {
         guard !isSubscribed else { return }
-        for database in [ownDatabase, sharedDatabase] {
+        // The name of a subscription has to be unique in the container, not only in its database.
+        for (name, database) in [("own-group", ownDatabase), ("groups-of-friends", sharedDatabase)] {
             try await database.promptly { database in
-                let subscription = CKDatabaseSubscription(subscriptionID: "friends")
+                let subscription = CKDatabaseSubscription(subscriptionID: name)
                 let notification = CKSubscription.NotificationInfo()
                 notification.shouldSendContentAvailable = true
                 subscription.notificationInfo = notification
