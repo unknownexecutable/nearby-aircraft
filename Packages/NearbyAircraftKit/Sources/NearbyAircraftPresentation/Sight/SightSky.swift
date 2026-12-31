@@ -26,9 +26,9 @@ public struct SightSky: Sendable {
             projection.point(toward: SIMD3(azimuth: azimuth, elevation: elevation)).map { (elevation, point: $0) }
         }
         guard let first = points.first, let last = points.last, projection.azimuthOfCenter != nil else {
-            // The user looks straight up.
+            // The user looks straight up or down.
             (start, end) = (.zero, CGPoint(x: 0, y: projection.size.height))
-            stops = [Stop(color: light.zenith * Self.brightness, location: 0)]
+            stops = [Stop(color: Self.color(at: projection.isBelowHorizon ? -90 : 90, in: light), location: 0)]
             return
         }
         (start, end) = (first.point, last.point)

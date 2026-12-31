@@ -145,7 +145,8 @@ public enum SoundEffect: Hashable, Sendable {
     /// The highest value, compared with the loudest sound that is possible.
     var loudness: Double {
         switch self {
-        case .note: 0.5
+        // Three of them can sound at the same time.
+        case .note: 0.35
         case .turnOn, .handOff: 0.4
         case .lock: 0.25
         case .stamp: 0.8

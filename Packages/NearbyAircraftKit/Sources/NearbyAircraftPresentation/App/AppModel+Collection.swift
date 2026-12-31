@@ -9,7 +9,8 @@ extension AppModel {
                 contents,
                 bonusPoints: (Array(targetPoints.value.values) + handoffLog.value.points.values).reduce(0, +),
                 on: clock.date,
-                in: core.environment.timeZone
+                in: core.environment.timeZone,
+                isNorthern: core.ownLocation.map { $0.latitude >= 0 } ?? true
             )
         }
     }

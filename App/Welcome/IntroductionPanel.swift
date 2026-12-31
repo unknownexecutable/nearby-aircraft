@@ -32,6 +32,8 @@ struct IntroductionPanel: View {
 private struct FirstTurn: View {
     let count: Int?
     let isSkyEmpty: Bool
+    @Environment(AppModel.self) private var model
+    @State private var isTakingLong = false
 
     var body: some View {
         if isSkyEmpty {
@@ -54,10 +56,25 @@ private struct FirstTurn: View {
             // Every aircraft that the beam meets can be felt.
             .haptic(.echo, trigger: count == 0 ? nil : count)
         } else {
-            HStack(spacing: 12) {
-                ProgressView()
-                Text("Looking around you").font(.headline)
+            VStack(spacing: 14) {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Looking around you").font(.headline)
+                }
+                if isTakingLong {
+                    Text(
+                        "This takes longer than usual. The radar goes on looking, and you can also choose a place in the settings of this app."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    Button("Continue") { withAnimation(.smooth) { model.continueIntroduction() } }
+                        .buttonStyle(.bordered)
+                }
             }
+            .animation(.smooth, value: isTakingLong)
+            // Without a location, for example in a cellar, this step would never end.
+            .task { isTakingLong = (try? await Task.sleep(for: .seconds(15))) != nil }
         }
     }
 }

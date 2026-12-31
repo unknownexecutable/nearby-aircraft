@@ -8,14 +8,31 @@ import Testing
 @Suite("Picture of a sound")
 struct SoundPictureTests {
     /// Four miles to the west and two miles high.
-    private let heard = HeardAircraft(
-        track: Track(.test { ($0.heading, $0.groundSpeed, $0.type) = (90, 360, "B738") }),
-        time: Timestamp(seconds: 0),
-        level: 60,
-        position: LocalPoint(x: -4, y: 0),
-        altitude: 2 * feetPerNauticalMile,
-        delay: 24
-    )
+    private static func heard(heading: Degrees?) -> HeardAircraft {
+        HeardAircraft(
+            track: Track(.test { ($0.heading, $0.groundSpeed, $0.type) = (heading, 360, "B738") }),
+            time: Timestamp(seconds: 0),
+            level: 60,
+            position: LocalPoint(x: -4, y: 0),
+            altitude: 2 * feetPerNauticalMile,
+            delay: 24
+        )
+    }
+
+    private let heard = Self.heard(heading: 90)
+
+    /// Returns where the aircraft is.
+    private func place(of heard: HeardAircraft, at progress: Double) throws -> CGPoint {
+        let color = LineDrawing.Color.height(.feet(heard.altitude))
+        let shapes = SoundPicture(of: heard).drawing(at: progress).shapes
+        let symbol = try #require(shapes.last { $0.color == color && $0.style == .silhouette })
+        let points = symbol.elements.compactMap(\.end)
+        let (x, y) = (points.map(\.x), points.map(\.y))
+        return CGPoint(
+            x: (try #require(x.min()) + #require(x.max())) / 2,
+            y: (try #require(y.min()) + #require(y.max())) / 2
+        )
+    }
 
     /// Returns the outer ring of the sound.
     private func wave(at progress: Double) -> (center: CGPoint, radius: Double)? {
@@ -43,16 +60,16 @@ struct SoundPictureTests {
 
     @Test("shows how far the aircraft has flown in the meantime")
     func movesAircraft() throws {
-        func place(at progress: Double) throws -> Double {
-            let color = LineDrawing.Color.height(.feet(heard.altitude))
-            let shapes = SoundPicture(of: heard).drawing(at: progress).shapes
-            let symbol = try #require(shapes.last { $0.color == color && $0.style == .silhouette })
-            let x = symbol.elements.compactMap(\.end).map(\.x)
-            return (try #require(x.min()) + #require(x.max())) / 2
-        }
         // It flies 2.4 of the 4 miles to the user.
         let scale = (SoundPicture.size.width - 68) / 4
-        #expect(abs(try place(at: 1) - place(at: 0) - 2.4 * scale) < 1)
-        #expect(try place(at: 2) == place(at: 1))
+        #expect(abs(try place(of: heard, at: 1).x - place(of: heard, at: 0).x - 2.4 * scale) < 1)
+        #expect(try place(of: heard, at: 2) == place(of: heard, at: 1))
+    }
+
+    @Test("does not invent a direction for an aircraft without a heading")
+    func leavesAircraftInPlace() throws {
+        let heard = Self.heard(heading: nil)
+        #expect(try place(of: heard, at: 1) == place(of: heard, at: 0))
+        #expect(abs(SoundPicture(of: heard).flownDistance - 2.4) < 1e-9)
     }
 }

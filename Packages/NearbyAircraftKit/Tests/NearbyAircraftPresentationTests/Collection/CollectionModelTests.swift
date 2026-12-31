@@ -26,6 +26,23 @@ struct CollectionModelTests {
         )
     }
 
+    @Test("has the colors of the season where the user is", arguments: [37.8, -33.9] as [Degrees])
+    func knowsSeason(latitude: Degrees) throws {
+        let place = Coordinate(clampingLatitude: latitude, longitude: -122.42)
+        let sky = SimulatedSky(aircraft: [Self.aircraft("C172", 0xA00001, latitude: latitude)])
+        let phone = try SimulatedPhone(location: .known(place), sky: sky)
+        try phone.run {
+            phone.openApp()
+            try await phone.wait(10)
+            await phone.app.addSighting(of: AircraftAddress(rawValue: 0xA00001))
+            let marks = try #require(phone.app.collection).year.drawing.shapes
+            let color = try #require(marks.last { $0.style == .line(width: 1.5) }).color.components
+            let month = Calendar(identifier: .gregorian).component(.month, from: phone.app.clock.date)
+            let isSummer = (4...9).contains(month) == (latitude > 0)
+            #expect((color.x > color.z) == isSummer)
+        }
+    }
+
     @Test("contains the types that have come close, and what is missing in the sets")
     func showsOverview() throws {
         let sky = SimulatedSky(aircraft: [Self.aircraft("B744", 0xA00001), Self.aircraft("C172", 0xA00002)])

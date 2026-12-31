@@ -86,12 +86,18 @@ package struct Runway: Sendable, Hashable {
 package struct RunwaySet: Sendable {
     package let projection: LocalProjection
     package let runways: [Runway]
+    /// An estimate for the center. It is needed for every aircraft in every frame.
+    let groundElevation: Feet
 
-    /// An estimate for the center.
-    var groundElevation: Feet { groundElevation(near: LocalPoint(x: 0, y: 0)) }
+    init(projection: LocalProjection, runways: [Runway]) {
+        (self.projection, self.runways) = (projection, runways)
+        groundElevation = Self.elevation(of: runways, near: LocalPoint(x: 0, y: 0))
+    }
 
     /// Returns the elevation of the closest runway, as an estimate for that of the ground around it.
-    func groundElevation(near position: LocalPoint) -> Feet {
+    func groundElevation(near position: LocalPoint) -> Feet { Self.elevation(of: runways, near: position) }
+
+    private static func elevation(of runways: [Runway], near position: LocalPoint) -> Feet {
         runways.min { $0.threshold.distance(to: position) < $1.threshold.distance(to: position) }?.elevation ?? 0
     }
 }

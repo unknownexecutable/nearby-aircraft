@@ -26,11 +26,13 @@ public struct SoundPicture: Sendable {
         let track = heard.track
         let angle = (track.heading ?? 0) * radiansPerDegree
         flownDistance = (track.groundSpeed.isFinite ? track.groundSpeed : 0) * heard.delay / 3600
+        // Without a heading, only the distance is known.
+        let shift = track.heading == nil ? 0 : flownDistance
         let points = [
             LocalPoint(x: 0, y: 0), heard.position,
             LocalPoint(
-                x: heard.position.x + flownDistance * sin(angle),
-                y: heard.position.y + flownDistance * cos(angle)
+                x: heard.position.x + shift * sin(angle),
+                y: heard.position.y + shift * cos(angle)
             ),
         ]
         let (x, y) = (points.map(\.x), points.map(\.y))

@@ -28,6 +28,8 @@ struct SightProjection {
         return hypot(forward.x, forward.y) > 0.15 ? atan2(forward.x, forward.y) / radiansPerDegree : nil
     }
 
+    var isBelowHorizon: Bool { attitude.forward.z < 0 }
+
     /// Returns `nil` for what is behind the user or at the edge of what they can see.
     func point(toward direction: SIMD3<Double>) -> CGPoint? {
         let depth = direction.dot(attitude.forward)

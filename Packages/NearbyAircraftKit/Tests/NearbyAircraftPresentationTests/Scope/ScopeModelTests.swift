@@ -82,6 +82,15 @@ struct ScopeModelTests {
             #expect(scope.isBeamHeld)
             #expect(abs(scope.turnCount - 1.5) < 1e-6)
             #expect(abs(try lead() - 90) < 1e-6)
+            // The map has covered the radar, and iOS has not said that the finger is gone.
+            let run = Task { await scope.run() }
+            try await phone.wait(0.5)
+            #expect(!scope.isBeamHeld)
+            #expect(try lead() == 0)
+            run.cancel()
+            for direction in stride(from: 90.0, through: 630, by: 20) {
+                app.turnBeam(from: point(90), to: point(direction))
+            }
             #expect(app.settings.hasTurnedBeam)
             #expect(!app.showsBeamHint)
 

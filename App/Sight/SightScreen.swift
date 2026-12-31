@@ -10,6 +10,8 @@ struct SightScreen: View {
     @State private var photoCount = 0
     @State private var lastDrag: CGFloat = 0
     @State private var lastMagnification: CGFloat = 1
+    @GestureState private var isMovingSky = false
+    @GestureState private var isZooming = false
 
     private var sight: SightModel { model.sight }
 
@@ -28,20 +30,23 @@ struct SightScreen: View {
                 .gesture(
                     // The compass can be wrong by some degrees, and the user sees where an aircraft or a town really is.
                     DragGesture()
+                        .updating($isMovingSky) { _, isMovingSky, _ in isMovingSky = true }
                         .onChanged { drag in
                             sight.moveSky(by: drag.translation.width - lastDrag, on: geometry.size)
                             lastDrag = drag.translation.width
                         }
-                        .onEnded { _ in lastDrag = 0 }
                 )
                 .simultaneousGesture(
                     MagnifyGesture()
+                        .updating($isZooming) { _, isZooming, _ in isZooming = true }
                         .onChanged { magnification in
                             sight.zoom(by: magnification.magnification / lastMagnification)
                             lastMagnification = magnification.magnification
                         }
-                        .onEnded { _ in lastMagnification = 1 }
                 )
+                // iOS can also end the gestures, for example when a call comes in.
+                .onChange(of: isMovingSky) { if !isMovingSky { lastDrag = 0 } }
+                .onChange(of: isZooming) { if !isZooming { lastMagnification = 1 } }
         }
         .background(Color(.background))
         .ignoresSafeArea()

@@ -90,7 +90,8 @@ extension AppModel {
 
     /// Whether to tell the user that they can turn the beam. Before that, they should have seen an aircraft.
     public var showsBeamHint: Bool {
-        !settings.hasTurnedBeam && introduction == nil && scope.isReady && collection?.seenCount ?? 0 > 0
+        !settings.hasTurnedBeam && introduction == nil && scope.isReady
+            && collectionContents.value?.seenTypes.isEmpty == false
     }
 
     public func dismissBeamHint() { settings.hasTurnedBeam = true }

@@ -43,6 +43,8 @@ public final class ScopeModel {
 
     /// Keeps the scope up to date while it is visible.
     public func run() async {
+        // The radar can disappear while the user holds the beam, for example when they open the map with another finger.
+        (turn, fingerDirection) = (nil, nil)
         await withDiscardingTaskGroup { group in
             group.addTask { await self.observeBaseMap() }
             group.addTask { await self.observeScene() }
@@ -126,9 +128,11 @@ public final class ScopeModel {
             // Closer to the antenna, every movement would be a large turn.
             let clock = core.environment.clock
             let validity = (core.scene.value?.timestamp).map { $0 + SkyScene.validity - clock.now } ?? 0
+            let last = turn?.state(at: clock.date)
             turn = BeamTurn(
                 at: clock.date,
-                count: turn?.state(at: clock.date)?.count ?? 0,
+                count: last?.count ?? 0,
+                direction: last?.direction,
                 maximumLead: min(300, validity)
             )
         }

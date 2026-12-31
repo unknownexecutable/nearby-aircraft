@@ -35,15 +35,19 @@ public struct FriendsDial: Sendable {
 
     /// - Parameter location: `nil` if it is not known where the user is.
     init(of friends: [FriendProfile], around location: Coordinate?, units: UnitSystem) {
+        places = Self.separated(Self.closestPlaces(of: friends, to: location))
+        drawing = Self.drawing(isEmpty: places.isEmpty, units: units)
+    }
+
+    /// Returns the friends for whom there is space.
+    static func closestPlaces(of friends: [FriendProfile], to location: Coordinate?) -> [Place] {
         let places = friends.compactMap { friend -> Place? in
             guard let location, let place = friend.place else { return nil }
             let (direction, distance) = (location.bearing(to: place), location.distance(to: place))
             let position = Self.point(toward: direction, radius: Self.radius(of: distance))
             return Place(friend: friend, direction: direction, distance: distance, position: position)
         }
-        let closest = places.sorted { ($0.distance, $0.id) < ($1.distance, $1.id) }.prefix(Self.maximumCount)
-        self.places = Self.separated(Array(closest))
-        drawing = Self.drawing(isEmpty: places.isEmpty, units: units)
+        return Array(places.sorted { ($0.distance, $0.id) < ($1.distance, $1.id) }.prefix(maximumCount))
     }
 
     /// Begins at 25 miles and ends on the other side of the world.

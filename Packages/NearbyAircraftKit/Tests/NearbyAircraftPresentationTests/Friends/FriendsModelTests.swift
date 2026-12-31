@@ -424,6 +424,59 @@ struct FriendsModelTests {
         #expect(robin.device.errors.value + alex.device.errors.value == [])
     }
 
+    @Test("get further aircraft after the first ones")
+    func offersFurtherAircraft() throws {
+        try connect()
+        try alex.run { [alex] in
+            alex.app.friends.sharesPlace = true
+            await alex.app.friends.synchronize()
+        }
+        robin.device.network.sky = SimulatedSky(
+            aircraft: (UInt32(0)..<7).map { index in
+                var bomber = Self.bomber
+                bomber.address = AircraftAddress(rawValue: 0xAE0001 + index)
+                bomber.callsign = ShortCode("DOOM2\(index)")
+                return bomber
+            }
+        )
+        try robin.run { [robin] in
+            let friends = robin.app.friends
+            await friends.synchronize()
+            try await robin.wait(30)
+            let offers = await friends.offers()
+            #expect(offers.count == 6)
+            for offer in offers { try await friends.handOff(to: try #require(offer.recipients.first)) }
+            let further = await friends.offers()
+            #expect(!further.isEmpty)
+            #expect(Set(further.map(\.id)).isDisjoint(with: offers.map(\.id)))
+        }
+    }
+
+    @Test("get each aircraft only once, even if the app is still asking for the routes of others")
+    func offersOnce() throws {
+        try connect()
+        try alex.run { [alex] in
+            alex.app.friends.sharesPlace = true
+            await alex.app.friends.synchronize()
+        }
+        var airliner = Self.bomber
+        (airliner.address, airliner.callsign) = (AircraftAddress(rawValue: 0xA00002), "SKW5000")
+        // It would take almost an hour, so the app asks for its route.
+        (airliner.type, airliner.isMilitary, airliner.groundSpeed) = ("E75L", false, 110)
+        robin.device.network.sky = SimulatedSky(aircraft: [Self.bomber, airliner])
+        try robin.run { [robin] in
+            let friends = robin.app.friends
+            await friends.synchronize()
+            try await robin.wait(30)
+            let recipient = try #require(await friends.recipients(of: Self.bomber.address).first)
+            let offers = Task { await friends.offers() }
+            try await robin.wait(0.01)
+            try await friends.handOff(to: recipient)
+            #expect(await offers.value.allSatisfy { $0.id != Self.bomber.address })
+            #expect(robin.device.network.requests(to: .routes).count == 1)
+        }
+    }
+
     @Test("do not make the app ask again and again for the route of an aircraft that flies to none of them")
     func asksForRoutesOnce() throws {
         try connect()

@@ -398,14 +398,16 @@ public final class FriendsModel {
     /// Aircraft that fly to none of the friends, and when that was found out. Their routes are not asked for again all the time.
     @ObservationIgnored private var aircraftWithoutRecipients: [AircraftAddress: Timestamp] = [:]
 
-    /// Returns the aircraft around the user that fly to a friend, those in view first, and then the rarest.
+    /// Returns the aircraft around the user that fly to a friend on the ``dial(units:)``, those in view first, and then the rarest.
     public func offers() async -> [Offer] {
         guard let scene = core.ownScene else { return [] }
         let now = core.environment.clock.now
         aircraftWithoutRecipients = aircraftWithoutRecipients.filter { now - $0.value < 600 }
+        let places = FriendsDial.closestPlaces(of: friends, to: core.ownLocation)
         let candidates = scene.flights
             .filter { flight in
-                aircraftWithoutRecipients[flight.id] == nil && friends.contains { $0.isAhead(of: flight.track) }
+                aircraftWithoutRecipients[flight.id] == nil && !isHandedOff(flight.id)
+                    && places.contains { $0.friend.isAhead(of: flight.track) }
             }
             .map { flight in
                 let dailyCount = Atlas.bundled.aircraftType(flight.track.type)?.dailyCount ?? .infinity
@@ -415,9 +417,8 @@ public final class FriendsModel {
         var offers: [Offer] = []
         // The app has to ask a server for the route of each of them.
         for (track, _) in candidates.prefix(6) {
-            let recipients = await recipients(of: track.address)
-            guard !recipients.contains(where: { handoffState(of: track.address, to: $0.friend) != nil }) else {
-                continue
+            let recipients = await recipients(of: track.address).filter { recipient in
+                places.contains { $0.id == recipient.id }
             }
             if recipients.isEmpty {
                 aircraftWithoutRecipients[track.address] = now
@@ -425,7 +426,12 @@ public final class FriendsModel {
                 offers.append(Offer(track: track, recipients: recipients))
             }
         }
-        return offers
+        // In the meantime, the user can have handed one off.
+        return offers.filter { !isHandedOff($0.id) }
+    }
+
+    private func isHandedOff(_ aircraft: AircraftAddress) -> Bool {
+        friends.contains { handoffState(of: aircraft, to: $0) != nil }
     }
 
     /// The friends who share their area, around the user.

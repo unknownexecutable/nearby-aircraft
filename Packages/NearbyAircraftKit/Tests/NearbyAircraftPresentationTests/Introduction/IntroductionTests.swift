@@ -96,6 +96,20 @@ struct IntroductionTests {
         }
     }
 
+    @Test("can be left while the device does not find out where it is")
+    func endsWithUnknownLocation() throws {
+        let phone = try SimulatedPhone(location: .unknown)
+        try phone.run {
+            try turnOn(phone)
+            try await phone.wait(60)
+            #expect(phone.app.introduction == .firstTurn)
+            #expect(phone.app.foundAircraftCount(at: phone.app.clock.now) == nil)
+            phone.app.continueIntroduction()
+            #expect(phone.app.introduction == nil)
+            try await phone.expectOrderlyExit()
+        }
+    }
+
     @Test("ends if nothing flies there")
     func endsUnderEmptySky() throws {
         let phone = try SimulatedPhone(sky: SimulatedSky(count: 0, around: .sanFrancisco, radius: 60, seed: 3))

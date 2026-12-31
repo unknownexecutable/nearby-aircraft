@@ -33,6 +33,15 @@ struct SightSkyTests {
         #expect(locations.allSatisfy { (0...1.0001).contains($0) })
     }
 
+    @Test("is dark when the user looks straight down, and blue when they look straight up")
+    func knowsUpFromDown() throws {
+        let (up, down) = (
+            try #require(sky(elevation: 90).sky.stops.last), try #require(sky(elevation: -90).sky.stops.last)
+        )
+        #expect(up.color.z > 1.5 * up.color.x)
+        #expect(down.color.sum() < 0.3 * up.color.sum())
+    }
+
     @Test("is blue by day, glows at the horizon in the evening, and is dark at night")
     func changesColors() throws {
         func horizon(_ sunElevation: Degrees) throws -> SIMD3<Double> {

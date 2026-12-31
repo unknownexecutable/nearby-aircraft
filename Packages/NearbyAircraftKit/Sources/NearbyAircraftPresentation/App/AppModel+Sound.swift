@@ -34,8 +34,9 @@ extension AppModel {
                 continue
             }
             let beam = scope.beam(at: clock.now)
-            let flights = scene.nearbyFlights(at: beam.time).filter { flight in
-                flight.distance <= scope.range && scene[flight.id].map { scene.isInView($0, at: beam.time) } == true
+            let visible = Set(scene.flights.filter { scene.isInView($0, at: beam.time) }.map(\.id))
+            let flights = scene.nearbyFlights(at: beam.time).filter {
+                $0.distance <= scope.range && visible.contains($0.id)
             }
             let found = contacts.advance(to: beam.direction, flights)
             // More than one at once would only be loud.

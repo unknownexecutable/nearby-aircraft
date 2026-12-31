@@ -136,9 +136,7 @@ private struct PosterButton: View {
         .contextMenu {
             Button("Open the card", systemImage: "rectangle.portrait", action: open)
         } preview: {
-            CardView(entry, units: model.settings.units)
-                .overlay { if entry.state == .seen { CardView(entry, units: model.settings.units).light(tilt: 0.2) } }
-                .frame(width: 280)
+            CardPreview(entry: entry)
         }
         .scrollTransition { @Sendable [reducesMotion] content, phase in
             content.opacity(phase.isIdentity ? 1 : 0.2).scaleEffect(phase.isIdentity || reducesMotion ? 1 : 0.8)
@@ -147,6 +145,18 @@ private struct PosterButton: View {
     }
 
     private func open() { model.page = .card(entry.id) }
+}
+
+/// The card above the menu. It is a view of its own because SwiftUI creates the preview together with every cell of the poster,
+/// but only asks for its body when the user presses one.
+private struct CardPreview: View {
+    let entry: CollectionOverview.Entry
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let card = CardView(entry, units: model.settings.units)
+        card.overlay { if entry.state == .seen { card.light(tilt: 0.2) } }.frame(width: 280)
+    }
 }
 
 /// Chooses what the poster shows. A swipe leads to the next set.

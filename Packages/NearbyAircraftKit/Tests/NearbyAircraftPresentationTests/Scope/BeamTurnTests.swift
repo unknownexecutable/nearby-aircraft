@@ -35,6 +35,22 @@ struct BeamTurnTests {
         #expect(BeamTurn(at: Self.start, count: 3, maximumLead: -10).count == 0)
     }
 
+    @Test("stays where it is when the user takes it again while it runs back")
+    mutating func isTakenAgain() throws {
+        turn.turn(by: 1000)
+        turn.letGo(at: Self.start + 1)
+        let date = Self.start + 1.4
+        let last = try #require(turn.state(at: date))
+        var next = BeamTurn(at: date, count: last.count, direction: last.direction, maximumLead: 300)
+        let state = try #require(next.state(at: date + 2))
+        #expect(abs(signedDegrees(state.direction - last.direction)) < 1e-6)
+        #expect(abs(state.count - last.count) < 1e-9)
+        next.letGo(at: date + 2)
+        let end = try #require(next.returnDate)
+        let arrival = try #require(next.state(at: end - 0.001))
+        #expect(abs(signedDegrees(arrival.direction - ScopeDisplay.beamDirection(at: end))) < 1)
+    }
+
     @Test("runs back without a jump, to where the beam of the present is", arguments: [0.0, 0.4, 3.7])
     mutating func runsBack(turns: Double) throws {
         turn.turn(by: turns * 360)

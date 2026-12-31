@@ -22,15 +22,22 @@ struct BeamTurn: Sendable {
 
     /// When the user has taken the beam.
     private let start: Date
+    /// Where the beam would be without its turns.
+    private let startDirection: Degrees
     private let maximumCount: Double
     private(set) var count: Double
     /// When they have let go of it.
     private var end: Date?
 
-    init(at start: Date, count: Double = 0, maximumLead: Seconds) {
+    /// - Parameters:
+    ///   - count: How often the beam has been turned already, if it was still running back.
+    ///   - direction: Where it was then.
+    init(at start: Date, count: Double = 0, direction: Degrees? = nil, maximumLead: Seconds) {
         self.start = start
         maximumCount = max(0, maximumLead) / Self.leadPerTurn
-        self.count = min(count, maximumCount)
+        let count = min(count, maximumCount)
+        self.count = count
+        startDirection = direction.map { $0 - count * 360 } ?? ScopeDisplay.beamDirection(at: start)
     }
 
     var isHeld: Bool { end == nil }
@@ -59,9 +66,10 @@ struct BeamTurn: Sendable {
         let missedTurns = max(0, end.timeIntervalSince(start)) / ScopeDisplay.turnDuration
         let lateness =
             missedTurns.truncatingRemainder(dividingBy: 1) + date.timeIntervalSince(end) / ScopeDisplay.turnDuration
-        let turns = lateness * progress + count * (1 - progress)
+        let gap = compassDegrees(ScopeDisplay.beamDirection(at: start) - startDirection) / 360
+        let turns = (gap + lateness) * progress + count * (1 - progress)
         return State(
-            direction: compassDegrees(ScopeDisplay.beamDirection(at: start) + turns * 360),
+            direction: compassDegrees(startDirection + turns * 360),
             count: count * (1 - progress),
             grip: 1 - progress
         )

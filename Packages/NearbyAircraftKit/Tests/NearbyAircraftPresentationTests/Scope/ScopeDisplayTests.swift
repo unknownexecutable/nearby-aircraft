@@ -140,6 +140,16 @@ struct ScopeDisplayTests {
         #expect(display.echoes.allSatisfy { $0.time.seconds > 120 - 4.8 })
     }
 
+    @Test("begins again when the user sets the clock back")
+    mutating func survivesNewTime() {
+        let scene = scene([(20, 0, .feet(5000))])
+        for time in stride(from: 100.0, through: 110, by: 0.5) { advance(to: time, in: scene) }
+        #expect(!display.echoes.isEmpty)
+        for time in stride(from: 0.0, through: 10, by: 0.5) { advance(to: time, in: scene) }
+        #expect(!display.echoes.isEmpty)
+        #expect(display.echoes.allSatisfy { $0.time.seconds <= 10 })
+    }
+
     @Test("ignores a frame that arrives too late")
     mutating func ignoresLateFrame() {
         let scene = scene([(20, 0, .feet(5000))])

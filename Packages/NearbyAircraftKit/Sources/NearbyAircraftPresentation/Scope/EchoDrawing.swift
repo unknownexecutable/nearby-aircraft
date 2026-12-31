@@ -44,7 +44,8 @@ struct EchoDrawing {
         var arcs: [Group: [LineDrawing.Element]] = [:]
         var flashes: [Group: [LineDrawing.Element]] = [:]
         for echo in echoes {
-            let age = time - echo.time
+            // An echo from the future would be infinitely bright.
+            let age = max(0, time - echo.time)
             // The phosphor flashes when the beam meets it, and then it glows for a while.
             let flash = exp(-age / 0.5)
             let isLatest = latestTimes[echo.track.address] == echo.time

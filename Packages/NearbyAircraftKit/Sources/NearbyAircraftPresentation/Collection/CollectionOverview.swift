@@ -57,8 +57,10 @@ public struct CollectionOverview: Sendable {
     /// Of the types on the poster.
     public var typeCount: Int { poster.reduce(0) { $0 + $1.entries.count } }
 
-    /// - Parameter bonusPoints: For the targets of the day that the user has reached, and for handoffs.
-    init(_ contents: CollectionContents, bonusPoints: Int, on date: Date, in timeZone: TimeZone) {
+    /// - Parameters:
+    ///   - bonusPoints: For the targets of the day that the user has reached, and for handoffs.
+    ///   - isNorthern: Whether the user is on the half of the earth where it is summer in July.
+    init(_ contents: CollectionContents, bonusPoints: Int, on date: Date, in timeZone: TimeZone, isNorthern: Bool) {
         func entry(for type: ShortCode) -> Entry? {
             Atlas.bundled.aircraftType(type).map { Entry(type: $0, card: contents.cards[type]) }
         }
@@ -74,7 +76,7 @@ public struct CollectionOverview: Sendable {
         countries = visitors(contents.countries)
         points = contents.points + bonusPoints
         streak = contents.streak(on: date, in: timeZone)
-        year = YearRing(contents.sightingDays, on: date, in: timeZone)
+        year = YearRing(contents.sightingDays, on: date, in: timeZone, isNorthern: isNorthern)
     }
 }
 

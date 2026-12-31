@@ -47,6 +47,8 @@ struct ScopeDisplay: Sendable {
 
     /// Lets the antenna turn until a point in time.
     mutating func advance(to time: Timestamp, date: Date, in scene: SkyScene?) {
+        // The user has set the clock of the device back. Nothing on the screen would ever fade.
+        if let last = self.time, last - time > 5 { self = ScopeDisplay() }
         let last = self.time ?? time
         // The frames do not always arrive in the right order.
         guard time > last || self.time == nil else { return }
@@ -102,8 +104,12 @@ struct ScopeDisplay: Sendable {
                 guard let age = Self.turnsSinceContact(with: flight, index, at: time, after: turn),
                     let point = flight.trajectory.point(at: Self.time(time, turnsAgo: age, turn))
                 else { continue }
-                let distantElevation = scene.groundElevation(near: point.position)
-                guard Self.isAboveHorizon(point, from: scene.groundElevation, over: distantElevation) else {
+                let elevation = scene.groundElevation
+                // Lower ground only lets the antenna see farther, and the search for it takes time.
+                let isAboveHorizon =
+                    Self.isAboveHorizon(point, from: elevation, over: elevation)
+                    || Self.isAboveHorizon(point, from: elevation, over: scene.groundElevation(near: point.position))
+                guard isAboveHorizon else {
                     if index == 0 { hiddenAircraft.insert(flight.id) }
                     continue
                 }

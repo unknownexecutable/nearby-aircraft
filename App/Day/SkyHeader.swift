@@ -57,7 +57,6 @@ private struct Stars: View {
 struct SkyHeader: View {
     let day: DayLight
     let dial: SunDial
-    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -74,7 +73,7 @@ struct SkyHeader: View {
                 }
                 .contentTransition(.opacity)
                 Spacer()
-                if let collection = model.collection { YearRingView(collection: collection) }
+                YearRingView()
             }
             DayStrip(day: day, dial: dial)
         }
@@ -83,9 +82,13 @@ struct SkyHeader: View {
 }
 
 private struct YearRingView: View {
-    let collection: CollectionOverview
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        if let collection = model.collection { ring(of: collection) }
+    }
+
+    private func ring(of collection: CollectionOverview) -> some View {
         LineDrawingCanvas(drawing: collection.year.drawing, size: YearRing.size)
             .frame(width: 132, height: 132)
             .overlay {
@@ -108,6 +111,7 @@ private struct YearRingView: View {
 private struct DayStrip: View {
     let day: DayLight
     let dial: SunDial
+    @GestureState private var isHeld = false
 
     private static let height: CGFloat = 30
     private static let inset: CGFloat = 15
@@ -132,11 +136,15 @@ private struct DayStrip: View {
             .gesture(
                 // The list still scrolls when the finger moves up or down.
                 DragGesture(minimumDistance: 10)
+                    .updating($isHeld) { _, isHeld, _ in isHeld = true }
                     .onChanged { drag in
                         dial.shownDate = day.date(at: (drag.location.x - Self.inset) / max(1, width - 2 * Self.inset))
                     }
-                    .onEnded { _ in withAnimation(.spring(duration: 0.8, bounce: 0.2)) { dial.shownDate = nil } }
             )
+            // The list can also take the finger over.
+            .onChange(of: isHeld) {
+                if !isHeld { withAnimation(.spring(duration: 0.8, bounce: 0.2)) { dial.shownDate = nil } }
+            }
             // The sun rises and sets.
             .sensoryFeedback(.impact(weight: .light), trigger: isDay)
         }
