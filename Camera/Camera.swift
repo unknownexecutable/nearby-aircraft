@@ -1,4 +1,6 @@
 @preconcurrency import AVFoundation
+import QuartzCore
+import Synchronization
 
 /// The camera on the back of the device.
 actor Camera {
@@ -15,10 +17,9 @@ actor Camera {
     /// `nil` until the camera has been used for the first time.
     private var lens: Lens?
     private var useCount = 0
-    /// Knows how the user holds the device, also if the screen does not turn.
-    private var rotation: AVCaptureDevice.RotationCoordinator?
-    /// The output does not keep it alive.
-    private var request: PictureRequest?
+    private var horizon: Horizon?
+    /// The output does not keep them alive.
+    private var requests: [Int64: PictureRequest] = [:]
 
     // Starting a session blocks its thread, which the shared pool of Swift is not made for.
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
@@ -40,7 +41,7 @@ actor Camera {
     }
 
     /// A picture that the user has just taken still needs the session.
-    private func stopIfUnused() { if useCount == 0, request == nil { session.stopRunning() } }
+    private func stopIfUnused() { if useCount == 0, requests.isEmpty { session.stopRunning() } }
 
     private func configure() throws -> Lens {
         // The devices with several lenses switch between them when the user zooms. The one with the most lenses is first.
@@ -57,15 +58,16 @@ actor Camera {
         if let dimensions = device.activeFormat.supportedMaxPhotoDimensions.last {
             output.maxPhotoDimensions = dimensions
         }
+        // Another app can hold on to the device. The picture then begins with another lens, but it begins.
+        try? device.prepareForSky()
         let lens = Lens(device)
-        try lens.prepareForSky()
         // Swiping over the Camera Control zooms.
         if session.supportsControls {
             session.setControlsDelegate(controls, queue: queue)
             let zoom = AVCaptureSystemZoomSlider(device: device)
             if session.canAddControl(zoom) { session.addControl(zoom) }
         }
-        rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+        horizon = Horizon(of: device)
         self.lens = lens
         return lens
     }
@@ -79,26 +81,39 @@ actor Camera {
         session.addOutput(output)
     }
 
+    /// Zooms all lenses together. Changing the device can take a moment, so this is not for the main thread.
+    func zoom(by factor: Double) throws { try lens?.zoom(by: factor) }
+
+    /// Takes the session away from a layer that is no longer on the screen.
+    ///
+    /// This waits until the session has started or stopped. If the main thread let go of the layer, closing the page would
+    /// freeze the app for that long.
+    func disconnect(_ preview: AVCaptureVideoPreviewLayer) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        preview.session = nil
+        CATransaction.commit()
+    }
+
     /// Returns the file of a new picture.
     func takePicture() async throws -> Data {
         // Without an active connection, the output would raise an exception.
         guard session.isRunning, let connection = output.connection(with: .video), connection.isActive else {
             throw Failure.notRunning
         }
-        if let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
-            connection.isVideoRotationAngleSupported(angle)
-        {
+        if let angle = horizon?.angle, connection.isVideoRotationAngleSupported(angle) {
             connection.videoRotationAngle = angle
         }
+        let settings = AVCapturePhotoSettings()
+        settings.maxPhotoDimensions = output.maxPhotoDimensions
+        let id = settings.uniqueID
         defer {
-            request = nil
+            requests[id] = nil
             stopIfUnused()
         }
         return try await withCheckedThrowingContinuation { continuation in
             let request = PictureRequest(continuation)
-            self.request = request
-            let settings = AVCapturePhotoSettings()
-            settings.maxPhotoDimensions = output.maxPhotoDimensions
+            requests[id] = request
             output.capturePhoto(with: settings, delegate: request)
         }
     }
@@ -141,24 +156,59 @@ private final class CameraControls: NSObject, AVCaptureSessionControlsDelegate {
     func sessionControlsDidBecomeInactive(_ session: AVCaptureSession) {}
 }
 
-/// All lenses of the camera together, which work like a single one.
+/// Knows how the user holds the device, also if the screen does not turn.
 ///
-/// `@unchecked`: The camera only changes the device before it hands out the lens. After that, only the main actor does.
-struct Lens: @unchecked Sendable {
-    private let device: AVCaptureDevice
+/// The coordinator lives on a queue of its own. On an iPhone with iOS 27, creating it on the queue of the session has stopped
+/// that queue for good, and with it the camera.
+private final class Horizon: Sendable {
+    /// Upright until the device has reported something else.
+    private let latestAngle = Mutex<CGFloat>(90)
+    private let queue = DispatchQueue(label: "camera.horizon")
+    /// Only the queue uses it. The observation ends with the coordinator.
+    private nonisolated(unsafe) var observed: (AVCaptureDevice.RotationCoordinator, NSKeyValueObservation)?
 
-    fileprivate init(_ device: AVCaptureDevice) { self.device = device }
-
-    /// Half of the angle along the longer edge of the picture, in degrees.
-    var halfFieldOfView: Double {
-        let format = device.activeFormat
-        let fieldOfView =
-            device.isGeometricDistortionCorrectionEnabled
-            ? format.geometricDistortionCorrectedVideoFieldOfView : format.videoFieldOfView
-        return atan(tan(Double(fieldOfView) / 2 * .pi / 180) / device.videoZoomFactor) * 180 / .pi
+    init(of device: AVCaptureDevice) {
+        queue.async { [self] in
+            let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+            let observation = coordinator.observe(
+                \.videoRotationAngleForHorizonLevelCapture,
+                options: [.initial, .new]
+            ) { [weak self] coordinator, _ in
+                let angle = coordinator.videoRotationAngleForHorizonLevelCapture
+                self?.latestAngle.withLock { $0 = angle }
+            }
+            observed = (coordinator, observation)
+        }
     }
 
-    func zoom(by factor: Double) throws {
+    /// Does not wait for the device.
+    var angle: CGFloat { latestAngle.withLock(\.self) }
+}
+
+/// All lenses of the camera together, which work like a single one.
+///
+/// `@unchecked`: Only the queue of the camera changes the device.
+final class Lens: @unchecked Sendable {
+    private let device: AVCaptureDevice
+    private let latestFieldOfView: Mutex<Double>
+    private var observation: NSKeyValueObservation?
+
+    fileprivate init(_ device: AVCaptureDevice) {
+        self.device = device
+        latestFieldOfView = Mutex(device.halfFieldOfView)
+        // The Camera Control zooms, too.
+        observation = device.observe(\.videoZoomFactor) { [weak self] device, _ in
+            let fieldOfView = device.halfFieldOfView
+            self?.latestFieldOfView.withLock { $0 = fieldOfView }
+        }
+    }
+
+    /// Half of the angle along the longer edge of the picture, in degrees.
+    ///
+    /// Every frame asks for it, so it does not wait for the device, which is busy while the session starts.
+    var halfFieldOfView: Double { latestFieldOfView.withLock(\.self) }
+
+    fileprivate func zoom(by factor: Double) throws {
         try device.lockForConfiguration()
         defer { device.unlockForConfiguration() }
         let available = device.minAvailableVideoZoomFactor...device.maxAvailableVideoZoomFactor
@@ -166,16 +216,25 @@ struct Lens: @unchecked Sendable {
         let range = device.activeFormat.systemRecommendedVideoZoomRange?.clamped(to: available) ?? available
         device.videoZoomFactor = min(max(device.videoZoomFactor * factor, range.lowerBound), range.upperBound)
     }
+}
+
+extension AVCaptureDevice {
+    fileprivate var halfFieldOfView: Double {
+        let fieldOfView =
+            isGeometricDistortionCorrectionEnabled
+            ? activeFormat.geometricDistortionCorrectedVideoFieldOfView : activeFormat.videoFieldOfView
+        return atan(tan(Double(fieldOfView) / 2 * .pi / 180) / videoZoomFactor) * 180 / .pi
+    }
 
     /// Begins with the wide-angle lens, and does not focus on a branch or a window.
     fileprivate func prepareForSky() throws {
-        try device.lockForConfiguration()
-        defer { device.unlockForConfiguration() }
-        if device.constituentDevices.first?.deviceType == .builtInUltraWideCamera,
-            let factor = device.virtualDeviceSwitchOverVideoZoomFactors.first
+        try lockForConfiguration()
+        defer { unlockForConfiguration() }
+        if constituentDevices.first?.deviceType == .builtInUltraWideCamera,
+            let factor = virtualDeviceSwitchOverVideoZoomFactors.first
         {
-            device.videoZoomFactor = factor.doubleValue
+            videoZoomFactor = factor.doubleValue
         }
-        if device.isAutoFocusRangeRestrictionSupported { device.autoFocusRangeRestriction = .far }
+        if isAutoFocusRangeRestrictionSupported { autoFocusRangeRestriction = .far }
     }
 }

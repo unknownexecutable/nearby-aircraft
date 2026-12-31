@@ -28,10 +28,12 @@ extension PhoneServices {
     var cameraFieldOfView: Degrees? { lens?.halfFieldOfView }
 
     func zoomCamera(by factor: Double) {
-        do {
-            try lens?.zoom(by: factor)
-        } catch {
-            Logger.app.notice("The camera cannot zoom: \(String(describing: error), privacy: .public)")
+        Task {
+            do {
+                try await camera.zoom(by: factor)
+            } catch {
+                Logger.app.notice("The camera cannot zoom: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 
