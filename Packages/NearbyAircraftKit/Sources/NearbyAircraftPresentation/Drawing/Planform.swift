@@ -36,6 +36,8 @@ struct Planform {
     private(set) var engines: [Engine] = []
     /// How far two booms that carry the tail are from the center.
     private(set) var boomDistance: Double?
+    /// Whether the wing lies on the fuselage.
+    private(set) var isHighWing = false
 
     /// The usual shape of an airframe.
     init(_ airframe: Airframe) {
@@ -51,12 +53,12 @@ struct Planform {
             tail = Wing(front: 0.35, rootChord: 0.13, tipChord: 0.08, halfSpan: 0.24, sweep: 0.035)
             engines = [Engine(x: 0.2, front: -0.27, width: 0.085, length: 0.24)]
         case .propellerAirliner:
-            fuselageWidth = 0.12
+            (fuselageWidth, isHighWing) = (0.12, true)
             wing = Wing(front: -0.09, rootChord: 0.125, tipChord: 0.075, halfSpan: 0.5, sweep: 0.012)
             tail = Wing(front: 0.415, rootChord: 0.085, tipChord: 0.055, halfSpan: 0.15, sweep: 0.02)
             engines = [Engine(x: 0.15, front: -0.17, width: 0.055, length: 0.22)]
         case .propellerTransport:
-            fuselageWidth = 0.16
+            (fuselageWidth, isHighWing) = (0.16, true)
             nose = .blunt
             wing = Wing(front: -0.17, rootChord: 0.165, tipChord: 0.08, halfSpan: 0.67, sweep: 0.03)
             tail = Wing(front: 0.36, rootChord: 0.13, tipChord: 0.08, halfSpan: 0.26, sweep: 0.03)
@@ -147,11 +149,11 @@ struct Planform {
     private mutating func change(to shape: AircraftShape) {
         switch shape {
         case .highWing:
-            (fuselageWidth, nose) = (0.15, .blunt)
+            (fuselageWidth, nose, isHighWing) = (0.15, .blunt, true)
             wing = Wing(front: -0.27, rootChord: 0.2, tipChord: 0.135, halfSpan: 0.665, sweep: 0.02, kink: (0.2, 0.5))
             tail = Wing(front: 0.33, rootChord: 0.15, tipChord: 0.1, halfSpan: 0.21, sweep: 0.03)
         case .biplane:
-            (fuselageWidth, nose) = (0.13, .blunt)
+            (fuselageWidth, nose, isHighWing) = (0.13, .blunt, true)
             wing = Wing(front: -0.29, rootChord: 0.17, tipChord: 0.16, halfSpan: 0.64, sweep: 0.01)
             otherWing = Wing(front: -0.18, rootChord: 0.17, tipChord: 0.16, halfSpan: 0.58, sweep: 0.01)
             tail = Wing(front: 0.33, rootChord: 0.15, tipChord: 0.09, halfSpan: 0.21, sweep: 0.03)
@@ -194,15 +196,25 @@ struct Planform {
         }
     }
 
-    /// The closed outlines of all parts. They overlap each other.
+    /// The closed outlines of all parts, from the lowest to the highest. They overlap each other.
     var outlines: [LineDrawing.Element] {
         let sides = [1.0, -1]
-        let booms = boomDistance.map { distance in sides.flatMap { outline(ofBoomAt: $0 * distance) } } ?? []
-        return [otherWing, wing, tail].compactMap(\.self).flatMap(Self.outline) + booms + fuselage
-            + engines.flatMap { engine in
+        func outlines(ofEnginesUnderWing isUnderWing: Bool) -> [LineDrawing.Element] {
+            engines.filter { isInFrontOfWing($0) == isUnderWing }.flatMap { engine in
                 (engine.x == 0 ? [1] : sides).flatMap { outline(of: engine, side: $0) }
             }
+        }
+        let booms = boomDistance.map { distance in sides.flatMap { outline(ofBoomAt: $0 * distance) } } ?? []
+        let body = booms + fuselage
+        return outlines(ofEnginesUnderWing: true) + [otherWing, tail].compactMap(\.self).flatMap(Self.outline)
+            + (isHighWing ? body + Self.outline(of: wing) : Self.outline(of: wing) + body)
+            + outlines(ofEnginesUnderWing: false)
     }
+
+    private func leadingEdge(at engine: Engine) -> Double { wing.front + wing.sweep * engine.x / wing.halfSpan }
+
+    /// Such an engine hangs on the wing.
+    private func isInFrontOfWing(_ engine: Engine) -> Bool { engine.x != 0 && engine.front < leadingEdge(at: engine) }
 
     private func outline(ofBoomAt x: Double) -> [LineDrawing.Element] {
         .roundedRectangle(
@@ -283,11 +295,8 @@ struct Planform {
 
     private func outline(of engine: Engine, side: Double) -> [LineDrawing.Element] {
         let (x, half) = (side * engine.x, engine.width / 2)
-        // An engine in front of the wing hangs on it.
-        let leadingEdge = wing.front + wing.sweep * engine.x / wing.halfSpan
-        let back =
-            engine.front < leadingEdge
-            ? max(engine.front + engine.length, leadingEdge + 0.03) : engine.front + engine.length
+        let end = engine.front + engine.length
+        let back = isInFrontOfWing(engine) ? max(end, leadingEdge(at: engine) + 0.03) : end
         return [
             .move(CGPoint(x: x - half, y: engine.front)), .line(CGPoint(x: x + half, y: engine.front)),
             .line(CGPoint(x: x + half * 0.8, y: back)),

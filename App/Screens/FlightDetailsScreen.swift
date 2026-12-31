@@ -19,6 +19,13 @@ struct FlightDetailsScreen: View {
                 let time = model.clock.timestamp(of: timeline.date)
                 List {
                     if let details, let track = details.track {
+                        FlightHeader(
+                            track: track,
+                            details: details,
+                            flight: model.ownScene?.nearbyFlight(address, at: time)
+                        )
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                         RouteSection(route: details.route, clock: model.clock, units: units)
                         surroundings(at: time)
                         if !recipients.isEmpty { HandoffSection(aircraft: address, recipients: recipients) }

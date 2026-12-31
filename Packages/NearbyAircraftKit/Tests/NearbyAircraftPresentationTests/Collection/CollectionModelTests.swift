@@ -39,7 +39,7 @@ struct CollectionModelTests {
             #expect(collection.entries.allSatisfy { $0.state == .onRadar })
             #expect(collection.sets.count == CollectionSet.allCases.count)
             #expect(collection.sets.map(\.fraction) == collection.sets.map(\.fraction).sorted(by: >))
-            #expect(collection.sets.first { $0.kind == .fourEngines }?.foundCount == 1)
+            #expect(collection.sets.allSatisfy { $0.seenCount == 0 && !$0.isComplete })
             #expect(collection.sets.first { $0.kind == .warbirds }?.entries.allSatisfy { $0.state == .missing } == true)
             #expect(collection.airlines.map(\.code) == ["UAL"])
             #expect(collection.countries.map(\.code) == ["US"])

@@ -128,9 +128,8 @@ final class PageTests: XCTestCase {
         app.swipeUp()
         attachScreenshot(named: "Collection, further down")
         app.swipeDown()
-        tap(button(beginningWith: "Boeing", in: app), "Boeing")
+        tap(app.buttons["Next set"], "Next set")
         attachScreenshot(named: "Set")
-        tap(app.navigationBars.buttons.firstMatch, "Back")
         tap(app.buttons["Log"], "Log")
         attachScreenshot(named: "Log")
     }

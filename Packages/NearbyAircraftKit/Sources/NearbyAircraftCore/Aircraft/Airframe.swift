@@ -46,7 +46,7 @@ package enum Airframe: String, Sendable, CaseIterable {
     }
 
     /// Of a common type, or the diameter of the rotor.
-    var wingspan: Feet {
+    package var wingspan: Feet {
         switch self {
         case .helicopter, .lightSingle: 36
         case .fighter: 35

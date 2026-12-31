@@ -65,7 +65,7 @@ A page that loads data for as long as it is open, such as that of an airport, re
 | Events, such as formations and holdings | `EventWatcher`, `EventDetector` | `AppModel+Announcements` |
 | Goals of the day | `DailyTargets`, `TargetSelection` | `AppModel+Collection`, `CardFace+Targets` |
 | New types on their way | `Lookout`, `LongRangePath` | `AppModel+Collection` |
-| Collection, points, streak | `AircraftCollection`, `CollectionContents` | `CollectionOverview`, `CardFace`, `CardInk`, `YearRing` |
+| Collection, points, streak | `AircraftCollection`, `CollectionContents` | `CollectionOverview`, `CollectionPoster`, `CardFace`, `CardInk`, `YearRing` |
 | Collection in iCloud | `CollectionCopy` | `AppModel+CollectionCopies` |
 | Look up | `VisualContact`, `SkyPosition` | `SightModel`, `SightRenderer` |
 | Photos | `LockedPicture`, `PictureStore`, `PhotoAlbum`, `SkyObservation` | `PhotosModel`, `AppModel+Photos`, `PhotoDirection` |
@@ -131,7 +131,7 @@ The extra large widget of iOS 27 needs Xcode 27 and one more family in `RadarWid
 
 ## Where the look comes from
 
-Each page is a view that gets everything from a model, so a new look only changes the view. The first launch, the radar, Today, the cards and the sight have the look of the app. The others still consist of standard components. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
+Each page is a view that gets everything from a model, so a new look only changes the view. The first launch, the radar, Today, the collection, the page of an aircraft and the sight have the look of the app. The others still consist of standard components. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
 
 | Page | View | Drawing | Test |
 | --- | --- | --- | --- |
@@ -141,17 +141,17 @@ Each page is a view that gets everything from a model, so a new look only change
 | Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
-| Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CardFace`, `Silhouette` | `testCollection`, `testLinks` |
+| Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |
 | Friends | `FriendsScreen`, `InvitationScreen` | | `testFriendsAndSettings` |
 | Settings | `SettingsScreen` | | `testFriendsAndSettings` |
 | Search, an airport | `SearchScreen`, `AirportScreen` | | `testSearch` |
-| An aircraft | `FlightDetailsScreen` | | `testLinks` |
+| An aircraft | `FlightDetailsScreen`, `FlightHeader` | `AircraftPortrait`, `RouteArc` | `testLinks` |
 | Alerts, sound | `AlertsScreen`, `SoundScreen` | | `testLinks` |
 | Look up, photos, a sighting | `SightScreen`, `PhotosScreen`, `SightingScreen` | `SightRenderer`, `CardFace` | `testSight` |
 | Widgets, Live Activity, Siri's card | `RadarWidget`, `LockScreenView`, `FlightActivityWidget`, `AircraftSnippet` | `Shared/MapDrawing.swift` | `testLinks` |
 | Camera on the Lock Screen | `Capture/CaptureScreen.swift` | | None, because the simulator has no camera |
 
-The colors are the cases of `LineDrawing.Color`, so a new one applies to the drawings, the pages and the widgets at once. `EveningSky` stands for height: what is low is amber, and what is high is blue. The beam and what it meets have the blue and green light of an old tube. Red is only for the closest aircraft. Glass is only for controls, and never lies on other glass. `HapticPattern` contains everything that the user feels, and `Haptics` plays it. `StrokeFont` contains the letters of the drawings.
+The colors are the cases of `LineDrawing.Color`, so a new one applies to the drawings, the pages and the widgets at once. `EveningSky` stands for height: what is low is amber, and what is high is blue. The beam and what it meets have the blue and green light of an old tube. Red is only for the closest aircraft. `CardInk` says which colors a type gets: the rarer it is, the more of the evening sky it has. Glass is only for controls, and never lies on other glass. `HapticPattern` contains everything that the user feels, and `Haptics` plays it. `StrokeFont` contains the letters of the drawings.
 
 ## Decisions
 

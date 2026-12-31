@@ -2,61 +2,30 @@ import NearbyAircraftCore
 import NearbyAircraftPresentation
 import SwiftUI
 
-/// The cards of all types that the user has found, and what is missing.
+/// A poster with every type. Those that the user has seen are engraved, and of the others there is only an outline.
 struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
+    /// `nil` for all types.
+    @State private var set: CollectionSet?
+    /// Larger texts need larger figures, because their codes are part of the drawing.
+    @ScaledMetric private var figureWidth = 68.0
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 if let collection = model.collection {
                     VStack(alignment: .leading, spacing: 32) {
-                        HStack {
-                            NumberLabel(number: collection.points, title: "Points")
-                            NumberLabel(number: collection.entries.count, title: "Types")
-                            NumberLabel(number: collection.seenCount, title: "Seen")
-                            NumberLabel(number: collection.streak, title: "Streak")
-                        }
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Sets").font(.headline)
-                            ForEach(collection.sets) { set in
-                                NavigationLink(value: set.kind) {
-                                    CountRow(
-                                        name: Text(set.kind.name),
-                                        count: Text("\(set.foundCount) of \(set.entries.count)"),
-                                        isComplete: set.isComplete
-                                    )
+                        CollectionHeader(collection: collection)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: figureWidth), spacing: 4)], spacing: 6) {
+                            ForEach(collection.poster(of: set)) { section in
+                                Section {
+                                    ForEach(section.entries) { PosterButton(entry: $0) }
+                                } header: {
+                                    PosterTitle(section: section)
                                 }
                             }
-                            NavigationLink {
-                                VisitorScreen(title: "Airlines", visitors: collection.airlines) { code in
-                                    Atlas.bundled.airline(icao: code)?.name
-                                }
-                            } label: {
-                                CountRow(
-                                    name: Text("Airlines"),
-                                    count: Text(collection.airlines.count, format: .number)
-                                )
-                            }
-                            NavigationLink {
-                                VisitorScreen(title: "Countries", visitors: collection.countries) {
-                                    countryName($0.string)
-                                }
-                            } label: {
-                                CountRow(
-                                    name: Text("Countries"),
-                                    count: Text(collection.countries.count, format: .number)
-                                )
-                            }
                         }
-                        .buttonStyle(.plain)
-                        VStack(alignment: .leading) {
-                            Text("Cards").font(.headline)
-                            if collection.entries.isEmpty {
-                                Text("Every type that comes near you gets a card.").foregroundStyle(.secondary)
-                            }
-                            CardGrid(entries: collection.entries)
-                        }
+                        VisitorLinks(collection: collection)
                         Text(
                             """
                             With iCloud, your collection comes back when you install the app again. The photos on the cards \
@@ -66,80 +35,230 @@ struct CollectionScreen: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     }
-                    .padding()
+                    .padding(.horizontal)
+                    .padding(.bottom)
                 }
             }
             .background(Color(.background))
+            .safeAreaInset(edge: .bottom) {
+                if let collection = model.collection { SetChooser(collection: collection, set: $set) }
+            }
             .navigationTitle("Collection")
-            .navigationDestination(for: CollectionSet.self) { SetScreen(kind: $0) }
             .toolbar { NavigationLink("Log") { SpotterLogScreen() } }
         }
     }
 }
 
-private struct NumberLabel: View {
-    let number: Int
-    let title: LocalizedStringKey
+/// How much of the poster has color, the points and the streak.
+private struct CollectionHeader: View {
+    let collection: CollectionOverview
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize = 58.0
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(number, format: .number).font(.title2)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(collection.seenCount, format: .number)
+                    .font(.system(size: numberSize, weight: .semibold, design: .rounded))
+                    .contentTransition(.numericText(value: Double(collection.seenCount)))
+                Text("of \(collection.typeCount) seen").font(.title3).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            EveningStrip(fraction: Double(collection.seenCount) / Double(max(1, collection.typeCount)))
+            HStack(spacing: 24) {
+                Label {
+                    Text("^[\(collection.points) point](inflect: true)")
+                } icon: {
+                    Image(systemName: "seal").foregroundStyle(Color(.flash))
+                }
+                Label {
+                    Text("^[\(collection.streak) day](inflect: true) in a row")
+                } icon: {
+                    Image(systemName: "sun.horizon").foregroundStyle(Color(.evening(0.06)))
+                }
+            }
+            .font(.subheadline)
+            .monospacedDigit()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+        .animation(.snappy, value: collection.seenCount)
+    }
+}
+
+/// A bar in the colors of the evening sky.
+private struct EveningStrip: View {
+    let fraction: Double
+
+    var body: some View {
+        let colors = stride(from: 0, through: 1, by: 0.125).map { Color(.evening($0)) }
+        Capsule()
+            .fill(.quaternary)
+            .overlay {
+                LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
+                    .mask(alignment: .leading) {
+                        // Even a single type is visible.
+                        Capsule().scaleEffect(x: max(0.02, fraction), anchor: .leading)
+                    }
+                    .clipShape(.capsule)
+            }
+            .frame(height: 6)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct PosterTitle: View {
+    let section: CollectionOverview.PosterSection
+
+    var body: some View {
+        HStack {
+            Text(section.family.name).font(.headline)
+            Spacer()
+            Text("\(section.seenCount) of \(section.entries.count)")
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+        .padding(.top, 22)
+        .padding(.bottom, 4)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct PosterButton: View {
+    let entry: CollectionOverview.Entry
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button(action: open) {
+            LineDrawingCanvas(drawing: PosterFigure(of: entry).drawing, size: PosterFigure.size)
+        }
+        .buttonStyle(.yielding)
+        .contextMenu {
+            Button("Open the card", systemImage: "rectangle.portrait", action: open)
+        } preview: {
+            CardView(entry, units: model.settings.units)
+                .overlay { if entry.state == .seen { CardView(entry, units: model.settings.units).light(tilt: 0.2) } }
+                .frame(width: 280)
+        }
+        .scrollTransition { @Sendable content, phase in
+            content.opacity(phase.isIdentity ? 1 : 0.2).scaleEffect(phase.isIdentity ? 1 : 0.8)
+        }
+        .accessibilityLabel(entry.accessibilityLabel)
+    }
+
+    private func open() { model.page = .card(entry.id) }
+}
+
+/// Chooses what the poster shows. A swipe leads to the next set.
+private struct SetChooser: View {
+    let collection: CollectionOverview
+    @Binding var set: CollectionSet?
+
+    /// In the order of the menu.
+    private var choices: [CollectionSet?] { [nil] + CollectionSet.allCases }
+
+    var body: some View {
+        let progress = collection.sets.first { $0.kind == set }
+        let (seenCount, count) =
+            progress.map { ($0.seenCount, $0.entries.count) } ?? (collection.seenCount, collection.typeCount)
+        HStack(spacing: 0) {
+            Button("Previous set", systemImage: "chevron.left") { move(by: -1) }.frame(width: 52, height: 52)
+            Menu {
+                Picker("Set", selection: $set.animation(.snappy)) {
+                    Text("Everything").tag(CollectionSet?.none)
+                    ForEach(CollectionSet.allCases) { Text($0.name).tag(Optional($0)) }
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    ProgressRing(fraction: Double(seenCount) / Double(max(1, count)))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Group { if let set { Text(set.name) } else { Text("Everything") } }.font(.headline)
+                        Text(seenCount == count ? "All \(count) seen" : "\(seenCount) of \(count) seen")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            Button("Next set", systemImage: "chevron.right") { move(by: 1) }.frame(width: 52, height: 52)
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24).onEnded { drag in
+                if abs(drag.translation.width) > abs(drag.translation.height) {
+                    move(by: drag.translation.width < 0 ? 1 : -1)
+                }
+            }
+        )
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+        .sensoryFeedback(.selection, trigger: set)
+    }
+
+    private func move(by step: Int) {
+        guard let index = choices.firstIndex(of: set) else { return }
+        withAnimation(.snappy) { set = choices[(index + step + choices.count) % choices.count] }
+    }
+}
+
+private struct ProgressRing: View {
+    let fraction: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.quaternary, lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(Color(.evening(fraction)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: 28, height: 28)
+        .animation(.spring(duration: 0.6, bounce: 0.2), value: fraction)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The airlines and countries whose aircraft have been here.
+private struct VisitorLinks: View {
+    let collection: CollectionOverview
+
+    var body: some View {
+        VStack(spacing: 0) {
+            NavigationLink {
+                VisitorScreen(title: "Airlines", visitors: collection.airlines) {
+                    Atlas.bundled.airline(icao: $0)?.name
+                }
+            } label: {
+                CountRow(name: "Airlines", count: collection.airlines.count)
+            }
+            Divider()
+            NavigationLink {
+                VisitorScreen(title: "Countries", visitors: collection.countries) { countryName($0.string) }
+            } label: {
+                CountRow(name: "Countries", count: collection.countries.count)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 
 private struct CountRow: View {
-    let name: Text
-    let count: Text
-    var isComplete = false
+    let name: LocalizedStringKey
+    let count: Int
 
     var body: some View {
         HStack {
-            name
+            Text(name)
             Spacer()
-            if isComplete { Image(systemName: "checkmark") }
-            count.foregroundStyle(.secondary)
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
+            Text(count, format: .number).monospacedDigit().foregroundStyle(.secondary)
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
         .contentShape(.rect)
-    }
-}
-
-private struct SetScreen: View {
-    let kind: CollectionSet
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        ScrollView {
-            if let set = model.collection?.sets.first(where: { $0.kind == kind }) {
-                CardGrid(entries: set.entries).padding()
-            }
-        }
-        .background(Color(.background))
-        .navigationTitle(Text(kind.name))
-    }
-}
-
-private struct CardGrid: View {
-    let entries: [CollectionOverview.Entry]
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
-            ForEach(entries) { entry in
-                Button {
-                    model.page = .card(entry.id)
-                } label: {
-                    CardView(thumbnailOf: entry)
-                }
-                .buttonStyle(.plain)
-            }
-        }
     }
 }
 
@@ -159,4 +278,20 @@ private struct VisitorScreen: View {
         }
         .navigationTitle(title)
     }
+}
+
+/// Gives way under the finger.
+struct YieldingButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .scaleEffect(configuration.isPressed ? 0.88 : 1)
+            .animation(.spring(duration: 0.3, bounce: 0.5), value: configuration.isPressed)
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: configuration.isPressed) { _, isPressed in isPressed
+            }
+    }
+}
+
+extension ButtonStyle where Self == YieldingButtonStyle {
+    static var yielding: YieldingButtonStyle { YieldingButtonStyle() }
 }

@@ -26,10 +26,10 @@ public struct CollectionOverview: Sendable {
         public let entries: [Entry]
 
         public var id: CollectionSet { kind }
-        public var foundCount: Int { entries.count { $0.state != .missing } }
-        public var isComplete: Bool { foundCount == entries.count }
+        public var seenCount: Int { entries.count { $0.state == .seen } }
+        public var isComplete: Bool { seenCount == entries.count }
         /// From 0 to 1.
-        var fraction: Double { Double(foundCount) / Double(entries.count) }
+        public var fraction: Double { Double(seenCount) / Double(max(1, entries.count)) }
     }
 
     /// An airline or a country, and when an aircraft of it was in the area for the first time.
@@ -44,6 +44,7 @@ public struct CollectionOverview: Sendable {
     public let entries: [Entry]
     /// The one that is closest to completion is first.
     public let sets: [SetProgress]
+    let poster: [PosterSection]
     /// The latest one is first.
     public let airlines: [Visitor]
     public let countries: [Visitor]
@@ -53,6 +54,8 @@ public struct CollectionOverview: Sendable {
     public let year: YearRing
 
     public var seenCount: Int { entries.count { $0.state == .seen } }
+    /// Of the types on the poster.
+    public var typeCount: Int { poster.reduce(0) { $0 + $1.entries.count } }
 
     /// - Parameter bonusPoints: For the targets of the day that the user has reached, and for handoffs.
     init(_ contents: CollectionContents, bonusPoints: Int, on date: Date, in timeZone: TimeZone) {
@@ -66,6 +69,7 @@ public struct CollectionOverview: Sendable {
             .compactMap { entry(for: $0.type) }
         sets = CollectionSet.allCases.map { SetProgress(kind: $0, entries: $0.types.compactMap(entry)) }
             .sorted { $0.fraction > $1.fraction }
+        poster = Self.poster(with: contents.cards)
         airlines = visitors(contents.airlines)
         countries = visitors(contents.countries)
         points = contents.points + bonusPoints

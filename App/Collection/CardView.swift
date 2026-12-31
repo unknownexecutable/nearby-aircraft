@@ -91,8 +91,8 @@ extension CardView {
                 .blendMode(.plusLighter)
                 LinearGradient(
                     colors: colors,
-                    startPoint: UnitPoint(x: 0.24, y: 0.22),
-                    endPoint: UnitPoint(x: 0.76, y: 0.58)
+                    startPoint: UnitPoint(x: 0.42, y: 0.22),
+                    endPoint: UnitPoint(x: 0.58, y: 0.58)
                 )
                 .mask { LineDrawingCanvas(drawing: face.engraving, size: face.size) }
             }
@@ -118,7 +118,7 @@ extension CardView {
 }
 
 extension CollectionOverview.Entry {
-    fileprivate var accessibilityLabel: String { "\(type.name), \(String(localized: state.name))" }
+    var accessibilityLabel: String { "\(type.name), \(String(localized: state.name))" }
 }
 
 extension CardFace.Texts {

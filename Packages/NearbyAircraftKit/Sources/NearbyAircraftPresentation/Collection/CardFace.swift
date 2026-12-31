@@ -94,8 +94,12 @@ public struct CardFace: Sendable, Equatable {
             let center = CGPoint(x: size.width / 2, y: 180)
             Self.addRings(around: center, radius: 112, to: &drawing)
             let silhouette = Silhouette(of: type).elements(around: center, size: 168)
-            Self.add(silhouette, state, lineWidth: 1.4, ink.color, to: &drawing)
-            if state == .seen { engraving.add(silhouette, .silhouette, .ink) }
+            if state == .seen {
+                drawing.engrave(silhouette, color: ink.color)
+                engraving.engrave(silhouette) { _ in .ink }
+            } else {
+                Self.add(silhouette, state, lineWidth: 1.4, ink.outline, to: &drawing)
+            }
         }
         drawing.write(type.code.string, at: CGPoint(x: left, y: 22), in: Self.codeFont, .ink)
         drawing.write(
@@ -143,11 +147,14 @@ public struct CardFace: Sendable, Equatable {
     /// A small card for a page with many of them.
     public init(thumbnailOf type: AircraftType, _ state: State, scarcity: AircraftType.Scarcity? = nil) {
         let scarcity = scarcity ?? type.scarcity
-        // Most cards are common. They stay in the color of paper, so that the others stand out.
-        let color = scarcity == .common ? .ink : CardInk(scarcity).color
         let label = type.code.string
         self.init(thumbnailWithLabel: label, isDimmed: state == .missing, scarcity) { center, drawing in
-            Self.add(Silhouette(of: type).elements(around: center, size: 66), state, lineWidth: 1, color, to: &drawing)
+            let silhouette = Silhouette(of: type).elements(around: center, size: 66)
+            if state == .seen {
+                drawing.engrave(silhouette, spacing: 1.6, lineWidth: 0.9, color: CardInk(scarcity).color)
+            } else {
+                Self.add(silhouette, state, lineWidth: 1, CardInk(scarcity).outline, to: &drawing)
+            }
         }
     }
 
@@ -204,14 +211,14 @@ public struct CardFace: Sendable, Equatable {
         _ silhouette: [LineDrawing.Element],
         _ state: State,
         lineWidth: Double,
-        _ ink: LineDrawing.Color = .ink,
+        _ color: LineDrawing.Color = .ink,
         to drawing: inout LineDrawing
     ) {
         if state != .seen {
             // Only the outer half of the line remains, so that nothing is visible where parts overlap.
-            drawing.add(silhouette, .line(width: 2 * lineWidth), .ink, opacity: state == .onRadar ? 0.9 : 0.32)
+            drawing.add(silhouette, .line(width: 2 * lineWidth), color, opacity: state == .onRadar ? 0.95 : 0.45)
         }
-        drawing.add(silhouette, .silhouette, state == .seen ? ink : .background)
+        drawing.add(silhouette, .silhouette, state == .seen ? color : .background)
     }
 
     private static func add(_ lines: [String], _ state: State, in frame: CGRect, to drawing: inout LineDrawing) {

@@ -159,6 +159,23 @@ extension AircraftType.Scarcity {
     }
 }
 
+extension AircraftFamily {
+    var name: LocalizedStringResource {
+        switch self {
+        case .fourEngineAirliners: "Four engines"
+        case .widebodies: "Wide body"
+        case .narrowbodies: "Airliners"
+        case .propellerAirliners: "Propeller airliners"
+        case .businessJets: "Business jets"
+        case .transports: "Transport"
+        case .fighters: "Fighters"
+        case .helicopters: "Helicopters"
+        case .lightTwins: "Light twins"
+        case .lightAircraft: "Light aircraft"
+        }
+    }
+}
+
 extension CollectionSet {
     var name: LocalizedStringResource {
         switch self {

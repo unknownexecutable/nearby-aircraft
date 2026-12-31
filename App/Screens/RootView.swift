@@ -63,11 +63,7 @@ private struct PageView: View {
 
     var body: some View {
         switch page {
-        case .aircraft(let address):
-            FlightDetailsScreen(address: address)
-                // The radar remains visible, and the user can choose the next aircraft on it.
-                .presentationDetents([.fraction(0.45), .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.45)))
+        case .aircraft(let address): FlightDetailsScreen(address: address)
         case .airport(let airport): AirportScreen(airport: airport)
         case .mapFilter: FilterScreen()
         case .recordings: RecordingsScreen()
