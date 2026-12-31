@@ -39,6 +39,16 @@ struct ScopeFrameTests {
         }
     }
 
+    private func background(range: NauticalMiles = 25, units: UnitSystem = .aviation) -> ScopeBackground {
+        ScopeBackground(
+            ScopeBackground.Contents(
+                location: .sanFrancisco,
+                layout: ScopeLayout(Self.screen, range: range),
+                units: units
+            )
+        )
+    }
+
     /// Draws more than a turn, in which the beam meets everything. Returns the last frame and what is around it.
     private func draw(
         _ scene: SkyScene,
@@ -48,13 +58,7 @@ struct ScopeFrameTests {
         units: UnitSystem = .aviation,
         with renderer: ScopeRenderer = ScopeRenderer()
     ) throws -> (frame: ScopeFrame, surround: LineDrawing) {
-        let background = ScopeBackground(
-            ScopeBackground.Contents(
-                location: .sanFrancisco,
-                layout: ScopeLayout(Self.screen, range: range),
-                units: units
-            )
-        )
+        let background = background(range: range, units: units)
         let captions = ScopeCaptions(place: "San Francisco", time: "12:00:00 PM", comingUp: "Coming up") {
             ["\($0) aircraft", "\($1)"]
         }
@@ -71,6 +75,25 @@ struct ScopeFrameTests {
             result = (renderer.frame(of: snapshot), renderer.surround(of: snapshot, captions))
         }
         return try #require(result)
+    }
+
+    @Test("hides the names that a text would cover in part, and no others")
+    func hidesCoveredNames() throws {
+        // Around the airport of San Francisco, so that there is not enough room.
+        let reports = (0..<14).map { report(UInt32($0), x: Double($0 % 4) * 2.4 - 2, y: Double($0 / 4) * 2.4 - 13) }
+        let (background, frame) = (background(), try draw(scene(reports)).frame)
+        let texts = frame.targets.compactMap(\.block)
+        #expect(!frame.coveredNames.isEmpty)
+        for (index, name) in background.nameFrames.enumerated() where !frame.coveredNames.contains(index) {
+            #expect(!texts.contains { $0.intersects(name) })
+        }
+        for index in frame.coveredNames {
+            let area = background.nameFrames[index].insetBy(dx: -3, dy: -3)
+            #expect(texts.contains { $0.intersects(area) })
+        }
+        let count = background.nameDrawing(without: []).shapes.count
+        #expect(background.nameDrawing(without: frame.coveredNames).shapes.count < count)
+        #expect(try draw(scene([])).frame.coveredNames.isEmpty)
     }
 
     private func frame(

@@ -37,6 +37,7 @@ struct BeamTurnTests {
     @Test("runs back without a jump, to where the beam of the present is", arguments: [0.0, 0.4, 3.7])
     mutating func runsBack(turns: Double) throws {
         turn.turn(by: turns * 360)
+        #expect(turn.returnDate == nil)
         turn.letGo(at: Self.start.addingTimeInterval(12.3))
         let duration = BeamTurn.returnDuration(afterTurns: turns)
         var last = try #require(state(after: 12.3))
@@ -47,7 +48,8 @@ struct BeamTurnTests {
             #expect(abs(signedDegrees(state.direction - last.direction)) < 10)
             last = state
         }
-        let end = Self.start.addingTimeInterval(12.3 + duration)
+        let end = try #require(turn.returnDate)
+        #expect(abs(end.timeIntervalSince(Self.start) - 12.3 - duration) < 1e-6)
         #expect(abs(signedDegrees(last.direction - ScopeDisplay.beamDirection(at: end))) < 1)
         #expect(turn.state(at: end.addingTimeInterval(0.001)) == nil)
     }

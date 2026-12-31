@@ -18,10 +18,9 @@ public struct ScopeBackground: Sendable, Equatable {
     public let surface: LineDrawing
     /// The echoes of the ground, which become brighter when the beam meets them.
     public let ground: LineDrawing
-    /// The lines and names on the glass.
+    /// The lines on the glass.
     public let overlay: LineDrawing
-    /// Where the names are. The data blocks leave them free.
-    let nameFrames: [CGRect]
+    private let names: [PlaceNameLayout.Name]
     /// Of the closest town.
     public let placeName: String?
 
@@ -58,7 +57,7 @@ public struct ScopeBackground: Sendable, Equatable {
         }
         names.place(atlas.airports(around: contents.location, radius: viewport.range), runways, on: projection)
         names.place(contents.map?.towns ?? [], on: projection)
-        nameFrames = names.names.map(\.frame)
+        self.names = names.names
 
         var overlay = LineDrawing()
         Self.add(runways, in: viewport, to: &overlay)
@@ -69,9 +68,20 @@ public struct ScopeBackground: Sendable, Equatable {
             opacity: 0.32
         )
         overlay.add(Self.bearingMarks(in: viewport), .line(width: 0.8, isRounded: false), .phosphor, opacity: 0.72)
-        names.add(to: &overlay)
         Self.addAntenna(in: viewport, to: &overlay)
         self.overlay = overlay
+    }
+
+    /// Where the names are. The data blocks leave them free if they can.
+    var nameFrames: [CGRect] { names.map(\.frame) }
+
+    /// Writes the names on the glass.
+    ///
+    /// - Parameter covered: The indices of those that would only be visible in part.
+    public func nameDrawing(without covered: Set<Int>) -> LineDrawing {
+        var drawing = LineDrawing()
+        for (index, name) in names.enumerated() where !covered.contains(index) { name.add(to: &drawing) }
+        return drawing
     }
 
     private static let country = LineDrawing.Color.evening(0.5)

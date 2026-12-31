@@ -14,6 +14,8 @@ struct DataBlocks {
     private let blocks: [Block]
     /// The most important ones first.
     let targets: [ScopeFrame.Target]
+    /// What the texts cover.
+    var areas: [CGRect] { blocks.map { Self.area(of: $0.placement) } }
 
     /// More of them would hide the traffic.
     private static let maximumCount = 14
@@ -69,6 +71,10 @@ struct DataBlocks {
         }
     }
 
+    private static func area(of placement: DataBlockLayout.Placement) -> CGRect {
+        placement.frame.insetBy(dx: -3, dy: -3)
+    }
+
     private static func size(of text: AircraftText) -> CGSize {
         let typeWidth = text.type.isEmpty ? 0 : typeSpacing + StrokeFont.scopeDimmed.width(of: text.type)
         let width = max(StrokeFont.scope.width(of: text.name) + typeWidth, StrokeFont.scope.width(of: text.values))
@@ -87,7 +93,7 @@ struct DataBlocks {
         for block in blocks {
             let (text, frame) = (block.text, block.placement.frame)
             // Otherwise, the text could not be read above the echoes of the ground.
-            drawing.add(.roundedRectangle(frame.insetBy(dx: -3, dy: -3), radius: 3), .area, .background, opacity: 0.72)
+            drawing.add(.roundedRectangle(Self.area(of: block.placement), radius: 3), .area, .background, opacity: 0.72)
             let (font, color): (StrokeFont, LineDrawing.Color) =
                 block.isHighlighted ? (.scopeHighlighted, .highlight) : (.scope, .ink)
             drawing.write(text.name, at: frame.origin, in: font, color)

@@ -165,7 +165,7 @@ extension DayPicture {
             let name = type.name.replacing(/\s\([^)]*\)/, with: "")
             names.place(StrokeFont.supported(name) ?? "", besideOneOf: points)
         }
-        names.add(to: &drawing, haloWidth: 5)
+        for name in names.names { name.add(to: &drawing, haloWidth: 5) }
         return drawing
     }
 

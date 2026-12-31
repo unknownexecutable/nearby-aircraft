@@ -14,6 +14,8 @@ public struct ScopeFrame: Sendable {
 
     public let drawing: LineDrawing
     let targets: [Target]
+    /// The indices of the names in the background that a text covers, also if it is only a part of them.
+    public let coveredNames: Set<Int>
 
     /// - Parameter blockLayout: Remembers where the data blocks were in the last frame.
     init(of display: ScopeDisplay, _ snapshot: ScopeSnapshot, blockLayout: inout DataBlockLayout) {
@@ -36,6 +38,9 @@ public struct ScopeFrame: Sendable {
         if let turn = snapshot.turn { TurnDial(turn: turn).add(around: viewport.center, to: &drawing) }
         self.drawing = drawing
         targets = blocks.targets
+        let areas = blocks.areas + (snapshot.turn == nil ? [] : [TurnDial.textArea(around: viewport.center)])
+        let names = snapshot.background.nameFrames.enumerated()
+        coveredNames = Set(names.filter { name in areas.contains { $0.intersects(name.element) } }.map(\.offset))
     }
 }
 

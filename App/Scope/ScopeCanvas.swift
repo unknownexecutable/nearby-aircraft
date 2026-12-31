@@ -23,6 +23,8 @@ private struct MovingCanvas: View {
         TimelineView(.animation(minimumInterval: interval, paused: model.isSightShown)) { timeline in
             if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
                 let background = snapshot.background
+                // Not in the canvas, because the names below it depend on it.
+                let frame = model.scope.renderer.frame(of: snapshot)
                 let ground = LineDrawingView(drawing: background.ground, background: background).equatable()
                 ZStack {
                     ZStack {
@@ -41,9 +43,8 @@ private struct MovingCanvas: View {
                         BeamGlow(snapshot, stops: ScopeBeam.haze)
                     }
                     LineDrawingView(drawing: background.overlay, background: background).equatable()
-                    Canvas { @Sendable [renderer = model.scope.renderer] context, _ in
-                        context.draw(renderer.frame(of: snapshot).drawing)
-                    }
+                    NameView(background: background, covered: frame.coveredNames).equatable()
+                    Canvas { @Sendable [drawing = frame.drawing] context, _ in context.draw(drawing) }
                 }
             }
         }
@@ -55,7 +56,7 @@ private struct SurroundCanvas: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: model.scope.isBeamHeld ? 0.1 : 0.5)) { timeline in
+        TimelineView(SurroundSchedule(beamReturnDate: model.scope.beamReturnDate)) { timeline in
             if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
                 let captions = captions(for: snapshot.background, at: snapshot.date)
                 Canvas { @Sendable [renderer = model.scope.renderer] context, _ in
@@ -76,6 +77,30 @@ private struct SurroundCanvas: View {
             let visible = String(localized: "\(visibleCount) aircraft")
             return hiddenCount == 0 ? [visible] : [visible, String(localized: "\(hiddenCount) below the horizon")]
         }
+    }
+}
+
+/// Twice a second, and much more often as long as the beam does not turn by itself.
+private struct SurroundSchedule: TimelineSchedule {
+    let beamReturnDate: Date
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> UnfoldFirstSequence<Date> {
+        sequence(first: startDate) { $0 + ($0 < beamReturnDate ? 0.05 : 0.5) }
+    }
+}
+
+/// The names of the places. While the text of an aircraft covers a part of one, the rest of it disappears as well.
+private struct NameView: View, Equatable {
+    let background: ScopeBackground
+    let covered: Set<Int>
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.covered == rhs.covered && lhs.background == rhs.background
+    }
+
+    var body: some View {
+        let drawing = background.nameDrawing(without: covered)
+        Canvas { @Sendable [drawing] context, _ in context.draw(drawing) }
     }
 }
 

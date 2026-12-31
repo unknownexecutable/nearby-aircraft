@@ -9,6 +9,10 @@ struct PlaceNameLayout {
         let color: LineDrawing.Color
         let opacity: Double
         let frame: CGRect
+
+        func add(to drawing: inout LineDrawing, haloWidth: Double = 3) {
+            drawing.write(text, at: frame.origin, in: font, color, opacity: opacity, haloWidth: haloWidth)
+        }
     }
 
     private(set) var names: [Name] = []
@@ -87,13 +91,6 @@ struct PlaceNameLayout {
             return [CGPoint(x: point.x + gap, y: y), CGPoint(x: point.x - gap - width, y: y)]
         }
         place(text, font, .ink, opacity: 1, at: origins)
-    }
-
-    func add(to drawing: inout LineDrawing, haloWidth: Double = 3) {
-        for name in names {
-            let origin = name.frame.origin
-            drawing.write(name.text, at: origin, in: name.font, name.color, opacity: name.opacity, haloWidth: haloWidth)
-        }
     }
 
     /// Writes a text at the first of some places where it covers nothing else.

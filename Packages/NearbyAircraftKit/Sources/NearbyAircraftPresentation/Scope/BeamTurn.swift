@@ -34,6 +34,8 @@ struct BeamTurn: Sendable {
     }
 
     var isHeld: Bool { end == nil }
+    /// When the beam is back in the present. `nil` while the user holds it.
+    var returnDate: Date? { end.map { $0 + Self.returnDuration(afterTurns: count) } }
     var isAtEnd: Bool { count >= maximumCount }
 
     /// - Parameter angle: Clockwise. The past cannot be reached.

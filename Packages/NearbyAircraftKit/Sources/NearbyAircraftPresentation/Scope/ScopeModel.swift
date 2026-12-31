@@ -142,6 +142,9 @@ public final class ScopeModel {
 
     public var isBeamHeld: Bool { turn?.isHeld == true }
 
+    /// When the beam turns by itself again. Far in the future while the user holds it.
+    public var beamReturnDate: Date { turn.map { $0.returnDate ?? .distantFuture } ?? .distantPast }
+
     /// Returns where the beam points, and the time of the sky that it shows.
     func beam(at time: Timestamp) -> (direction: Degrees, time: Timestamp) {
         let date = core.environment.clock.date(of: time)
