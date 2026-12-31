@@ -16,10 +16,18 @@ struct FriendsScreen: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                     if let failure = model.friends.failure { CloudFailureLabel(failure: failure) }
-                    Section("This week") {
+                    let race = model.friends.race
+                    Section {
+                        if let race { RaceLabel(race: race) }
                         ForEach(model.friends.standings) { StandingRow(standing: $0) }
                         Button("Invite friends", systemImage: "person.badge.plus") { model.page = .invitation }
                             .disabled(model.friends.isLeaving)
+                    } header: {
+                        HStack {
+                            Text("This week")
+                            Spacer()
+                            if let race { Text("^[\(race.remainingDays) day](inflect: true) left") }
+                        }
                     }
                     if !model.friends.news.isEmpty {
                         Section("Found by friends") { ForEach(model.friends.news) { NewsRow(news: $0) } }
@@ -47,6 +55,30 @@ struct FriendsScreen: View {
     }
 }
 
+/// Whom the user can overtake next, or who follows them.
+private struct RaceLabel: View {
+    let race: FriendsModel.Race
+
+    var body: some View {
+        Label {
+            Group {
+                if race.lead == 0 {
+                    Text("Level with \(race.rival)")
+                } else if race.lead > 0 {
+                    Text("^[\(race.lead) point](inflect: true) ahead of \(race.rival)")
+                } else {
+                    Text("^[\(-race.lead) point](inflect: true) behind \(race.rival)")
+                }
+            }
+            .contentTransition(.numericText(value: Double(race.lead)))
+        } icon: {
+            Image(systemName: race.lead > 0 ? "flag.checkered" : "arrow.up.right").foregroundStyle(Color(.flash))
+        }
+        .font(.headline)
+        .animation(.snappy, value: race.lead)
+    }
+}
+
 private struct StandingRow: View {
     let standing: FriendsModel.Standing
 
@@ -64,6 +96,8 @@ private struct StandingRow: View {
                 Text("^[\(profile.typeCount) type](inflect: true), ^[\(profile.streak) day](inflect: true) in a row")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                LineDrawingCanvas(drawing: RaceLine(of: standing).drawing, size: RaceLine.size)
+                    .accessibilityHidden(true)
             }
             Spacer()
             Text(standing.points, format: .number)

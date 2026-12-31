@@ -276,6 +276,10 @@ public final class FriendsModel {
         public let rank: Int
         /// The points since Monday.
         public let points: Int
+        /// The points compared with those of the first one, from 0 to 1.
+        public let share: Double
+        /// The rarest type since Monday.
+        public let bestFind: AircraftType?
         public let isUser: Bool
 
         public var id: FriendProfile.ID { profile.id }
@@ -286,10 +290,41 @@ public final class FriendsModel {
         let week = LocalDay(date, in: core.environment.timeZone).week
         let profiles = [membership?.profile].compactMap(\.self) + friends
         let points = profiles.map { $0.points(inWeek: week) }
+        let highest = max(1, points.max() ?? 1)
         return zip(profiles, points).map { profile, own in
-            let rank = 1 + points.count { $0 > own }
-            return Standing(profile: profile, rank: rank, points: own, isUser: profile.id == membership?.id)
+            let finds = profile.finds.filter { $0.day.week == week }.compactMap { Atlas.bundled.aircraftType($0.type) }
+            return Standing(
+                profile: profile,
+                rank: 1 + points.count { $0 > own },
+                points: own,
+                share: Double(own) / Double(highest),
+                bestFind: finds.min { ($0.dailyCount, $0.code) < ($1.dailyCount, $1.code) },
+                isUser: profile.id == membership?.id
+            )
         }.sorted { ($0.rank, $0.profile.name, $0.id) < ($1.rank, $1.profile.name, $1.id) }
+    }
+
+    /// How the user compares with the friend next to them this week.
+    public struct Race: Sendable, Equatable {
+        public let rival: String
+        /// How many points the user has more. Negative if they are behind.
+        public let lead: Int
+        /// Including today.
+        public let remainingDays: Int
+    }
+
+    /// `nil` without friends.
+    public var race: Race? {
+        let standings = standings
+        guard let user = standings.first(where: \.isUser),
+            // The next one to overtake, or the one who follows.
+            let rival = standings.last(where: { $0.points > user.points }) ?? standings.first(where: { !$0.isUser })
+        else { return nil }
+        return Race(
+            rival: rival.profile.name,
+            lead: user.points - rival.points,
+            remainingDays: LocalDay(date, in: core.environment.timeZone).remainingDaysInWeek
+        )
     }
 
     // MARK: News

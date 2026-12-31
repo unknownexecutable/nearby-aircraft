@@ -71,6 +71,10 @@ struct FriendsModelTests {
             #expect(friends.standings.map(\.isUser) == [false, true])
             #expect(friends.standings[0].points >= 60)
             #expect(friends.standings[1].points == 0)
+            #expect(friends.standings.map(\.share) == [1, 0])
+            #expect(friends.standings[0].bestFind?.code == "B52")
+            // The simulated day is a Saturday.
+            #expect(friends.race == .init(rival: "Robin", lead: -friends.standings[0].points, remainingDays: 2))
             #expect(friends.news.map(\.friend.name) == ["Robin"])
             #expect(friends.news.first?.types.map(\.code) == ["B52"])
             // The simulated day begins at noon. The friends only get to know the day.

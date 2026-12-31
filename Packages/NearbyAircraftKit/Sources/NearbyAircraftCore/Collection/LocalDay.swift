@@ -15,6 +15,9 @@ package struct LocalDay: Sendable, Hashable, Comparable, Strideable, Codable {
     /// The number of the week, which begins on a Monday. January 5, 1970 was the first one.
     package var week: Int { Int((Double(number - 4) / 7).rounded(.down)) }
 
+    /// How many days are left until the next Monday, including this one.
+    package var remainingDaysInWeek: Int { (week + 1) * 7 + 4 - number }
+
     /// Returns noon on this day.
     package func noon(in timeZone: TimeZone) -> Date {
         let date = Date(timeIntervalSince1970: (Double(number) + 0.5) * 86_400)
