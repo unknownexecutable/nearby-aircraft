@@ -203,6 +203,9 @@ final class PageTests: XCTestCase {
         let app = launchDemo()
         let shutter = app.buttons["Take a photo"]
         try open("alerts", in: app, waitingFor: app.navigationBars["Alerts"])
+        // The sheet stays open, and shows the other page.
+        try open("card/B738", in: app, waitingFor: app.navigationBars["Boeing 737-800"])
+        XCTAssertFalse(app.navigationBars["Alerts"].exists)
         try open("sight", in: app, waitingFor: shutter)
         attachScreenshot(named: "Sight", after: 3)
         shutter.tap()
@@ -219,5 +222,19 @@ final class PageTests: XCTestCase {
         try open("sight", in: app, waitingFor: shutter)
         tap(app.buttons["Close"], "Close")
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLandscape() {
+        let app = launchDemo()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        attachScreenshot(named: "Radar in landscape", after: 3)
+        for name in ["Look up", "Map"] { XCTAssertTrue(isOnScreen(app.buttons[name]), name) }
+        app.buttons["Map"].tap()
+        attachScreenshot(named: "Map in landscape", after: 3)
+        for name in ["My location", "Radar", "Filter", "Playback", "Settings"] {
+            XCTAssertTrue(isOnScreen(app.buttons[name]), name)
+        }
     }
 }

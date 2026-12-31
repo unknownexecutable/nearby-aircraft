@@ -15,13 +15,13 @@ final class AppTests: XCTestCase {
         powerSwitch.press(forDuration: 2.5)
         answerQuestion(with: "Allow While Using App")
         attachScreenshot(named: "First turn", after: 3)
-        // The traffic decides which steps follow.
-        let tabBar = app.tabBars.firstMatch
-        for _ in 0..<12 where !tabBar.waitForExistence(timeout: 5) {
+        // The traffic decides which steps follow. Afterwards, the radar gets its buttons.
+        let mapButton = app.buttons["Map"]
+        for _ in 0..<12 where !mapButton.waitForExistence(timeout: 5) {
             attachScreenshot(named: "Introduction")
-            for name in ["Later", "Not now"] where app.buttons[name].exists { app.buttons[name].tap() }
+            for name in ["Later", "Not now", "Continue"] where app.buttons[name].exists { app.buttons[name].tap() }
         }
-        XCTAssertTrue(tabBar.exists)
+        XCTAssertTrue(mapButton.exists)
         return app
     }
 
