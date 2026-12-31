@@ -1,7 +1,7 @@
 import Foundation
 
 /// A pass of the International Space Station that is visible to the naked eye.
-public struct SpaceStationPass: Sendable {
+public struct SpaceStationPass: Sendable, Hashable {
     public struct Point: Sendable, Hashable {
         public let date: Date
         /// From 0 to 360.
@@ -14,18 +14,45 @@ public struct SpaceStationPass: Sendable {
     public let points: [Point]
     /// When the station is highest in the sky.
     public let peak: Point
+    /// The way before and after that part, where the station is in the shadow of the Earth or the sky is too bright.
+    public let (hiddenStart, hiddenEnd): ([Point], [Point])
+    /// Whether the station appears in the middle of the sky, because the sun reaches it there.
+    public let comesOutOfShadow: Bool
+    public let entersShadow: Bool
     public var start: Point { points[0] }
     public var end: Point { points[points.count - 1] }
 
+    /// Returns where the station is at a time, or the first or the last point if that is before or after the pass.
+    public func point(closestTo date: Date) -> Point {
+        points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) } ?? start
+    }
+
     /// Returns `nil` for a pass that is hardly worth going outside.
-    fileprivate init?(_ points: [Point]) {
+    init?(
+        _ points: [Point],
+        hiddenStart: [Point] = [],
+        hiddenEnd: [Point] = [],
+        comesOutOfShadow: Bool = false,
+        entersShadow: Bool = false
+    ) {
         guard points.count >= 5, let peak = points.max(by: { $0.elevation < $1.elevation }), peak.elevation >= 19.5
         else {
             return nil
         }
         self.points = points
         self.peak = peak
+        (self.hiddenStart, self.hiddenEnd) = (hiddenStart, hiddenEnd)
+        (self.comesOutOfShadow, self.entersShadow) = (comesOutOfShadow, entersShadow)
     }
+}
+
+/// What is known about the next pass.
+public enum SpaceStationForecast: Sendable, Hashable {
+    case pass(SpaceStationPass)
+    /// Not in the next ten days.
+    case notVisible
+    /// Without a location or a connection.
+    case unknown
 }
 
 extension Orbit {
@@ -45,14 +72,34 @@ extension Orbit {
             }
             while isAboveMinimum(date - 10), date > start - 600 { date -= 10 }
             var points: [SpaceStationPass.Point] = []
+            var (hiddenStart, hiddenEnd) = (points, points)
+            var (comesOutOfShadow, entersShadow) = (false, false)
             while isAboveMinimum(date) {
                 let position = observedPosition(from: location, at: date)
+                let point = SpaceStationPass.Point(
+                    date: date,
+                    azimuth: position.azimuth,
+                    elevation: position.elevation
+                )
                 if position.isVisible {
-                    points.append(.init(date: date, azimuth: position.azimuth, elevation: position.elevation))
+                    points.append(point)
+                } else if points.isEmpty {
+                    hiddenStart.append(point)
+                    comesOutOfShadow = !position.isInSunlight
+                } else {
+                    if hiddenEnd.isEmpty { entersShadow = !position.isInSunlight }
+                    hiddenEnd.append(point)
                 }
                 date += 20
             }
-            if let pass = SpaceStationPass(points), pass.end.date > start { return pass }
+            let pass = SpaceStationPass(
+                points,
+                hiddenStart: hiddenStart,
+                hiddenEnd: hiddenEnd,
+                comesOutOfShadow: comesOutOfShadow,
+                entersShadow: entersShadow
+            )
+            if let pass, pass.end.date > start { return pass }
             date += 60
         }
         return nil

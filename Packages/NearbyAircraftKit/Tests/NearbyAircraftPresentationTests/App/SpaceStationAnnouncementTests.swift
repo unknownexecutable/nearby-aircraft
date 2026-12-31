@@ -101,4 +101,50 @@ struct SpaceStationAnnouncementTests {
             #expect(try #require(phone.spaceStationNotification?.pass).start.date > old.start.date)
         }
     }
+
+    @Test("leads to a page that shows the pass, and the next one after its end")
+    func leadsToPage() throws {
+        try phone.run { [phone] in
+            phone.openApp()
+            phone.app.settings.announcesSpaceStation = true
+            try await phone.wait(5)
+            let pass = try #require(phone.spaceStationNotification?.pass)
+            phone.app.open(.spaceStation)
+            #expect(phone.app.page == .spaceStation)
+
+            var forecasts = phone.app.core.spaceStationForecasts().makeAsyncIterator()
+            guard case .pass(let current) = await forecasts.next() else {
+                Issue.record("There is no pass.")
+                return
+            }
+            // The page knows the location a little less exactly.
+            #expect(abs(current.start.date.timeIntervalSince(pass.start.date)) < 30)
+            // The test would take minutes with all the traffic until then.
+            phone.leaveApp()
+            // Until its end, the pass is calculated again with newer orbits.
+            var following = current
+            while following.start.date < current.end.date + 600, case .pass(let pass) = await forecasts.next() {
+                following = pass
+            }
+            #expect(following.start.date > current.end.date + 600)
+            #expect(phone.date > current.end.date)
+        }
+    }
+
+    @Test("has a page that shows the pass as soon as there is a connection")
+    func waitsForConnection() throws {
+        phone.device.network[.orbits] = .unreachable
+        try phone.run { [phone] in
+            phone.openApp()
+            try await phone.wait(5)
+            var forecasts = phone.app.core.spaceStationForecasts().makeAsyncIterator()
+            #expect(await forecasts.next() == .unknown)
+            phone.device.network[.orbits] = .normal
+            try await phone.wait(60)
+            guard case .pass = await forecasts.next() else {
+                Issue.record("There is no pass.")
+                return
+            }
+        }
+    }
 }

@@ -288,7 +288,7 @@ struct AppChaosTests {
     private func openLink(on phone: SimulatedPhone, _ random: inout SeededGenerator) {
         let aircraft = phone.app.scene.value?.flights.randomElement(using: &random)?.track.address ?? .test
         let links: [DeepLink] = [
-            .radar, .nearby, .alerts, .dayPicture, .sounds, .photos, .sight(nil), .sight(aircraft),
+            .radar, .nearby, .alerts, .dayPicture, .sounds, .photos, .spaceStation, .sight(nil), .sight(aircraft),
             .aircraft(aircraft), .card("B738"),
         ]
         if let link = links.randomElement(using: &random) {

@@ -97,7 +97,7 @@ extension PhoneServices {
                 group: NotificationKind.spaceStation.rawValue,
                 title: String(localized: "The Space Station is about to pass"),
                 body: String(localized: "Look \(direction) at \(time). It rises to \(elevation)°."),
-                link: .nearby,
+                link: .spaceStation,
                 date: date
             )
         )

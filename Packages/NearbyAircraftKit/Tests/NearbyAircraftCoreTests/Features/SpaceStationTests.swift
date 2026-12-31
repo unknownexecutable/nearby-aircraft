@@ -116,4 +116,23 @@ struct SpaceStationTests {
             }
         }
     }
+
+    @Test("has a way that begins and ends near the horizon, also where it leads through the shadow of the Earth")
+    func findsHiddenWay() throws {
+        var shadowCount = 0
+        for (index, expected) in reference.passes.enumerated() {
+            let start = Date(timeIntervalSince1970: expected.start)
+            guard let pass = orbit.nextVisiblePass(over: expected.location, after: start) else { continue }
+            let way = pass.hiddenStart + pass.points + pass.hiddenEnd
+            #expect(way[0].elevation < 13, "case \(index)")
+            #expect(way[way.count - 1].elevation < 13, "case \(index)")
+            #expect(zip(way, way.dropFirst()).allSatisfy { abs($1.date.timeIntervalSince($0.date) - 20) < 0.001 })
+            // It takes more than half an hour through the shadow, and only a few minutes across the sky.
+            #expect(!pass.comesOutOfShadow || !pass.entersShadow, "case \(index)")
+            #expect(!pass.comesOutOfShadow || !pass.hiddenStart.isEmpty, "case \(index)")
+            #expect(!pass.entersShadow || !pass.hiddenEnd.isEmpty, "case \(index)")
+            if pass.comesOutOfShadow || pass.entersShadow { shadowCount += 1 }
+        }
+        #expect(shadowCount > 0)
+    }
 }

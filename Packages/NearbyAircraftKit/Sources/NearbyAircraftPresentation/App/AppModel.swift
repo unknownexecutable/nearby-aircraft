@@ -30,6 +30,8 @@ public final class AppModel {
         /// What the user has just heard, and when it will be quiet.
         case sounds
         case upperAir
+        /// The next pass, and its way across the sky.
+        case spaceStation
         /// The link to the group of the user.
         case invitation
         case alerts

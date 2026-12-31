@@ -57,6 +57,8 @@ struct Orbit: Sendable {
         let elevation: Degrees
         /// From 0 to 360.
         let azimuth: Degrees
+        /// Otherwise, it is in the shadow of the Earth.
+        let isInSunlight: Bool
         /// Whether the satellite is above the horizon and in sunlight while it is dark at the location of the observer.
         let isVisible: Bool
     }
@@ -67,11 +69,13 @@ struct Orbit: Sendable {
         let directionOfSun = sun / sun.length
         let frame = ObserverFrame(at: location, on: date)
         let position = frame.skyPosition(of: satellite)
+        let isInSunlight = Self.isInSunlight(satellite, sun: directionOfSun)
         return ObservedPosition(
             elevation: position.elevation,
             azimuth: position.azimuth,
-            isVisible: position.elevation > 0 && Self.isDark(zenith: frame.zenith, sun: directionOfSun)
-                && Self.isInSunlight(satellite, sun: directionOfSun)
+            isInSunlight: isInSunlight,
+            isVisible: position.elevation > 0 && isInSunlight
+                && Self.isDark(zenith: frame.zenith, sun: directionOfSun)
         )
     }
 

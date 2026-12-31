@@ -126,6 +126,38 @@ extension AircraftCore {
         }
     }
 
+    /// Returns a stream with the next pass of the Space Station over the observed place, and after its end the one that follows.
+    public func spaceStationForecasts() -> AsyncStream<SpaceStationForecast> {
+        environment.stream(of: SpaceStationForecast.self) { [self] send in
+            var delay: Seconds
+            repeat {
+                let forecast = await spaceStationForecast()
+                send(forecast)
+                delay =
+                    switch forecast {
+                    // With a newer orbit, the times change by up to a few minutes. After the end, the page still says for a
+                    // moment that it is over.
+                    case .pass(let pass):
+                        min(3600, max(0, pass.end.date.timeIntervalSince(environment.clock.date)) + 30)
+                    case .notVisible: 3600
+                    case .unknown: 10
+                    }
+            } while (try? await environment.clock.sleep(for: delay)) != nil
+        }
+    }
+
+    private func spaceStationForecast() async -> SpaceStationForecast {
+        var location = inputs.revision.value.observedLocation
+        if location == nil { location = await lastKnownLocation() }
+        guard let location else { return .unknown }
+        do {
+            return try await nextSpaceStationPass(over: location).map { .pass($0) } ?? .notVisible
+        } catch {
+            // The next attempt follows after some seconds.
+            return .unknown
+        }
+    }
+
     /// Loads everything at the same time. Whatever is not available is missing in the result, which is then not complete.
     private func skyConditions(around location: Coordinate) async -> (SkyConditions, isComplete: Bool) {
         async let loadedWeather = Self.result { try await self.weather(near: location) }

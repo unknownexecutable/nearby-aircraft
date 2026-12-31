@@ -142,6 +142,7 @@ Each page is a view that gets everything from a model, so a new look only change
 | Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing`, `EventPicture` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
+| Space Station | `SpaceStationScreen` | `SpaceStationDrawing`, `SkyMap` | `testLinks` |
 | Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |
 | Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial`, `RaceLine` | `testFriendsAndSettings` |
 | Settings | `SettingsScreen`, `RangeSection` | `RangeDial` | `testFriendsAndSettings` |

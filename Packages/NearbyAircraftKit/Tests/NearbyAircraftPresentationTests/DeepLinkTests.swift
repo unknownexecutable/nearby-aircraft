@@ -10,8 +10,8 @@ struct DeepLinkTests {
     @Test("lead to the same place after they have been a URL")
     func areURLs() {
         let links: [DeepLink] = [
-            .radar, .nearby, .alerts, .dayPicture, .sounds, .photos, .sight(nil), .sight(.test), .aircraft(.test),
-            .card("B744"),
+            .radar, .nearby, .alerts, .dayPicture, .sounds, .photos, .spaceStation, .sight(nil), .sight(.test),
+            .aircraft(.test), .card("B744"),
         ]
         for link in links { #expect(DeepLink(link.url) == link) }
         #expect(DeepLink.aircraft(.test).url.absoluteString == "nearbyaircraft://aircraft/a00001")

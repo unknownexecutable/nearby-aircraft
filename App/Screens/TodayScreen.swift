@@ -82,7 +82,7 @@ struct TodayScreen: View {
             EventSection(events: events)
         }
         countdowns(in: scene, after: time)
-        if let sky { SkySection(sky: sky) }
+        if let sky { SkySection(sky: sky, date: model.clock.date(of: time)) }
         let flights = scene.nearbyFlights(at: time)
         Section("Aircraft") {
             if flights.isEmpty { Text("No aircraft within \(model.settings.units.text(limit: scene.area.radius))") }
@@ -138,13 +138,26 @@ struct TodayScreen: View {
 
 private struct SkySection: View {
     let sky: SkyConditions
+    let date: Date
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let units = model.settings.units
         Section("Sky") {
             ValueRow("Clouds above sea level", sky.cloudBase.map(units.text(length:)))
-            ValueRow("Space Station", sky.spaceStationPass?.start.date.formatted(.dateTime.weekday().hour().minute()))
+            if let pass = sky.spaceStationPass {
+                Button {
+                    model.page = .spaceStation
+                } label: {
+                    LabeledContent("Space Station") {
+                        if (pass.start.date...pass.end.date).contains(date) {
+                            Text("Look up now").foregroundStyle(Color(.flash))
+                        } else {
+                            Text(pass.start.date, format: .dateTime.weekday().hour().minute())
+                        }
+                    }
+                }
+            }
             if let track = sky.militaryAircraft {
                 Button {
                     model.page = .aircraft(track.address)

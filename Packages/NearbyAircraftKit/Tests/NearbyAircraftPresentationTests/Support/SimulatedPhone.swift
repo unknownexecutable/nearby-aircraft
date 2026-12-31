@@ -225,6 +225,7 @@ final class SimulatedPhone {
                 }
             }
         case .sounds: return startTask { _ = await core.heardAircraft() }
+        case .spaceStation: return startTask { for await _ in core.spaceStationForecasts() {} }
         case .photos:
             let photos = app.photos
             // Every photo has a view of its own.

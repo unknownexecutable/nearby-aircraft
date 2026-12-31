@@ -30,6 +30,7 @@
 		F82964FCB5B2EDAF0C2BDCE8 /* RangeSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA59CCB2FD05A77CF2498FB /* RangeSection.swift */; };
 		1722760DECE823106EF5644A /* AppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFBEAF0996B3C8521A7C53EA /* AppTests.swift */; };
 		1A283607D9A8C8B0EB499ED4 /* UpperAirScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFEB98D344FA8857558887C1 /* UpperAirScreen.swift */; };
+		37818BDDA0665BE5C8B1AF16 /* SpaceStationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D97354C69880CA122B919F /* SpaceStationScreen.swift */; };
 		1B4C6830E70D3CA16649941A /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7598DB32DD56819EDFC5F47 /* PhotoLibrary.swift */; };
 		1CEEDF5E7E806C3AF2717E63 /* Color+LineDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFC7FF11B163C98218147A0 /* Color+LineDrawing.swift */; };
 		8286114819FF135BFD1B7E8D /* LineDrawing+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DB8FBCE875056465B036CB /* LineDrawing+SwiftUI.swift */; };
@@ -82,6 +83,7 @@
 		5B63CCA9993668432B9E5D90 /* AlertsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 387FF719CB7EEB4F70D1E624 /* AlertsScreen.swift */; };
 		5C4B27911F8E2F1EF39BF2ED /* PhoneServices+Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 749F998C24ECDD57F3355A77 /* PhoneServices+Motion.swift */; };
 		5C9AECA21E5A0B30296D4F79 /* UpperAirScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFEB98D344FA8857558887C1 /* UpperAirScreen.swift */; };
+		2A22ECD55A09341AA93F45AB /* SpaceStationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D97354C69880CA122B919F /* SpaceStationScreen.swift */; };
 		5E704A6517260304FDF2DB99 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 59F5A71C06B8465AE4480E9D /* Localizable.xcstrings */; };
 		5EF591BD3107D41220C90FEE /* ScreenContents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B743D27B7012FF215D8C262B /* ScreenContents.swift */; };
 		5F2B832A4E7E7BAF91D35339 /* ReceptionLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59C97771364D901AC820D43 /* ReceptionLabels.swift */; };
@@ -437,6 +439,7 @@
 		FECE5759664A778F39035BA3 /* Messages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Messages.swift; sourceTree = "<group>"; };
 		FFBEAF0996B3C8521A7C53EA /* AppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTests.swift; sourceTree = "<group>"; };
 		FFEB98D344FA8857558887C1 /* UpperAirScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpperAirScreen.swift; sourceTree = "<group>"; };
+		F3D97354C69880CA122B919F /* SpaceStationScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceStationScreen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -575,6 +578,7 @@
 			isa = PBXGroup;
 			children = (
 				FFEB98D344FA8857558887C1 /* UpperAirScreen.swift */,
+				F3D97354C69880CA122B919F /* SpaceStationScreen.swift */,
 			);
 			path = Air;
 			sourceTree = "<group>";
@@ -1158,6 +1162,7 @@
 				2708EFC7E5D9BB703B0009DC /* StopFollowingIntent.swift in Sources */,
 				3D4FCFA0A3A5B924B5DA7A77 /* TodayScreen.swift in Sources */,
 				1A283607D9A8C8B0EB499ED4 /* UpperAirScreen.swift in Sources */,
+				37818BDDA0665BE5C8B1AF16 /* SpaceStationScreen.swift in Sources */,
 				A0CBAADB9278D28D9299C702 /* UserLocation+CoreLocation.swift in Sources */,
 				ED83F5BA21294A370542D7C2 /* ValueRow.swift in Sources */,
 				D797B56884282A6E4A316D3F /* VisualSearch.swift in Sources */,
@@ -1284,6 +1289,7 @@
 				0E24E6CDBA37237A0B532BF6 /* StopFollowingIntent.swift in Sources */,
 				6DEDB591B82599B99CABE285 /* TodayScreen.swift in Sources */,
 				5C9AECA21E5A0B30296D4F79 /* UpperAirScreen.swift in Sources */,
+				2A22ECD55A09341AA93F45AB /* SpaceStationScreen.swift in Sources */,
 				8AD82E8CA07CB75E3E3B6049 /* UserLocation+CoreLocation.swift in Sources */,
 				7650C9CDC96E618E2A019C80 /* ValueRow.swift in Sources */,
 				3E2476CC88D17E1B835EBAB2 /* VisualSearch.swift in Sources */,

@@ -110,6 +110,7 @@ private struct PageView: View {
         case .photos: PhotosScreen()
         case .sounds: SoundScreen()
         case .upperAir: UpperAirScreen()
+        case .spaceStation: SpaceStationScreen()
         case .invitation: InvitationScreen()
         case .alerts: AlertsScreen()
         case .settings: SettingsScreen()
@@ -123,7 +124,7 @@ extension AppModel.Page {
         switch self {
         case .aircraft, .airport, .mapFilter, .recordings: [.medium, .large]
         case .invitation: [.fraction(0.72), .large]
-        case .card, .sighting, .dayPicture, .photos, .sounds, .upperAir, .alerts, .settings: [.large]
+        case .card, .sighting, .dayPicture, .photos, .sounds, .upperAir, .spaceStation, .alerts, .settings: [.large]
         }
     }
 

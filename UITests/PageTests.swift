@@ -180,7 +180,9 @@ final class PageTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Rule"].waitForExistence(timeout: 10))
         attachScreenshot(named: "Rule")
         closePage(in: app)
-        for (link, title) in [("sounds", "Sound"), ("card/B738", "Boeing 737-800")] {
+        for (link, title) in [
+            ("sounds", "Sound"), ("station", "Space Station"), ("card/B738", "Boeing 737-800"),
+        ] {
             try open(link, in: app, waitingFor: app.navigationBars[title])
             attachScreenshot(named: title, after: 3)
             closePage(in: app)
