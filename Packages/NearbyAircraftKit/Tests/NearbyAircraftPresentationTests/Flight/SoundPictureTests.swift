@@ -49,13 +49,13 @@ struct SoundPictureTests {
     @Test("arrives at the user exactly at the end, and at the ground only after some time")
     func arrives() throws {
         #expect(wave(at: 0.3) == nil)
-        let wave = try #require(wave(at: 1))
+        let last = try #require(wave(at: 1))
         let user = try #require(
             SoundPicture(of: heard).drawing(at: 1).shapes.first { $0.color == .ink && $0.style == .silhouette }
         )
         let x = user.elements.compactMap(\.end).map(\.x)
         let userX = (try #require(x.min()) + #require(x.max())) / 2
-        #expect(abs(wave.center.x + wave.radius - userX) < 0.5)
+        #expect(abs(last.center.x + last.radius - userX) < 0.5)
     }
 
     @Test("shows how far the aircraft has flown in the meantime")

@@ -20,9 +20,9 @@ struct BeamTurnTests {
         #expect(held.direction == direction)
         #expect(held.lead == 0)
         for _ in 0..<9 { turn.turn(by: 50) }
-        let state = try #require(state(after: 3))
-        #expect(abs(state.lead - 75) < 1e-9)
-        #expect(abs(signedDegrees(state.direction - direction - 90)) < 1e-6)
+        let turned = try #require(state(after: 3))
+        #expect(abs(turned.lead - 75) < 1e-9)
+        #expect(abs(signedDegrees(turned.direction - direction - 90)) < 1e-6)
     }
 
     @Test("reaches neither the past nor farther than the predictions")
@@ -60,10 +60,10 @@ struct BeamTurnTests {
         var last = try #require(state(after: 12.3))
         #expect(abs(last.count - turns) < 1e-9)
         for part in stride(from: 0.002, to: 1, by: 0.002) {
-            let state = try #require(state(after: 12.3 + part * duration))
-            #expect(state.count <= last.count)
-            #expect(abs(signedDegrees(state.direction - last.direction)) < 10)
-            last = state
+            let next = try #require(state(after: 12.3 + part * duration))
+            #expect(next.count <= last.count)
+            #expect(abs(signedDegrees(next.direction - last.direction)) < 10)
+            last = next
         }
         let end = try #require(turn.returnDate)
         #expect(abs(end.timeIntervalSince(Self.start) - 12.3 - duration) < 1e-6)

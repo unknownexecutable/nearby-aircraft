@@ -98,9 +98,9 @@ struct FlightRouteTests {
     @Test("has no arrival time while the aircraft is on the ground")
     func handlesGround() throws {
         let route = try route("LGB", "OAK", "AUS")
-        let leg = try #require(leg(of: route, at: route.stops[0].coordinate, heading: 90) { $0.altitude = .ground })
-        #expect(leg.destination.iata == "OAK")
-        #expect(leg.arrivalTime == nil)
+        let first = try #require(leg(of: route, at: route.stops[0].coordinate, heading: 90) { $0.altitude = .ground })
+        #expect(first.destination.iata == "OAK")
+        #expect(first.arrivalTime == nil)
     }
 
     @Test("has at least two stops")
