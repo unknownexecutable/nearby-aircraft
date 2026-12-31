@@ -26,7 +26,15 @@ struct SpotterLogScreen: View {
             }
             Section("All types") {
                 let maximum = types.map(\.count).max() ?? 1
-                ForEach(types) { TypeCountRow(entry: $0, maximum: maximum) }
+                ForEach(types) { entry in
+                    Button {
+                        model.page = .card(entry.type)
+                    } label: {
+                        TypeCountRow(entry: entry, maximum: maximum)
+                    }
+                    // Of a few types, the app only knows the code.
+                    .disabled(Atlas.bundled.aircraftType(entry.type) == nil)
+                }
             }
         }
         .navigationTitle("Log")

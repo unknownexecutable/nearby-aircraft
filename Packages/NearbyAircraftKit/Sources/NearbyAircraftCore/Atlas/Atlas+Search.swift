@@ -9,6 +9,8 @@ extension Atlas {
         public let name: String
 
         public var id: ShortCode { icao }
+        /// How controllers call it, such as `SPEEDBIRD`. `nil` if the app does not know it.
+        public var radioName: String? { Airlines.telephonyName(of: icao) }
 
         static let columns = "icao, iata, name"
 

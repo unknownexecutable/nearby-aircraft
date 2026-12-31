@@ -30,7 +30,15 @@ struct FriendsScreen: View {
                         }
                     }
                     if !model.friends.news.isEmpty {
-                        Section("Found by friends") { ForEach(model.friends.news) { NewsRow(news: $0) } }
+                        Section("Found by friends") {
+                            ForEach(model.friends.news) { news in
+                                Button {
+                                    model.page = news.types.first.map { .card($0.code) }
+                                } label: {
+                                    NewsRow(news: news)
+                                }
+                            }
+                        }
                     }
                     WatchTogetherSection()
                     MembershipSection()

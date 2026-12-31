@@ -124,3 +124,12 @@ extension AppModel {
         return senders.map(\.name)
     }
 }
+
+extension DailyTarget {
+    /// Returns where the target leads: to an aircraft with which the user can reach it, or to the card of its type.
+    /// - Parameter view: When the user can reach it next.
+    public func page(_ view: UpcomingView?) -> AppModel.Page? {
+        if solution == nil, let view { return .aircraft(view.id) }
+        return if case .type(let type) = goal { .card(type) } else { nil }
+    }
+}

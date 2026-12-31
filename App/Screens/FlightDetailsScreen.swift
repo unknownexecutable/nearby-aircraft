@@ -1,4 +1,3 @@
-import Charts
 import NearbyAircraftCore
 import NearbyAircraftPresentation
 import SwiftUI
@@ -64,7 +63,7 @@ struct FlightDetailsScreen: View {
         // The header shows it.
         case .found, .notApplicable, .notFound, .implausible: EmptyView()
         }
-        if details.history.count > 1 { HistorySections(history: details.history, clock: model.clock, units: units) }
+        if details.history.count > 1 { HistorySection(history: details.history, clock: model.clock, units: units) }
         AircraftSection(track: track, details: details)
         PositionSection(track: track, reception: details.reception, time: time, units: units)
         if let air = model.upperAir.value, air.isKnown(at: track.position), let altitude = track.altitude.feet {
@@ -98,11 +97,13 @@ struct FlightDetailsScreen: View {
     @ViewBuilder
     private var followButton: some View {
         if let track = details?.track {
-            if model.isFollowing(address) {
-                Button("Stop following", systemImage: "bell.slash") { Task { await model.stopFollowing() } }
-            } else {
-                Button("Follow", systemImage: "bell") { Task { await model.follow(track.address) } }
+            // One button for both, so that one symbol turns into the other.
+            let isFollowed = model.isFollowing(track.address)
+            Button(isFollowed ? "Stop following" : "Follow", systemImage: isFollowed ? "bell.slash" : "bell") {
+                Task { if isFollowed { await model.stopFollowing() } else { await model.follow(track.address) } }
             }
+            .contentTransition(.symbolEffect(.replace))
+            .sensoryFeedback(.success, trigger: isFollowed) { _, isFollowed in isFollowed }
         }
     }
 
@@ -210,50 +211,6 @@ private struct AircraftSection: View {
             ValueRow("Registration", track.registration.string)
             ValueRow("Registered in", details.country.flatMap(countryName))
             ValueRow("Address", track.address.digits.uppercased())
-        }
-    }
-}
-
-private struct HistorySections: View {
-    let history: [HistoryPoint]
-    let clock: CoreClock
-    let units: UnitSystem
-
-    private struct ChartPoint: Identifiable {
-        let date: Date
-        let value: Double
-
-        var id: Date { date }
-    }
-
-    var body: some View {
-        let altitudes = history.compactMap { $0.altitude.isGround ? 0 : $0.altitude.feet }
-        let heights = LineDrawing.Color.heights(from: altitudes.min() ?? 0, to: altitudes.max() ?? 0)
-        chart("Altitude in the last half hour", heights) { point in
-            point.altitude.isGround ? 0 : point.altitude.feet.map { units.length($0).value }
-        }
-        chart("Speed in the last half hour", [.phosphor, .flash]) { units.speed($0.groundSpeed).value }
-    }
-
-    /// - Parameters:
-    ///   - colors: From the lowest value to the highest one.
-    ///   - value: Returns `nil` for a point without a known value.
-    private func chart(
-        _ title: LocalizedStringKey,
-        _ colors: [LineDrawing.Color],
-        value: (HistoryPoint) -> Double?
-    ) -> some View {
-        let points = history.compactMap { point in
-            value(point).map { ChartPoint(date: clock.date(of: point.timestamp), value: $0) }
-        }
-        let gradient = LinearGradient(colors: colors.map { Color($0) }, startPoint: .bottom, endPoint: .top)
-        return Section(title) {
-            Chart(points) { point in
-                LineMark(x: .value("Time", point.date), y: .value("Value", point.value))
-                    .foregroundStyle(gradient)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            }
-            .frame(height: 120)
         }
     }
 }

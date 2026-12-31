@@ -16,3 +16,10 @@ public struct HistoryPoint: Sendable, Hashable {
         hasSatelliteNavigation = track.hasSatelliteNavigation
     }
 }
+
+extension [HistoryPoint] {
+    /// Returns where the aircraft was closest to a moment.
+    public func closest(to timestamp: Timestamp) -> HistoryPoint? {
+        self.min { abs($0.timestamp - timestamp) < abs($1.timestamp - timestamp) }
+    }
+}

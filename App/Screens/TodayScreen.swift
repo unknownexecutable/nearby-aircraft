@@ -109,7 +109,8 @@ struct TodayScreen: View {
         if !passes.isEmpty || !landings.isEmpty || !crossings.isEmpty {
             Section("Soon") {
                 ForEach(crossings) { crossing in
-                    CountdownRow(
+                    SoonRow(
+                        track: crossing.track,
                         title: "\(crossing.track.name) crosses the \(String(localized: crossing.body.name))",
                         date: model.clock.date(of: crossing.time)
                     )
@@ -117,17 +118,38 @@ struct TodayScreen: View {
                 }
                 ForEach(passes) { pass in
                     let direction = pass.position.bearing.compassText
-                    CountdownRow(
+                    SoonRow(
+                        track: pass.track,
                         title: "\(pass.track.name) passes overhead (\(direction))",
                         date: model.clock.date(of: pass.time)
                     )
                 }
                 ForEach(landings) { landing in
-                    CountdownRow(
+                    SoonRow(
+                        track: landing.track,
                         title: "\(landing.track.name) lands at \(landing.runway)",
                         date: model.clock.date(of: landing.time)
                     )
                 }
+            }
+        }
+    }
+}
+
+/// What an aircraft will do soon. A tap opens its page.
+private struct SoonRow: View {
+    let track: Track
+    let title: LocalizedStringResource
+    let date: Date
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button {
+            model.page = .aircraft(track.address)
+        } label: {
+            HStack(spacing: 12) {
+                AircraftSymbolView(track: track)
+                CountdownRow(title: title, date: date)
             }
         }
     }
@@ -274,12 +296,19 @@ private struct TargetSection: View {
             Section("Goals for today") {
                 HStack(alignment: .top, spacing: 8) {
                     ForEach(targets) { target in
-                        VStack {
-                            CardView(target, units: model.settings.units)
-                            status(of: target).font(.caption).multilineTextAlignment(.center)
+                        let view = model.upcomingView(for: target, after: time)
+                        let page = target.page(view)
+                        Button {
+                            model.page = page
+                        } label: {
+                            VStack {
+                                CardView(target, units: model.settings.units)
+                                status(of: target, view).font(.caption).multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity)
                         }
-                        .frame(maxWidth: .infinity)
-                        .accessibilityElement(children: .combine)
+                        .buttonStyle(.yielding)
+                        .disabled(page == nil)
                     }
                 }
             }
@@ -287,10 +316,10 @@ private struct TargetSection: View {
     }
 
     @ViewBuilder
-    private func status(of target: DailyTarget) -> some View {
+    private func status(of target: DailyTarget, _ view: UpcomingView?) -> some View {
         if let solution = target.solution {
             Label(solution, systemImage: "checkmark")
-        } else if let view = model.upcomingView(for: target, after: time) {
+        } else if let view {
             let direction = view.position.azimuth.compassText
             if view.time > time {
                 Text("\(view.timeText(model.clock)), \(direction)")

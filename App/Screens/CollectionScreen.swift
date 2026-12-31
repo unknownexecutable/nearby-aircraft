@@ -213,15 +213,13 @@ private struct VisitorLinks: View {
     var body: some View {
         VStack(spacing: 0) {
             NavigationLink {
-                VisitorScreen(title: "Airlines", visitors: collection.airlines) {
-                    Atlas.bundled.airline(icao: $0)?.name
-                }
+                VisitorScreen(title: "Airlines", visitors: collection.airlines) { AirlineLabel(code: $0) }
             } label: {
                 CountRow(name: "Airlines", count: collection.airlines.count)
             }
             Divider()
             NavigationLink {
-                VisitorScreen(title: "Countries", visitors: collection.countries) { countryName($0.string) }
+                VisitorScreen(title: "Countries", visitors: collection.countries) { CountryLabel(code: $0.string) }
             } label: {
                 CountRow(name: "Countries", count: collection.countries.count)
             }
@@ -246,21 +244,56 @@ private struct CountRow: View {
     }
 }
 
-/// The airlines or countries whose aircraft have been here.
-private struct VisitorScreen: View {
+/// The airlines or countries whose aircraft have been here, and since when.
+private struct VisitorScreen<VisitorLabel: View>: View {
     let title: LocalizedStringKey
     let visitors: [CollectionOverview.Visitor]
-    /// Returns `nil` if the code has no name.
-    let name: (ShortCode) -> String?
+    @ViewBuilder let label: (ShortCode) -> VisitorLabel
 
     var body: some View {
-        List(visitors) { visitor in
-            LabeledContent(
-                name(visitor.code) ?? visitor.code.string,
-                value: visitor.date.formatted(date: .abbreviated, time: .omitted)
-            )
+        List {
+            Section {
+                ForEach(visitors) { visitor in
+                    LabeledContent {
+                        Text(visitor.date, format: .dateTime.month().day().year()).monospacedDigit()
+                    } label: {
+                        label(visitor.code)
+                    }
+                }
+            } header: {
+                Text("First time here").frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(.background))
         .navigationTitle(title)
+    }
+}
+
+/// An airline, and how controllers call it.
+private struct AirlineLabel: View {
+    let code: ShortCode
+
+    var body: some View {
+        let airline = Atlas.bundled.airline(icao: code)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: airline?.name ?? code.string)
+            if let radioName = airline?.radioName {
+                Text("On the radio: \(radioName)").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct CountryLabel: View {
+    /// The two-letter ISO code.
+    let code: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let flag = countryFlag(code) { Text(verbatim: flag).font(.title2).accessibilityHidden(true) }
+            Text(verbatim: countryName(code) ?? code)
+        }
     }
 }
 

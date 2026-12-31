@@ -185,6 +185,13 @@ struct CollectionModelTests {
             #expect(view(.type("B738"))?.time == now, "It is already in view.")
             #expect(view(.feature(.fourEngines))?.track.type == "B744")
             #expect(view(.type("A388")) == nil)
+            // Where a tap on its card leads.
+            func page(_ goal: DailyTarget.Goal, _ view: UpcomingView?) -> AppModel.Page? {
+                DailyTarget(goal: goal, difficulty: .medium).page(view)
+            }
+            #expect(page(.feature(.fourEngines), view(.type("B744"))) == .aircraft(AircraftAddress(rawValue: 0xA00001)))
+            #expect(page(.type("A388"), nil) == .card("A388"))
+            #expect(page(.feature(.helicopter), nil) == nil, "There is nothing to show.")
         }
     }
 }

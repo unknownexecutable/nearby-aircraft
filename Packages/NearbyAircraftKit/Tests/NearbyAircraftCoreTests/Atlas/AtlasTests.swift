@@ -294,6 +294,7 @@ struct AtlasTests {
         #expect(atlas.airlines(matching: SearchQuery("southwest"), limit: 5).first?.airline.icao == "SWA")
         #expect(atlas.airlines(matching: SearchQuery("dl"), limit: 5).contains { $0.airline.icao == "DAL" })
         #expect(atlas.airline(icao: "BAW")?.name == "British Airways")
+        #expect(atlas.airline(icao: "BAW")?.radioName == "SPEEDBIRD")
         #expect(atlas.airline(icao: "BA") == nil)
         #expect(atlas.airlines(iata: "UA").contains { $0.icao == "UAL" })
     }
