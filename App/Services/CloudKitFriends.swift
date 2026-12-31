@@ -216,7 +216,7 @@ actor CloudKitFriends: FriendCloud {
 
 extension CKOperation.Configuration {
     fileprivate static var prompt: CKOperation.Configuration {
-        var configuration = CKOperation.Configuration()
+        let configuration = CKOperation.Configuration()
         configuration.qualityOfService = .userInitiated
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 20
