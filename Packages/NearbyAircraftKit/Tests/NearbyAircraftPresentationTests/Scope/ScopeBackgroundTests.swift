@@ -132,7 +132,8 @@ struct ScopeBackgroundTests {
             #expect(!frame.intersects(background.layout.leadingCaption))
             #expect(!frame.intersects(background.layout.trailingCaption))
         }
-        #expect(frames.map(\.height).max() == 10.8)
+        let largestHeight: CGFloat = 10.8
+        #expect(frames.map(\.height).max() == largestHeight)
     }
 
     @Test("has range rings at round distances", arguments: zip(UnitSystem.allCases, [5.0, 9.26 / 1.852, 5 / 1.15078]))

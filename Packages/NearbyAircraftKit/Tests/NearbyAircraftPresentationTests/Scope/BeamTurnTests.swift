@@ -15,9 +15,10 @@ struct BeamTurnTests {
 
     @Test("stays where the finger holds it, and winds the sky forward by a minute with every turn")
     mutating func winds() throws {
-        let direction = ScopeDisplay.beamDirection(at: Self.start)
-        #expect(try #require(state(after: 2)).direction == direction)
-        #expect(try #require(state(after: 2)).lead == 0)
+        let direction: Degrees = ScopeDisplay.beamDirection(at: Self.start)
+        let held = try #require(state(after: 2))
+        #expect(held.direction == direction)
+        #expect(held.lead == 0)
         for _ in 0..<9 { turn.turn(by: 50) }
         let state = try #require(state(after: 3))
         #expect(abs(state.lead - 75) < 1e-9)

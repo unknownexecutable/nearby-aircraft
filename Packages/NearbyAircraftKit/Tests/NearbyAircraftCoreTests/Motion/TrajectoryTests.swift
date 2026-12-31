@@ -336,7 +336,8 @@ struct TrajectoryTests {
         let trajectory = trajectory { $0.position = LocalPoint(x: -8, y: 3) }
         #expect(abs(trajectory.closestDistance(within: 360) - 3) < 1e-9)
         #expect(abs(trajectory.closestDistance(within: 60) - 5) < 1e-9)
-        #expect(trajectory.closestDistance(within: 0) == hypot(8, 3))
+        let distance: NauticalMiles = hypot(8, 3)
+        #expect(trajectory.closestDistance(within: 0) == distance)
     }
 
     // MARK: Correction
