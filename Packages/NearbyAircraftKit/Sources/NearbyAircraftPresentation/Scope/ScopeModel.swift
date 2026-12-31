@@ -18,6 +18,10 @@ public final class ScopeModel {
     private var screen: ScopeLayout.Screen?
     @ObservationIgnored private var baseMap: BaseMap?
     @ObservationIgnored private var backgroundTask: Task<Void, Never>?
+    /// The beam in the hand of the user, or the last time they had it.
+    private var turn: BeamTurn?
+    /// Where the finger was last, as seen from the antenna.
+    @ObservationIgnored private var fingerDirection: Degrees?
 
     init(core: AircraftCore, settings: AppSettings) {
         self.core = core
@@ -93,16 +97,56 @@ public final class ScopeModel {
         awaited: Set<AircraftAddress>
     ) -> ScopeSnapshot? {
         background.map { background in
-            ScopeSnapshot(
+            let turn = turn?.state(at: core.environment.clock.date(of: time))
+            let time = time + (turn?.lead ?? 0)
+            return ScopeSnapshot(
                 background: background,
                 scene: core.scene.value,
                 time: time,
                 date: core.environment.clock.date(of: time),
                 highlighted: highlighted,
-                awaited: awaited
+                awaited: awaited,
+                turn: turn
             )
         }
     }
+
+    // MARK: Turning the beam
+
+    /// The user turns the beam with a finger.
+    ///
+    /// - Parameter start: Where the finger has touched the screen.
+    public func turnBeam(from start: CGPoint, to point: CGPoint) {
+        guard let center, let background else { return }
+        let direction = atan2(point.x - center.x, center.y - point.y) / radiansPerDegree
+        defer { fingerDirection = direction }
+        if let last = fingerDirection {
+            turn?.turn(by: signedDegrees(direction - last))
+        } else if hypot(start.x - center.x, start.y - center.y) > 30, start.y < background.layout.lowerArea.minY {
+            // Closer to the antenna, every movement would be a large turn.
+            let clock = core.environment.clock
+            let validity = (core.scene.value?.timestamp).map { $0 + SkyScene.validity - clock.now } ?? 0
+            turn = BeamTurn(
+                at: clock.date,
+                count: turn?.state(at: clock.date)?.count ?? 0,
+                maximumLead: min(300, validity)
+            )
+        }
+    }
+
+    /// The user has put a second finger on the screen, or lifted the only one.
+    public func letGoOfBeam(isFingerLifted: Bool = true) {
+        turn?.letGo(at: core.environment.clock.date)
+        if isFingerLifted { fingerDirection = nil }
+    }
+
+    public var isBeamHeld: Bool { turn?.isHeld == true }
+
+    /// How often the user has turned the beam.
+    public var turnCount: Double { isBeamHeld ? turn?.count ?? 0 : 0 }
+
+    /// Whether the predictions do not reach farther.
+    public var isBeamAtEnd: Bool { isBeamHeld && turn?.isAtEnd == true }
 
     private var contents: ScopeBackground.Contents? {
         guard let screen, screen.size.width > 1, let area = core.scene.value?.area else { return nil }

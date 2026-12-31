@@ -18,6 +18,8 @@ public struct AppSettings: Sendable, Equatable {
     public var listeningPlace = ListeningPlace.outdoors
     /// Whether the sight shows what the camera sees.
     public var usesCamera = true
+    /// Whether the user knows that they can turn the beam.
+    var hasTurnedBeam = false
 }
 
 extension AppSettings {
@@ -37,7 +39,7 @@ extension AppSettings: Codable {
     private enum CodingKeys: CodingKey {
         case units, fixedLocation, radius, includesGroundTraffic, recordedHours, mapFilter, keepsScreenOn
         case announcesSpaceStation, announcesNewTypes, announcesDay, showsSunCrossings, listeningPlace
-        case receiverAddress, usesCamera
+        case receiverAddress, usesCamera, hasTurnedBeam
     }
 
     /// A value that is missing or that this version of the app does not support keeps its default. The others remain.
@@ -58,6 +60,7 @@ extension AppSettings: Codable {
         showsSunCrossings = value(.showsSunCrossings) ?? showsSunCrossings
         listeningPlace = value(.listeningPlace) ?? listeningPlace
         usesCamera = value(.usesCamera) ?? usesCamera
+        hasTurnedBeam = value(.hasTurnedBeam) ?? hasTurnedBeam
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -76,5 +79,6 @@ extension AppSettings: Codable {
         try container.encode(showsSunCrossings, forKey: .showsSunCrossings)
         try container.encode(listeningPlace, forKey: .listeningPlace)
         try container.encode(usesCamera, forKey: .usesCamera)
+        try container.encode(hasTurnedBeam, forKey: .hasTurnedBeam)
     }
 }

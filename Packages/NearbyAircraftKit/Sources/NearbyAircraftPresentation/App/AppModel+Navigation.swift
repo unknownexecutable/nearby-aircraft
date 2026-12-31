@@ -79,6 +79,20 @@ extension AppModel {
         if let address = scope.renderer.aircraft(at: point) { page = .aircraft(address) }
     }
 
+    /// The user turns the beam of the scope with a finger.
+    public func turnBeam(from start: CGPoint, to point: CGPoint) {
+        guard introduction == nil else { return }
+        scope.turnBeam(from: start, to: point)
+        if scope.turnCount > 0.3, !settings.hasTurnedBeam { settings.hasTurnedBeam = true }
+    }
+
+    /// Whether to tell the user that they can turn the beam. Before that, they should have seen an aircraft.
+    public var showsBeamHint: Bool {
+        !settings.hasTurnedBeam && introduction == nil && scope.isReady && collection?.seenCount ?? 0 > 0
+    }
+
+    public func dismissBeamHint() { settings.hasTurnedBeam = true }
+
     /// Searches everywhere, as if the user had typed the text and submitted it.
     public func search(for text: String) async {
         show(.search)

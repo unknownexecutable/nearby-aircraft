@@ -48,7 +48,7 @@ struct DataBlocks {
             obstacles: [
                 layout.leadingCaption, layout.trailingCaption,
                 CGRect(origin: viewport.center, size: .zero).insetBy(dx: -9, dy: -9),
-            ],
+            ] + (snapshot.turn == nil ? [] : [TurnDial.textArea(around: viewport.center)]),
             avoiding: snapshot.background.nameFrames,
             in: viewport.bounds
         )

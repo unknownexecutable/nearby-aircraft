@@ -33,6 +33,7 @@ public struct ScopeFrame: Sendable {
         echoes.add(display.echoes(in: viewport), latest: latest, to: &drawing)
         echoes.mark(latest.filter { snapshot.awaited.contains($0.track.address) }, in: &drawing)
         blocks.add(to: &drawing)
+        if let turn = snapshot.turn { TurnDial(turn: turn).add(around: viewport.center, to: &drawing) }
         self.drawing = drawing
         targets = blocks.targets
     }

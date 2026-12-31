@@ -18,7 +18,8 @@ private struct MovingCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        let interval = reducesMotion ? 1 : model.minimumFrameInterval ?? 1 / 60
+        // What the user moves with their own finger follows it in any case.
+        let interval = reducesMotion && !model.scope.isBeamHeld ? 1 : model.minimumFrameInterval ?? 1 / 60
         TimelineView(.animation(minimumInterval: interval, paused: model.isSightShown)) { timeline in
             if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
                 let background = snapshot.background
@@ -54,9 +55,9 @@ private struct SurroundCanvas: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+        TimelineView(.periodic(from: .now, by: model.scope.isBeamHeld ? 0.1 : 0.5)) { timeline in
             if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
-                let captions = captions(for: snapshot.background, at: timeline.date)
+                let captions = captions(for: snapshot.background, at: snapshot.date)
                 Canvas { @Sendable [renderer = model.scope.renderer] context, _ in
                     context.draw(renderer.surround(of: snapshot, captions))
                 }

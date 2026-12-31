@@ -4,6 +4,8 @@ import SwiftUI
 /// The radar around the user.
 struct ScopeScreen: View {
     @Environment(AppModel.self) private var model
+    /// Whether a finger moves over the map.
+    @GestureState private var isTurningBeam = false
 
     private var scope: ScopeModel { model.scope }
 
@@ -27,7 +29,14 @@ struct ScopeScreen: View {
             if model.introduction == nil { controls }
         }
         .overlay(alignment: .top) {
-            if let call = model.scopeCall { ScopeCallView(call: call).padding(.top, scope.captionsHeight + 8) }
+            Group {
+                if let call = model.scopeCall {
+                    ScopeCallView(call: call)
+                } else if model.showsBeamHint {
+                    BeamHint().transition(.blurReplace)
+                }
+            }
+            .padding(.top, scope.captionsHeight + 8)
         }
         .ignoresSafeArea()
         .overlay(alignment: .bottom) {
@@ -36,14 +45,35 @@ struct ScopeScreen: View {
             }
         }
         .animation(.smooth(duration: 0.5), value: model.introduction)
+        .animation(.smooth, value: model.showsBeamHint)
         .toolbarVisibility(model.introduction == nil ? .automatic : .hidden, for: .tabBar)
         .contentShape(.rect)
         .gesture(SpatialTapGesture(coordinateSpace: .global).onEnded { model.openAircraftOnScope(at: $0.location) })
         .simultaneousGesture(
-            MagnifyGesture().onEnded { pinch in
-                if pinch.magnification > 1.2 { scope.zoomIn() } else if pinch.magnification < 0.8 { scope.zoomOut() }
-            }
+            DragGesture(minimumDistance: 12, coordinateSpace: .global)
+                .updating($isTurningBeam) { _, isTurningBeam, _ in isTurningBeam = true }
+                .onChanged { model.turnBeam(from: $0.startLocation, to: $0.location) }
         )
+        // iOS can also end the gesture, for example when a call comes in.
+        .onChange(of: isTurningBeam) { if !isTurningBeam { letGoOfBeam() } }
+        .simultaneousGesture(
+            MagnifyGesture()
+                // The first of the two fingers has seemed to turn the beam.
+                .onChanged { _ in scope.letGoOfBeam(isFingerLifted: false) }
+                .onEnded { pinch in
+                    if pinch.magnification > 1.2 {
+                        scope.zoomIn()
+                    } else if pinch.magnification < 0.8 {
+                        scope.zoomOut()
+                    }
+                }
+        )
+        // One for every five seconds of the sky, and a stronger one for a whole minute.
+        .sensoryFeedback(trigger: Int(scope.turnCount * 12)) { _, count in
+            guard scope.isBeamHeld else { return nil }
+            return count.isMultiple(of: 12) ? .impact(weight: .medium) : .selection
+        }
+        .sensoryFeedback(trigger: scope.isBeamAtEnd) { _, isAtEnd in isAtEnd ? .impact(weight: .heavy) : nil }
         .sensoryFeedback(.selection, trigger: scope.range)
         .onGeometryChange(for: ScopeLayout.Screen.self) { geometry in
             ScopeLayout.Screen(
@@ -58,6 +88,12 @@ struct ScopeScreen: View {
             scope.resize(to: $0)
         }
         .foregroundTask { await scope.run() }
+    }
+
+    private func letGoOfBeam() {
+        let count = scope.turnCount
+        scope.letGoOfBeam()
+        if count > 0 { Haptics.play(.runBack(afterTurns: count)) }
     }
 
     private var controls: some View {
@@ -83,6 +119,24 @@ struct ScopeScreen: View {
         .sensoryFeedback(.selection, trigger: model.isVoiceOn)
         .padding()
         .padding(.bottom, scope.lowerAreaHeight)
+    }
+}
+
+/// Nobody would find out by themselves that the beam can be turned.
+private struct BeamHint: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button {
+            model.dismissBeamHint()
+        } label: {
+            Label("Turn the beam with a finger to look ahead", systemImage: "hand.draw")
+                .font(.subheadline)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive())
     }
 }
 

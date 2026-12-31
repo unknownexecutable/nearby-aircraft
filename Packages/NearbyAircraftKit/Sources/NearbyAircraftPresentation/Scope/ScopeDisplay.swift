@@ -30,6 +30,8 @@ struct ScopeDisplay: Sendable {
     private(set) var hiddenAircraft: Set<AircraftAddress> = []
     private var time: Timestamp?
 
+    init() {}
+
     /// The last echo of each aircraft that the beam has met in its last turn.
     var latestEchoes: [AircraftAddress: Echo] {
         guard let time else { return [:] }
@@ -84,6 +86,77 @@ struct ScopeDisplay: Sendable {
         }
         echoes += newEchoes.sorted { $0.time < $1.time }
     }
+
+    // MARK: The beam in the hand of the user
+
+    /// What the beam has left on the screen when the user has turned it.
+    ///
+    /// They can also turn it back. So it does not matter what was on the screen before.
+    ///
+    /// - Parameter time: Of the sky.
+    init(at time: Timestamp, after turn: BeamTurn.State, in scene: SkyScene?) {
+        self.time = time
+        guard let scene else { return }
+        for flight in scene.flights {
+            for index in 0..<5 {
+                guard let age = Self.turnsSinceContact(with: flight, index, at: time, after: turn),
+                    let point = flight.trajectory.point(at: Self.time(time, turnsAgo: age, turn))
+                else { continue }
+                let distantElevation = scene.groundElevation(near: point.position)
+                guard Self.isAboveHorizon(point, from: scene.groundElevation, over: distantElevation) else {
+                    if index == 0 { hiddenAircraft.insert(flight.id) }
+                    continue
+                }
+                let echoTime = Self.time(time, turnsAgo: age, turn)
+                echoes.append(
+                    Echo(
+                        track: flight.track,
+                        position: point.position,
+                        altitude: point.altitude,
+                        // It fades as if the beam had turned by itself.
+                        time: time - age * Self.turnDuration,
+                        course: [0.0, 10, 20, 30].compactMap { flight.trajectory.point(at: echoTime + $0)?.position },
+                        strength: 0.9
+                    )
+                )
+            }
+        }
+        echoes.sort { $0.time < $1.time }
+    }
+
+    /// Returns the time of the sky when the beam was some turns farther back.
+    private static func time(_ time: Timestamp, turnsAgo age: Double, _ turn: BeamTurn.State) -> Timestamp {
+        let handTurns = min(age, turn.count)
+        // Before that, it has turned by itself.
+        return time - handTurns * BeamTurn.leadPerTurn - (age - handTurns) * turnDuration
+    }
+
+    /// Returns how many turns ago the beam has met an aircraft, or `nil` if that is not known.
+    ///
+    /// - Parameter index: 0 for the last time, and 1 for the time before.
+    private static func turnsSinceContact(
+        with flight: Flight,
+        _ index: Int,
+        at time: Timestamp,
+        after turn: BeamTurn.State
+    ) -> Double? {
+        func bearing(_ age: Double) -> Degrees? {
+            flight.trajectory.point(at: Self.time(time, turnsAgo: age, turn))?.position.bearing
+        }
+        guard let first = bearing(0) else { return nil }
+        var age = Double(index) + compassDegrees(turn.direction - first) / 360
+        // The aircraft moves while the beam turns, so the first guess is not exact.
+        for _ in 0..<6 {
+            guard let bearing = bearing(age) else { return nil }
+            let correction = signedDegrees(turn.direction - bearing - age * 360) / 360
+            age += correction
+            if abs(correction) < 0.002 { return age < 0 ? nil : age }
+        }
+        // It passes the antenna so closely that it is faster than the beam.
+        return nil
+    }
+
+    // MARK: The beam that turns by itself
 
     /// Returns when the beam meets an aircraft between two points in time, from 0 to 1, or `nil` if it does not.
     ///

@@ -136,9 +136,9 @@ Each page is a view that gets everything from a model, so a new look only change
 | Page | View | Drawing | Test |
 | --- | --- | --- | --- |
 | First launch | `WelcomeScreen`, `IntroductionPanel` | `Lettering`, `YearRing` | `AppTests` |
-| Radar | `ScopeScreen`, `ScopeCanvas` | `ScopeRenderer` | `testRadar` |
-| Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `RecordingsScreen` | `Shared/MapDrawing.swift` | `testRadar` |
-| Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing` | `testToday` |
+| Radar | `ScopeScreen`, `ScopeCanvas` | `ScopeRenderer`, `BeamTurn` | `testRadar` |
+| Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `HeightRangeSlider`, `RecordingsScreen` | `Shared/MapDrawing.swift`, `HeightRange` | `testRadar` |
+| Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing`, `EventPicture` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
 | Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |

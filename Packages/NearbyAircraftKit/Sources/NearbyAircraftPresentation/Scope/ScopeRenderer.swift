@@ -17,8 +17,11 @@ public final class ScopeRenderer: Sendable {
 
     public func frame(of snapshot: ScopeSnapshot) -> ScopeFrame {
         state.withLock { state in
-            state.display.advance(to: snapshot.time, date: snapshot.date, in: snapshot.scene)
-            let frame = ScopeFrame(of: state.display, snapshot, blockLayout: &state.blockLayout)
+            if snapshot.turn == nil {
+                state.display.advance(to: snapshot.time, date: snapshot.date, in: snapshot.scene)
+            }
+            let display = Self.turnedDisplay(for: snapshot) ?? state.display
+            let frame = ScopeFrame(of: display, snapshot, blockLayout: &state.blockLayout)
             state.targets = frame.targets
             return frame
         }
@@ -26,7 +29,11 @@ public final class ScopeRenderer: Sendable {
 
     /// Returns what surrounds the map, for the aircraft of the latest frame. Twice a second is enough.
     public func surround(of snapshot: ScopeSnapshot, _ captions: ScopeCaptions) -> LineDrawing {
-        ScopeSurround(of: state.withLock(\.display), snapshot, captions).drawing
+        ScopeSurround(of: Self.turnedDisplay(for: snapshot) ?? state.withLock(\.display), snapshot, captions).drawing
+    }
+
+    private static func turnedDisplay(for snapshot: ScopeSnapshot) -> ScopeDisplay? {
+        snapshot.turn.map { ScopeDisplay(at: snapshot.time, after: $0, in: snapshot.scene) }
     }
 
     /// Returns the aircraft that the user has most likely meant with a tap.

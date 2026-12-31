@@ -1,3 +1,4 @@
+import Foundation
 import NearbyAircraftCore
 
 /// What the user feels when something happens, independent of the framework that plays it.
@@ -72,4 +73,16 @@ extension HapticPattern {
     )
     /// A mark in the ring of the year lights up.
     public static let mark = Self([tap(0.35, 0.8), tap(at: 0.09, 0.5, 0.9), tap(at: 0.2, 0.8, 1)])
+
+    /// The beam runs back to the present, like the dial of an old telephone.
+    public static func runBack(afterTurns count: Double) -> Self {
+        let duration = BeamTurn.returnDuration(afterTurns: count)
+        let tickCount = Int((6 * count).clamped(to: 1...16))
+        let ticks = (1...tickCount).map { index in
+            // The beam gets faster and then slower.
+            let part = 0.5 - sin(asin(1 - 2 * Double(index) / Double(tickCount + 1)) / 3)
+            return tap(at: part * duration, 0.35, 0.7)
+        }
+        return Self(ticks + [tap(at: duration, 0.75, 0.5)])
+    }
 }

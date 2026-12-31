@@ -52,6 +52,50 @@ struct ScopeModelTests {
         }
     }
 
+    @Test("winds the sky forward when the user turns the beam, and comes back when they let go of it")
+    func turnsBeam() throws {
+        try phone.run { [phone] in
+            phone.openApp()
+            try await phone.wait(10)
+            let (app, scope) = (phone.app, phone.app.scope)
+            let center = try #require(scope.center)
+            func point(_ direction: Degrees, distance: Double = 100) -> CGPoint {
+                let angle = direction * radiansPerDegree
+                return CGPoint(x: center.x + distance * sin(angle), y: center.y - distance * cos(angle))
+            }
+            @MainActor
+            func lead() throws -> Seconds {
+                let now = app.clock.now
+                return try #require(app.scopeSnapshot(at: now)).time - now
+            }
+            // Too close to the antenna.
+            for direction in stride(from: 0.0, through: 360, by: 20) {
+                app.turnBeam(from: point(0, distance: 10), to: point(direction, distance: 10))
+            }
+            #expect(!scope.isBeamHeld)
+            #expect(try lead() == 0)
+            scope.letGoOfBeam()
+
+            for direction in stride(from: 90.0, through: 630, by: 20) {
+                app.turnBeam(from: point(90), to: point(direction))
+            }
+            #expect(scope.isBeamHeld)
+            #expect(abs(scope.turnCount - 1.5) < 1e-6)
+            #expect(abs(try lead() - 90) < 1e-6)
+            #expect(app.settings.hasTurnedBeam)
+            #expect(!app.showsBeamHint)
+
+            // The first of two fingers for a pinch.
+            scope.letGoOfBeam(isFingerLifted: false)
+            app.turnBeam(from: point(90), to: point(300))
+            #expect(!scope.isBeamHeld)
+            try await phone.wait(2)
+            #expect(try lead() == 0)
+            let snapshot = try #require(app.scopeSnapshot(at: app.clock.now))
+            #expect(snapshot.turn == nil)
+        }
+    }
+
     @Test("follows the units, the location and the size of the screen")
     func updatesBackground() throws {
         try phone.run { [phone] in

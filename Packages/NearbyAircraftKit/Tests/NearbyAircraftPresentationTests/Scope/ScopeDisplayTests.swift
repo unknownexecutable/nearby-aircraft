@@ -53,6 +53,40 @@ struct ScopeDisplayTests {
         #expect(abs(echo.course[3].x - echo.position.x - 400.0 * 30 / 3600) < 0.01)
     }
 
+    @Test("does not change when the user takes the beam")
+    mutating func beamIsTaken() throws {
+        let scene = scene([(20, 4, .feet(5000)), (3, -20, .feet(5000)), (-20, 8, .feet(5000)), (-9, -9, .feet(5000))])
+        for seconds in stride(from: 0, to: 9.6, by: 0.1) { advance(to: seconds, in: scene) }
+        let date = start.addingTimeInterval(9.5)
+        let state = try #require(BeamTurn(at: date, maximumLead: 300).state(at: date))
+        let taken = ScopeDisplay(at: Timestamp(seconds: 9.5), after: state, in: scene)
+        #expect(taken.latestEchoes.count == 4)
+        for (address, echo) in display.latestEchoes {
+            let other = try #require(taken.latestEchoes[address])
+            #expect(abs(other.time - echo.time) < 0.02)
+            #expect(other.position.distance(to: echo.position) < 0.01)
+        }
+    }
+
+    @Test("shows where the aircraft will be when the user turns the beam")
+    func looksAhead() throws {
+        // Flying east at 400 knots, which is 6.7 miles a minute.
+        let scene = scene([(-20, 5, .feet(5000))])
+        var turn = BeamTurn(at: start, maximumLead: 300)
+        turn.turn(by: 3 * 360 + 40)
+        let state = try #require(turn.state(at: start))
+        let display = ScopeDisplay(at: Timestamp(seconds: state.lead), after: state, in: scene)
+        let echo = try #require(display.latestEchoes.values.first)
+        // Three minutes later, it is north of the user, where the beam has just been.
+        #expect(abs(echo.position.x) < 0.5)
+        #expect(display.echoes.count == 5)
+        // From one turn to the next, it is a minute.
+        let xs = display.echoes.map(\.position.x)
+        #expect(xs == xs.sorted())
+        #expect(xs[4] - xs[3] > 4)
+        #expect(xs[1] - xs[0] < 1)
+    }
+
     @Test("shows the same echoes, however often it is drawn", arguments: [0.004, 0.0167, 0.1, 1, 4.7])
     mutating func doesNotDependOnFrameRate(interval: Seconds) {
         var random = SeededGenerator(seed: 5)
