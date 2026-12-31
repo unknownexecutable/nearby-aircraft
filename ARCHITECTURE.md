@@ -143,7 +143,7 @@ Each page is a view that gets everything from a model, so a new look only change
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
 | Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |
-| Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial` | `testFriendsAndSettings` |
+| Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial`, `RaceLine` | `testFriendsAndSettings` |
 | Settings | `SettingsScreen` | | `testFriendsAndSettings` |
 | Search, an airport | `SearchScreen`, `AirportScreen` | `SkyRecords`, `AirportPlan` | `testSearch` |
 | An aircraft | `FlightDetailsScreen`, `FlightHeader` | `AircraftPortrait`, `RouteArc`, `SkyDome` | `testLinks` |
