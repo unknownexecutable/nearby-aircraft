@@ -45,6 +45,8 @@ jobs:
     if: github.event_name != 'push' && !inputs.page_test
     runs-on: macos-26
     timeout-minutes: 30
+    outputs:
+      build: ${{ steps.build.outcome }}
     steps:
       - uses: actions/checkout@v5
       - name: Select the latest Xcode 26
@@ -52,6 +54,7 @@ jobs:
           xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' ! -iname '*beta*' | sort -V | tail -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - name: Compile everything
+        id: build
         run: |
           set -o pipefail
           xcodebuild build -project NearbyAircraft.xcodeproj -scheme NearbyAircraft -configuration Release \
@@ -71,7 +74,10 @@ jobs:
 
   app:
     needs: compile
-    if: ${{ !cancelled() && github.event_name != 'push' && contains(fromJSON('["success", "skipped"]'), needs.compile.result) }}
+    # A warning is no reason to do without the tests and the pictures.
+    if: >-
+      ${{ !cancelled() && github.event_name != 'push'
+      && (needs.compile.outputs.build == 'success' || needs.compile.result == 'skipped') }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:

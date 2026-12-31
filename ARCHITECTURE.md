@@ -138,7 +138,7 @@ Each page is a view that gets everything from a model, so a new look only change
 | --- | --- | --- | --- |
 | First launch | `WelcomeScreen`, `IntroductionPanel` | `Lettering`, `YearRing` | `AppTests` |
 | Radar | `ScopeScreen`, `ScopeCanvas` | `ScopeRenderer`, `BeamTurn` | `testRadar` |
-| Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `HeightRangeSlider`, `RecordingsScreen`, `SkyStrip` | `Shared/MapDrawing.swift`, `HeightRange`, `DayLight` | `testRadar` |
+| Map, filter, playback | `MapScreen`, `MapCanvas`, `OpeningTransition`, `FilterScreen`, `HeightRangeSlider`, `RecordingsScreen`, `SkyStrip` | `Shared/MapDrawing.swift`, `HeightRange`, `DayLight` | `testRadar` |
 | Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing`, `EventPicture` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
@@ -146,9 +146,9 @@ Each page is a view that gets everything from a model, so a new look only change
 | Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial`, `RaceLine` | `testFriendsAndSettings` |
 | Settings | `SettingsScreen`, `RangeSection` | `RangeDial` | `testFriendsAndSettings` |
 | Search, an airport | `SearchScreen`, `AirportScreen` | `SkyRecords`, `AirportPlan` | `testSearch` |
-| An aircraft | `FlightDetailsScreen`, `FlightHeader` | `AircraftPortrait`, `RouteArc`, `SkyDome` | `testLinks` |
+| An aircraft | `FlightDetailsScreen`, `FlightHeader`, `HistorySection` | `AircraftPortrait`, `RouteArc`, `SkyDome` | `testLinks` |
 | Alerts, sound | `AlertsScreen`, `SoundScreen` | `AircraftSymbol`, `SoundPicture` | `testLinks` |
-| Look up, photos, a sighting | `SightScreen`, `PhotosScreen`, `SightingScreen` | `SightRenderer`, `SightSky`, `CardFace` | `testSight` |
+| Look up, photos, a sighting | `SightScreen`, `SightControls`, `PhotosScreen`, `SightingScreen` | `SightRenderer`, `SightSky`, `CardFace` | `testSight` |
 | Widgets, Live Activity, Siri's card | `RadarWidget`, `LockScreenView`, `FlightActivityWidget`, `AircraftSnippet` | `Shared/MapDrawing.swift`, `SkyDome`, `AircraftSymbol` | `testLinks` |
 | Camera on the Lock Screen | `Capture/CaptureScreen.swift` | | None, because the simulator has no camera |
 
