@@ -1,5 +1,10 @@
 import Foundation
 
+#if canImport(CoreGraphics)
+// On Apple's systems, it lets points and sizes be compared. One import is enough for the whole module.
+import CoreGraphics
+#endif
+
 /// The part of the world that a map on the screen shows, in the Mercator projection.
 ///
 /// The map always fills the screen, which limits how far it can be moved and zoomed out.
