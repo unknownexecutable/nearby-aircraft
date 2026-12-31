@@ -10,7 +10,57 @@ concurrency:
   group: testflight
 
 jobs:
+  # Takes a few seconds, so that no Mac works for an app that App Store Connect does not know yet.
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Find the app in App Store Connect
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          ruby <<'RUBY'
+          require "json"
+          require "net/http"
+          require "openssl"
+
+          identifier = "com.unknownexecutable.nearbyaircraft"
+          encode = ->(data) { [data].pack("m0").tr("+/", "-_").delete("=") }
+          now = Time.now.to_i
+          text = [
+            { alg: "ES256", kid: ENV["KEY_ID"], typ: "JWT" },
+            { iss: ENV["ISSUER_ID"], iat: now, exp: now + 300, aud: "appstoreconnect-v1" },
+          ].map { |part| encode.(part.to_json) }.join(".")
+          signature = OpenSSL::PKey.read(ENV["KEY"].delete("\r")).sign("SHA256", text)
+          # Apple expects both numbers of the signature with 32 bytes each.
+          numbers = OpenSSL::ASN1.decode(signature).value.map { |number| number.value.to_s(2).rjust(32, "\0") }
+          token = "#{text}.#{encode.(numbers.join)}"
+
+          ask = lambda do |path|
+            url = URI("https://api.appstoreconnect.apple.com/v1/#{path}")
+            response = Net::HTTP.get_response(url, "Authorization" => "Bearer #{token}")
+            answer = JSON.parse(response.body)
+            next answer if response.is_a?(Net::HTTPSuccess)
+            puts "#{path.split("?").first}: #{response.code} #{answer["errors"]&.map { |error| error["title"] }&.join(", ")}"
+          end
+
+          identifiers = ask.("bundleIds?filter[identifier]=#{identifier}&limit=50")
+          puts "Registered: #{identifiers["data"].map { |item| item["attributes"]["identifier"] }.sort.join(", ")}" if identifiers
+          devices = ask.("devices?limit=1")
+          puts "Devices: #{devices["meta"]["paging"]["total"]}" if devices
+          certificates = ask.("certificates?limit=200")
+          puts "Certificates: #{certificates["data"].map { |item| item["attributes"]["certificateType"] }.tally}" if certificates
+          apps = ask.("apps?filter[bundleId]=#{identifier}&limit=50")
+          if apps.nil? || apps["data"].none? { |app| app["attributes"]["bundleId"] == identifier }
+            abort "::error::App Store Connect has no app with the bundle ID #{identifier}."
+          end
+          puts "The app is in App Store Connect."
+          RUBY
+
   upload:
+    needs: lookup
     runs-on: macos-26
     timeout-minutes: 60
     env:

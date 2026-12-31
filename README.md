@@ -55,6 +55,7 @@ The project is generated from `project.yml`, so run `xcodegen` (2.45.1 or later,
 | `Demo` | A second app that shows the same screens with these contents |
 | `UITests` | Tests in the simulator: `AppTests` of the app, and `PageTests` of the demo, which take pictures of the pages |
 | `Tools/atlas` | Creates the database of airports, airlines, aircraft types, cities and coasts |
+| `widget.js`, `widget.json`, `states.json`, `replies.json` | An earlier widget. Links point to these files, so they stay where they are |
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts work together and why.
 
