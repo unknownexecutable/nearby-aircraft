@@ -1,5 +1,6 @@
 // The settings of all targets.
 
+APP_NAME = Nearby Aircraft
 APP_IDENTIFIER = com.unknownexecutable.nearbyaircraft
 APP_GROUP = group.$(APP_IDENTIFIER)
 MARKETING_VERSION = 1.0

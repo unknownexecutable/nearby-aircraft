@@ -95,7 +95,7 @@ extension MapFrame {
         var symbol = context.resolve(Image(systemName: "airplane"))
         symbol.shading = .style(.primary)
         var highlightedSymbol = symbol
-        highlightedSymbol.shading = .style(.tint)
+        highlightedSymbol.shading = .color(Color(.highlight))
         for aircraft in symbols {
             var context = context
             context.translateBy(x: aircraft.position.x, y: aircraft.position.y)

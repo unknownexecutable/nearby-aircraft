@@ -24,8 +24,9 @@ extension View {
     }
 }
 
-extension Failure? {
-    fileprivate var isPresented: Bool {
+extension Optional {
+    /// For the binding of an alert that shows the value. When the user closes the alert, the value becomes `nil`.
+    var isPresented: Bool {
         get { self != nil }
         set { if !newValue { self = nil } }
     }

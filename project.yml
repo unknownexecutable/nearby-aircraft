@@ -23,8 +23,11 @@ targets:
   NearbyAircraft:
     templates: [Base]
     type: application
-    sources: [App]
-    dependencies: [{ target: Widgets }]
+    sources: [App, Camera]
+    dependencies:
+      - { package: NearbyAircraftKit, product: NearbyAircraftCapture }
+      - { target: Widgets }
+      - { target: Capture }
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER)
@@ -32,10 +35,11 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Nearby Aircraft
+        CFBundleDisplayName: $(APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
+        UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false, UISceneConfigurations: {} }
@@ -43,20 +47,57 @@ targets:
         # Allows 120 frames per second while the user moves the map.
         CADisableMinimumFrameDurationOnPhone: true
         NSLocationWhenInUseUsageDescription: The app shows the aircraft around you. Your location is rounded before it is sent to the aircraft databases.
+        NSCameraUsageDescription: &camera The app shows which aircraft are in front of the camera, and puts your photos on their cards.
+        # The software for receivers has no certificates. This only allows connections within the network of the user or through
+        # their own VPN, to numbers and to the names that routers give to the devices at home.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            10.0.0.0/8: &numbers { NSExceptionAllowsInsecureHTTPLoads: true }
+            172.16.0.0/12: *numbers
+            100.64.0.0/10: *numbers
+            192.168.0.0/16: *numbers
+            home.arpa: &names { NSExceptionAllowsInsecureHTTPLoads: true, NSIncludesSubdomains: true }
+            home: *names
+            internal: *names
+            lan: *names
+            localdomain: *names
+            fritz.box: *names
+        NSLocalNetworkUsageDescription: The app loads the aircraft that your own receiver has found.
         NSSupportsLiveActivities: true
-        UIBackgroundModes: [fetch]
+        UIBackgroundModes: [fetch, remote-notification]
+        # A link to the group of a friend opens the app.
+        CKSharingSupported: true
         BGTaskSchedulerPermittedIdentifiers: [$(APP_IDENTIFIER).refresh]
         CFBundleURLTypes: [{ CFBundleURLName: $(APP_IDENTIFIER), CFBundleURLSchemes: [nearbyaircraft] }]
+        # The menu of the icon on the Home Screen. The type of an item is the link that it opens.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: nearbyaircraft://sight
+            UIApplicationShortcutItemTitle: Look up
+            UIApplicationShortcutItemIconSymbolName: viewfinder
+          - UIApplicationShortcutItemType: nearbyaircraft://sounds
+            UIApplicationShortcutItemTitle: What was that?
+            UIApplicationShortcutItemIconSymbolName: ear
+        # What is on the screen, for Siri.
+        NSUserActivityTypes: [$(APP_IDENTIFIER).viewing]
+        # Also for the pictures that the user shares, because iOS offers to save them.
+        NSPhotoLibraryAddUsageDescription: &photos The app adds your photos and the pictures that you save to your library.
         AppGroup: $(APP_GROUP)
     entitlements:
       path: App/NearbyAircraft.entitlements
       properties:
         com.apple.security.application-groups: [$(APP_GROUP)]
+        com.apple.developer.icloud-container-identifiers: [iCloud.$(APP_IDENTIFIER)]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        aps-environment: development
+        com.apple.developer.group-session: true
+        com.apple.developer.usernotifications.time-sensitive: true
 
   Widgets:
     templates: [Base]
     type: app-extension
-    sources: [Widgets, { path: App/Localizable.xcstrings, buildPhase: resources }]
+    sources: [Widgets, Camera/SightIntent.swift, { path: App/Localizable.xcstrings, buildPhase: resources }]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER).widget
@@ -65,7 +106,7 @@ targets:
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: Nearby Aircraft
+        CFBundleDisplayName: $(APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
@@ -78,10 +119,51 @@ targets:
       properties:
         com.apple.security.application-groups: [$(APP_GROUP)]
 
+  # The camera on the Lock Screen. With it, the user can choose the app for the Camera Control.
+  Capture:
+    type: extensionkit-extension
+    platform: iOS
+    sources: [Capture, Camera, { path: App/Localizable.xcstrings, buildPhase: resources }]
+    dependencies: [{ package: NearbyAircraftKit, product: NearbyAircraftCapture }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER).capture
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Capture/Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_NAME)
+        CFBundlePackageType: XPC!
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        UIUserInterfaceStyle: Dark
+        NSCameraUsageDescription: *camera
+        NSPhotoLibraryAddUsageDescription: *photos
+        EXAppExtensionAttributes: { EXExtensionPointIdentifier: com.apple.securecapture }
+
+  # Shows every page with simulated traffic, a collection and friends. It is for designing them and for pictures.
+  Demo:
+    templates: [Base]
+    type: application
+    sources:
+      - { path: App, excludes: [NearbyAircraftApp.swift, Info.plist, NearbyAircraft.entitlements] }
+      - Camera
+      - Demo
+      - { path: Widgets, includes: [RadarWidget.swift, LockScreenView.swift, FlightActivityWidget.swift] }
+    dependencies: [{ package: NearbyAircraftKit, products: [NearbyAircraftCapture, NearbyAircraftDemo] }]
+    settings:
+      base:
+        APP_NAME: Aircraft Demo
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER).demo
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: App/Info.plist
+
   UITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [UITests]
+    sources: [{ path: UITests, excludes: [PageTests.swift] }]
     dependencies: [{ target: NearbyAircraft }]
     settings:
       base:
@@ -89,16 +171,32 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: NearbyAircraft
 
+  PageTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [{ path: UITests, excludes: [AppTests.swift] }]
+    dependencies: [{ target: Demo }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_IDENTIFIER).pagetests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Demo
+
 schemes:
   NearbyAircraft:
-    build: { targets: { NearbyAircraft: all, Widgets: all, UITests: [test] } }
+    build: { targets: { NearbyAircraft: all, Widgets: all, Capture: all, UITests: [test], PageTests: [test] } }
     run: { config: Debug }
     test:
       config: Debug
       targets:
         - UITests
+        - PageTests
         - package: NearbyAircraftKit/NearbyAircraftCoreTests
         - package: NearbyAircraftKit/NearbyAircraftPresentationTests
     profile: { config: Release }
     analyze: { config: Debug }
     archive: { config: Release }
+  Demo:
+    build: { targets: { Demo: [run, test, profile, analyze], PageTests: [test] } }
+    run: { config: Debug }
+    test: { config: Debug, targets: [PageTests] }

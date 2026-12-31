@@ -1,6 +1,7 @@
 import NearbyAircraftCore
 import NearbyAircraftPresentation
 import SwiftUI
+import UIKit
 
 /// Chooses which aircraft the map shows.
 struct FilterScreen: View {

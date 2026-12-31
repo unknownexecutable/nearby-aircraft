@@ -2,8 +2,8 @@ import NearbyAircraftCore
 import NearbyAircraftPresentation
 import SwiftUI
 
-/// The sky above the user.
-struct NearbyScreen: View {
+/// What is worth looking up for today, and everything that is in the sky above the user.
+struct TodayScreen: View {
     @Environment(AppModel.self) private var model
     @State private var sky: SkyConditions?
 
@@ -12,6 +12,7 @@ struct NearbyScreen: View {
             // The aircraft move all the time.
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
                 List {
+                    if model.isVisitingFriend { Label("This is the sky above a friend.", systemImage: "shareplay") }
                     if let flight = model.followedFlight.value {
                         Section("Followed flight") { FollowedFlightRow(flight: flight) }
                     }
@@ -24,16 +25,8 @@ struct NearbyScreen: View {
                             LastReceptionText(date: model.clock.date(of: reception))
                         }
                         contents(of: scene, at: time)
-                    case .loading: ContentUnavailableView { ProgressView() }
-                    case .noConnection: ContentUnavailableView { Label.noConnection }
-                    case .locationDenied:
-                        ContentUnavailableView(
-                            "The location is turned off",
-                            systemImage: "location.slash",
-                            description: Text(
-                                "Allow the location in the Settings app, or choose a place in the settings of this app."
-                            )
-                        )
+                    case .loading, .noConnection, .locationDenied:
+                        SurroundingsPlaceholder(surroundings: model.surroundings)
                     }
                 }
             }
@@ -45,35 +38,67 @@ struct NearbyScreen: View {
                         .glassEffect()
                 }
             }
-            .navigationTitle("Nearby")
-            .toolbar { Button("Settings", systemImage: "gear") { model.page = .settings } }
+            .navigationTitle("Today")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("What was that?", systemImage: "ear") { model.page = .sounds }
+                        .disabled(model.isVisitingFriend)
+                }
+                ToolbarItem { Button("Alerts", systemImage: "bell") { model.page = .alerts } }
+                ToolbarItem { Button("Settings", systemImage: "gear") { model.page = .settings } }
+            }
             .foregroundTask { for await conditions in model.core.skyConditions() { sky = conditions } }
         }
     }
 
     @ViewBuilder
     private func contents(of scene: SkyScene, at time: Timestamp) -> some View {
-        events(in: scene, after: time)
+        IncomingHandoffSection()
+        TargetSection(time: time)
+        ExpectedSection(time: time)
+        if model.isDayPictureAvailable {
+            Button("Picture of the day", systemImage: "photo") { model.page = .dayPicture }
+        }
+        if model.upperAir.value != nil {
+            Button("Upper air and contrails", systemImage: "wind") { model.page = .upperAir }
+        }
+        if let events = model.nearbyEvents, !events.current.isEmpty || !events.past.isEmpty {
+            EventSection(events: events)
+        }
+        countdowns(in: scene, after: time)
         if let sky { SkySection(sky: sky) }
         let flights = scene.nearbyFlights(at: time)
         Section("Aircraft") {
             if flights.isEmpty { Text("No aircraft within \(model.settings.units.text(distance: scene.area.radius))") }
             ForEach(flights) { flight in
-                Button {
-                    model.page = .aircraft(flight.id)
-                } label: {
-                    NearbyFlightRow(flight: flight)
+                HStack {
+                    Button {
+                        model.page = .aircraft(flight.id)
+                    } label: {
+                        NearbyFlightRow(flight: flight)
+                    }
+                    if model.isInView(flight.id, at: time) { SightingButton(address: flight.id).labelStyle(.iconOnly) }
                 }
+                // Otherwise, a tap on the row would press both buttons.
+                .buttonStyle(.borderless)
             }
         }
     }
 
     @ViewBuilder
-    private func events(in scene: SkyScene, after time: Timestamp) -> some View {
+    private func countdowns(in scene: SkyScene, after time: Timestamp) -> some View {
         let passes = scene.overheadPasses.filter { $0.time > time }
         let landings = scene.landings.filter { $0.time > time }
-        if !passes.isEmpty || !landings.isEmpty {
+        let crossings = model.celestialCrossings(in: scene, after: time)
+        if !passes.isEmpty || !landings.isEmpty || !crossings.isEmpty {
             Section("Soon") {
+                ForEach(crossings) { crossing in
+                    CountdownRow(
+                        title: "\(crossing.track.name) crosses the \(String(localized: crossing.body.name))",
+                        date: model.clock.date(of: crossing.time)
+                    )
+                    if crossing.body == .sun { Text.sunWarning.font(.footnote).foregroundStyle(.secondary) }
+                }
                 ForEach(passes) { pass in
                     let direction = pass.position.bearing.compassText
                     CountdownRow(
@@ -150,7 +175,7 @@ private struct FollowedFlightRow: View {
         }
         .swipeActions {
             Button("Stop following", systemImage: "bell.slash", role: .destructive) {
-                Task { await model.core.follower.stop() }
+                Task { await model.stopFollowing() }
             }
         }
     }
@@ -180,19 +205,73 @@ struct NearbyFlightRow: View {
             }
             .monospacedDigit()
         }
-        .foregroundStyle(model.closestAircraft == flight.id ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary))
+        .foregroundStyle(model.closestAircraft == flight.id ? Color(.highlight) : .primary)
     }
 }
 
-private struct CountdownRow: View {
-    let title: LocalizedStringResource
-    let date: Date
+/// The three targets of the day, and when the user can reach them.
+private struct TargetSection: View {
+    let time: Timestamp
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        LabeledContent {
-            CountdownText(date: date)
-        } label: {
-            Text(title)
+        let targets = model.dailyTargets.value
+        if !targets.isEmpty {
+            Section("Goals for today") {
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(targets) { target in
+                        VStack {
+                            CardView(target, units: model.settings.units)
+                            status(of: target).font(.caption).multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func status(of target: DailyTarget) -> some View {
+        if let solution = target.solution {
+            Label(solution, systemImage: "checkmark")
+        } else if let view = model.upcomingView(for: target, after: time) {
+            let direction = view.position.azimuth.compassText
+            if view.time > time {
+                Text("\(view.timeText(model.clock)), \(direction)")
+            } else {
+                Text("In view, \(direction)").foregroundStyle(.tint)
+            }
+        } else {
+            Text("^[\(target.difficulty.points) point](inflect: true)").foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Aircraft of types that the user has not seen yet, before they come into view.
+private struct ExpectedSection: View {
+    let time: Timestamp
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let views = model.expectedNewTypes(after: time)
+        if !views.isEmpty {
+            Section("New types on their way") {
+                ForEach(views) { view in
+                    Button {
+                        model.page = .card(view.track.type)
+                    } label: {
+                        LabeledContent {
+                            Text("\(view.timeText(model.clock)), \(view.position.azimuth.compassText)")
+                                .monospacedDigit()
+                        } label: {
+                            Text(view.track.typeName)
+                            Text(view.track.name)
+                        }
+                    }
+                }
+            }
         }
     }
 }

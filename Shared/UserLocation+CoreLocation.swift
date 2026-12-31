@@ -18,13 +18,18 @@ extension UserLocation {
         }
     }
 
+    /// The location now and after every change.
+    ///
+    /// - Parameter onError: Is called if iOS reports no more locations.
+    static func updates(onError: @escaping @Sendable (any Error) -> Void) -> AsyncStream<UserLocation> {
+        AsyncStream(from: { CLLocationUpdate.liveUpdates().compactMap { UserLocation($0) } }, onError: onError)
+    }
+
     /// Determines the location once. Returns ``unknown`` if it takes too long.
     static func current(timeout: Seconds) async -> UserLocation {
-        let location = try? await CoreEnvironment().withTimeout(timeout) { () -> UserLocation? in
-            for try await update in CLLocationUpdate.liveUpdates() {
-                if let location = UserLocation(update) { return location }
-            }
-            return nil
+        let location = try? await CoreEnvironment().withTimeout(timeout) {
+            // After an error, the location is unknown, too.
+            await updates(onError: { _ in }).first { _ in true }
         }
         return location ?? .unknown
     }

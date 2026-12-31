@@ -1,0 +1,105 @@
+import NearbyAircraftCore
+import NearbyAircraftPresentation
+import SwiftUI
+
+/// Draws the scope. The ground stays the same, and only the glow that moves over it changes.
+struct ScopeCanvas: View {
+    var body: some View {
+        ZStack {
+            MovingCanvas()
+            SurroundCanvas()
+        }
+    }
+}
+
+/// The part that moves. The echoes are drawn synchronously. Otherwise, they could be a frame behind the glow.
+private struct MovingCanvas: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        let interval = reducesMotion ? 1 : model.minimumFrameInterval ?? 1 / 60
+        TimelineView(.animation(minimumInterval: interval, paused: model.isSightShown)) { timeline in
+            if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
+                let background = snapshot.background
+                ZStack {
+                    LineDrawingView(drawing: background.ground, background: background).equatable()
+                        .mask {
+                            if reducesMotion {
+                                Color.white.opacity(0.6)
+                            } else {
+                                BeamGlow(
+                                    beam: snapshot.beam,
+                                    stops: ScopeBeam.groundGlow,
+                                    center: UnitPoint(background.antenna)
+                                )
+                            }
+                        }
+                    if !reducesMotion {
+                        BeamGlow(beam: snapshot.beam, stops: ScopeBeam.haze, center: UnitPoint(background.antenna))
+                    }
+                    LineDrawingView(drawing: background.overlay, background: background).equatable()
+                    Canvas { @Sendable [renderer = model.scope.renderer] context, _ in
+                        context.draw(renderer.frame(of: snapshot).drawing)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The captions, the side view and the list. Texts take longer to draw than anything else, so they are not part of every frame.
+private struct SurroundCanvas: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+            if let snapshot = model.scopeSnapshot(at: model.clock.timestamp(of: timeline.date)) {
+                let captions = captions(for: snapshot.background, at: timeline.date)
+                Canvas { @Sendable [renderer = model.scope.renderer] context, _ in
+                    context.draw(renderer.surround(of: snapshot, captions))
+                }
+            }
+        }
+    }
+
+    private func captions(for background: ScopeBackground, at date: Date) -> ScopeCaptions {
+        let isUpToDate = if case .scene(_, isUpToDate: false) = model.surroundings { false } else { true }
+        return ScopeCaptions(
+            place: background.placeName ?? "",
+            time: date.formatted(date: .omitted, time: .standard),
+            comingUp: String(localized: "Coming up")
+        ) { visibleCount, hiddenCount in
+            guard isUpToDate else { return [String(localized: "No connection")] }
+            let visible = String(localized: "\(visibleCount) aircraft")
+            return hiddenCount == 0 ? [visible] : [visible, String(localized: "\(hiddenCount) below the horizon")]
+        }
+    }
+}
+
+/// A drawing that SwiftUI keeps until the background changes.
+private struct LineDrawingView: View, Equatable {
+    let drawing: LineDrawing
+    let background: ScopeBackground
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.background == rhs.background }
+
+    var body: some View { Canvas { @Sendable [drawing] context, _ in context.draw(drawing) } }
+}
+
+/// The turn that ends at the beam.
+private struct BeamGlow: View {
+    let beam: ScopeBeam
+    let stops: [ScopeBeam.GlowStop]
+    let center: UnitPoint
+
+    var body: some View {
+        AngularGradient(
+            stops: stops.map { Gradient.Stop(color: Color(.phosphor).opacity($0.opacity), location: $0.location) },
+            center: center,
+            // The angles of SwiftUI begin in the east.
+            startAngle: .degrees(beam.direction - 90 - 360),
+            endAngle: .degrees(beam.direction - 90)
+        )
+    }
+}

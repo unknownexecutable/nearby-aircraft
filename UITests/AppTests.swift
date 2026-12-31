@@ -1,29 +1,29 @@
 import XCTest
 
-/// Uses the app in the simulator. The tests do not depend on the traffic, which is different every time.
+/// Uses the app with the real servers. The tests do not depend on the traffic, which is different every time.
 final class AppTests: XCTestCase {
+    private static let springboard = "com.apple.springboard"
+
     /// Launches the app. The first time, it explains why it needs the location, and iOS asks for the permission.
     @MainActor
     private func launchApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launch()
         let continueButton = app.buttons["Continue"]
-        if continueButton.waitForExistence(timeout: 2) {
-            attachScreenshot(of: app, named: "Welcome")
+        if continueButton.waitForExistence(timeout: 10) {
+            attachScreenshot(named: "Welcome")
             continueButton.tap()
             XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
         }
-        let allowButton = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
-        if allowButton.waitForExistence(timeout: 2) { allowButton.tap() }
+        answerQuestion(with: "Allow While Using App")
         return app
     }
 
+    /// iOS only asks for a permission the first time.
     @MainActor
-    private func attachScreenshot(of app: XCUIApplication, named name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+    private func answerQuestion(with answer: String) {
+        let button = XCUIApplication(bundleIdentifier: Self.springboard).buttons[answer]
+        if button.waitForExistence(timeout: 10) { button.tap() }
     }
 
     override func setUp() { continueAfterFailure = false }
@@ -31,46 +31,14 @@ final class AppTests: XCTestCase {
     @MainActor
     func testTabs() {
         let app = launchApp()
-        for name in ["Nearby", "Alerts", "Log", "Map"] {
+        // The first query, and one turn of the scope.
+        attachScreenshot(named: "Radar with real traffic", after: 20)
+        for name in ["Today", "Collection", "Friends"] {
             let tab = app.tabBars.buttons[name]
             XCTAssertTrue(tab.waitForExistence(timeout: 10), name)
             tab.tap()
-            attachScreenshot(of: app, named: name)
+            XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 10), name)
         }
-    }
-
-    @MainActor
-    func testMapGestures() {
-        let app = launchApp()
-        let map = app.otherElements["Map"].firstMatch
-        XCTAssertTrue(map.waitForExistence(timeout: 10))
-        map.swipeLeft()
-        map.pinch(withScale: 3, velocity: 2)
-        map.pinch(withScale: 0.3, velocity: -2)
-        map.doubleTap()
-        XCTAssertEqual(app.state, .runningForeground)
-        attachScreenshot(of: app, named: "Map after the gestures")
-    }
-
-    @MainActor
-    func testSearch() {
-        let app = launchApp()
-        app.tabBars.buttons["Search"].tap()
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("KLAX")
-        let result = app.staticTexts["Los Angeles International Airport"]
-        XCTAssertTrue(result.waitForExistence(timeout: 10))
-        result.tap()
-        XCTAssertTrue(app.navigationBars["Los Angeles International Airport"].waitForExistence(timeout: 10))
-    }
-
-    @MainActor
-    func testDeepLink() throws {
-        let app = launchApp()
-        app.open(try XCTUnwrap(URL(string: "nearbyaircraft://alerts")))
-        XCTAssertTrue(app.navigationBars["Alerts"].waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -80,5 +48,28 @@ final class AppTests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+    }
+
+    @MainActor
+    func testLiveActivity() throws {
+        let app = launchApp()
+        app.tabBars.buttons["Today"].tap()
+        // The list of the aircraft is at the end of the page. Each row says how high the aircraft is in the sky.
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS ' high'")).firstMatch
+        for _ in 0..<6 where !row.waitForExistence(timeout: 5) { app.swipeUp() }
+        guard row.exists else { throw XCTSkip("There is no traffic at the moment.") }
+        row.tap()
+        let followButton = app.buttons["Follow"]
+        XCTAssertTrue(followButton.waitForExistence(timeout: 10))
+        followButton.tap()
+        answerQuestion(with: "Allow")
+        XCTAssertTrue(app.buttons["Stop following"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        attachScreenshot(named: "Dynamic Island", after: 3)
+        // The Notification Center shows the same as the Lock Screen.
+        let homeScreen = XCUIApplication(bundleIdentifier: Self.springboard)
+        let top = homeScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
+        top.press(forDuration: 0.1, thenDragTo: homeScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.9)))
+        attachScreenshot(named: "Live Activity", after: 2)
     }
 }

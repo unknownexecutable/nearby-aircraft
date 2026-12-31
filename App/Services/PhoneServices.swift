@@ -1,4 +1,5 @@
 import BackgroundTasks
+import CoreMotion
 import Foundation
 import NearbyAircraftCore
 import NearbyAircraftPresentation
@@ -10,32 +11,74 @@ import WidgetKit
 /// The services of iOS.
 @MainActor
 final class PhoneServices: DeviceServices {
+    /// There is only one phone, and iOS creates the delegate of the app itself.
+    static let shared = PhoneServices()
+
+    let cloud = CloudKitFriends()
+    var friendCloud: any FriendCloud { cloud }
+    var onFriendsChange: (FriendsChange) async -> Void = { _ in }
+    var onScopeCall: (ScopeCall?) -> Void = { _ in }
+    /// What the user has shown to others last.
+    var startedScope: SharedScope?
+    var scopeCallTask: Task<Void, Never>?
+
     let notifications = NotificationService()
+    let motionManager = CMMotionManager()
+    /// What needs the motion at the moment.
+    var motionUses: [MotionUse] = []
+    let camera = Camera()
+    /// `nil` before the camera has been used.
+    var lens: Lens?
+    let voice = Voice()
 
     nonisolated static let refreshTaskIdentifier = (Bundle.main.bundleIdentifier ?? "") + ".refresh"
 
     // MARK: Storage
 
-    func data(for key: StorageKey) -> Data? { defaults(for: key).data(forKey: key.rawValue) }
+    func data(for key: StorageKey) throws -> Data? { try AppGroup.values.data(for: key) }
 
-    func setData(_ data: Data, for key: StorageKey) { defaults(for: key).set(data, forKey: key.rawValue) }
+    @discardableResult
+    func setData(_ data: Data, for key: StorageKey) -> Bool {
+        do {
+            try AppGroup.values.setData(data, for: key)
+            return true
+        } catch {
+            Logger.app.error("A value cannot be stored: \(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
 
-    /// The widgets need the settings, too.
-    private func defaults(for key: StorageKey) -> UserDefaults { key == .settings ? AppGroup.defaults : .standard }
+    func storeRemainingData() {
+        do {
+            try AppGroup.values.writeRemainingValues()
+        } catch {
+            Logger.app.error("There are still values only in memory: \(String(describing: error), privacy: .public)")
+        }
+    }
 
-    // MARK: Network
+    // MARK: Network and energy
 
     func observeNetwork(_ onChange: (NetworkState) async -> Void) async {
-        for await path in NWPathMonitor() {
-            let dataUsage: DataUsage = path.isConstrained ? .minimal : path.isExpensive ? .reduced : .unrestricted
-            await onChange(NetworkState(isOnline: path.status == .satisfied, dataUsage: dataUsage))
+        for await state in AsyncStream(from: { NWPathMonitor().map { NetworkState($0) } }) { await onChange(state) }
+    }
+
+    func observeEnergySaving(_ onChange: (Bool) -> Void) async {
+        let (changes, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        let observers = [.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in continuation.yield() }
+        }
+        defer { for observer in observers { NotificationCenter.default.removeObserver(observer) } }
+        continuation.yield()
+        for await _ in changes {
+            let device = ProcessInfo.processInfo
+            onChange(device.isLowPowerModeEnabled || [.serious, .critical].contains(device.thermalState))
         }
     }
 
     // MARK: Background
 
-    func beginBackgroundTask() -> @MainActor () -> Void {
-        let assertion = BackgroundAssertion("Close the databases")
+    func beginBackgroundTask(_ name: String) -> @MainActor () -> Void {
+        let assertion = BackgroundAssertion(name)
         return { assertion.end() }
     }
 
@@ -51,6 +94,13 @@ final class PhoneServices: DeviceServices {
     }
 
     func reloadWidgets() { WidgetCenter.shared.reloadAllTimelines() }
+}
+
+extension NetworkState {
+    fileprivate init(_ path: NWPath) {
+        let dataUsage: DataUsage = path.isConstrained ? .minimal : path.isExpensive ? .reduced : .unrestricted
+        self.init(isOnline: path.status == .satisfied, dataUsage: dataUsage)
+    }
 }
 
 /// Lets the app finish something after it has entered the background.

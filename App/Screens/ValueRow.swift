@@ -31,3 +31,17 @@ struct ValueSection: View {
         if !rows.isEmpty { Section(title) { ForEach(rows.indices, id: \.self) { rows[$0] } } }
     }
 }
+
+/// Something that happens at a certain time.
+struct CountdownRow: View {
+    let title: LocalizedStringResource
+    let date: Date
+
+    var body: some View {
+        LabeledContent {
+            CountdownText(date: date)
+        } label: {
+            Text(title)
+        }
+    }
+}

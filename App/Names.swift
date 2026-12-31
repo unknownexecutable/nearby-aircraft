@@ -1,5 +1,6 @@
 import Foundation
 import NearbyAircraftCore
+import NearbyAircraftPresentation
 
 // What the values of the engine are called in the app.
 
@@ -29,6 +30,72 @@ extension Rarity {
         case .research: "Research"
         case .rareType: "Rare type"
         case .newType: "New type"
+        }
+    }
+}
+
+extension SkyEvent {
+    var name: LocalizedStringResource { squawk.flatMap(Rarity.init)?.name ?? kind.name }
+}
+
+extension SkyEvent.Kind {
+    fileprivate var name: LocalizedStringResource {
+        switch self {
+        case .distress: "Emergency"
+        case .rapidDescent: "Rapid descent"
+        case .goAround: "Go-around"
+        case .supersonic: "Supersonic flight"
+        case .circling: "Circling"
+        case .formation: "Formation"
+        case .refueling: "Tanker flying laps"
+        case .militaryLaps: "Military aircraft flying laps"
+        case .holding: "Waiting to land"
+        case .interference: "GPS interference"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .distress: "exclamationmark.triangle"
+        case .rapidDescent: "arrow.down.right"
+        case .goAround: "arrow.uturn.up"
+        case .supersonic: "bolt"
+        case .circling: "arrow.trianglehead.clockwise"
+        case .formation: "square.on.square"
+        case .refueling: "fuelpump"
+        case .militaryLaps: "repeat"
+        case .holding: "hourglass"
+        case .interference: "antenna.radiowaves.left.and.right.slash"
+        }
+    }
+}
+
+extension ListeningPlace {
+    var name: LocalizedStringResource {
+        switch self {
+        case .outdoors: "Outdoors"
+        case .openWindow: "Indoors, open window"
+        case .closedWindow: "Indoors, closed window"
+        }
+    }
+}
+
+extension VisualContact.Obstacle {
+    var name: LocalizedStringResource {
+        switch self {
+        case .horizon: "Too low"
+        case .clouds: "Above the clouds"
+        case .haze: "Hidden by haze"
+        case .distance: "Too far away"
+        }
+    }
+}
+
+extension CelestialBody {
+    var name: LocalizedStringResource {
+        switch self {
+        case .sun: "Sun"
+        case .moon: "Moon"
         }
     }
 }
@@ -67,6 +134,134 @@ extension Atlas.Airport.Runway.Surface {
         case .paved: "Paved"
         case .unpaved: "Unpaved"
         case .water: "Water"
+        }
+    }
+}
+
+extension CardFace.State {
+    var name: LocalizedStringResource {
+        switch self {
+        case .missing: "Not received yet"
+        case .onRadar: "Received"
+        case .seen: "Seen"
+        }
+    }
+}
+
+extension AircraftType.Scarcity {
+    var name: LocalizedStringResource {
+        switch self {
+        case .common: "Common"
+        case .uncommon: "Uncommon"
+        case .rare: "Rare"
+        case .veryRare: "Very rare"
+        }
+    }
+}
+
+extension CollectionSet {
+    var name: LocalizedStringResource {
+        switch self {
+        case .airbus: "Airbus"
+        case .boeing: "Boeing"
+        case .embraer: "Embraer"
+        case .largest: "Largest aircraft"
+        case .fourEngines: "Four engines"
+        case .reconnaissance: "Reconnaissance"
+        case .coldWar: "Cold War"
+        case .classicAirliners: "Classic propeller airliners"
+        case .warbirds: "Warbirds"
+        case .helicopters: "Helicopters"
+        case .businessJets: "Business jets"
+        }
+    }
+}
+
+extension DailyTarget {
+    func name(_ units: UnitSystem) -> String {
+        switch goal {
+        case .type(let code): Atlas.bundled.aircraftType(code)?.name ?? code.string
+        case .airline(let code): Atlas.bundled.airline(icao: code)?.name ?? code.string
+        case .feature(.airliner): String(localized: "An airliner")
+        case .feature(.widebody): String(localized: "A wide-body aircraft")
+        case .feature(.fourEngines): String(localized: "An aircraft with four engines")
+        case .feature(.turboprop): String(localized: "A turboprop airliner")
+        case .feature(.businessJet): String(localized: "A business jet")
+        case .feature(.helicopter): String(localized: "A helicopter")
+        case .feature(.military): String(localized: "A military aircraft")
+        case .feature(.highAltitude):
+            String(localized: "An aircraft above \(units.text(length: DailyTarget.Feature.minimumHighAltitude))")
+        case .newRareType: String(localized: "A rare type that you have not seen yet")
+        }
+    }
+
+    /// For a small card.
+    func shortName(_ units: UnitSystem) -> String {
+        switch goal {
+        case .type, .airline: name(units)
+        case .feature(.airliner): String(localized: "Airliner")
+        case .feature(.widebody): String(localized: "Wide body")
+        case .feature(.fourEngines): String(localized: "Four engines")
+        case .feature(.turboprop): String(localized: "Turboprop")
+        case .feature(.businessJet): String(localized: "Business jet")
+        case .feature(.helicopter): String(localized: "Helicopter")
+        case .feature(.military): String(localized: "Military")
+        case .feature(.highAltitude):
+            String(localized: "Above \(units.text(length: DailyTarget.Feature.minimumHighAltitude))")
+        case .newRareType: String(localized: "New rare type")
+        }
+    }
+}
+
+extension NotificationKind {
+    var name: LocalizedStringResource {
+        switch self {
+        case .alert: "Alerts"
+        case .rareType: "Rare types"
+        case .followedFlight: "Followed flight"
+        case .handoff: "Friends"
+        case .spaceStation: "Space Station"
+        case .day: "Picture of the day"
+        }
+    }
+}
+
+extension NotificationAction {
+    var name: LocalizedStringResource {
+        switch self {
+        case .lookUp: "Look up"
+        case .follow: "Follow"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .lookUp: "viewfinder"
+        case .follow: "bell"
+        }
+    }
+}
+
+extension ReceiverStatus {
+    var name: LocalizedStringResource {
+        switch self {
+        case .connecting: "Connecting"
+        case .receiving(let aircraftCount): "\(aircraftCount) aircraft"
+        case .invalidAddress: "This is not an address"
+        case .noList: "The device has no current list of aircraft"
+        case .noNetworkAccess: "The app has no access to your network"
+        case .insecureAddress: "This address is not in your network and needs https"
+        case .unreachable: "Not reachable"
+        }
+    }
+}
+
+extension Contrail {
+    var name: LocalizedStringResource {
+        switch self {
+        case .impossible: "No, the air is too warm"
+        case .possible: "Possible in moist air"
+        case .certain: "Yes, the air is cold enough"
         }
     }
 }

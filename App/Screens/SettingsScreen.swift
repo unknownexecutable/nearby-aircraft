@@ -1,6 +1,7 @@
 import NearbyAircraftCore
 import NearbyAircraftPresentation
 import SwiftUI
+import UIKit
 
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
@@ -25,6 +26,11 @@ struct SettingsScreen: View {
                     Toggle("Keep the screen on", isOn: $model.settings.keepsScreenOn)
                 }
                 Section {
+                    Toggle("Aircraft that cross the sun", isOn: $model.settings.showsSunCrossings)
+                } footer: {
+                    Text.sunWarning
+                }
+                Section {
                     Picker("Keep the traffic for", selection: $model.settings.core.recordedHours) {
                         Text("Off").tag(0)
                         ForEach([1, 6, 24], id: \.self) { Text("^[\($0) hour](inflect: true)").tag($0) }
@@ -32,15 +38,40 @@ struct SettingsScreen: View {
                 } header: {
                     Text("Playback")
                 } footer: {
-                    Text("The recording stays on this device.")
+                    Text("The recording stays on this device. The picture of the day needs 24 hours.")
                 }
-                Section { Toggle("Announce the Space Station", isOn: $model.settings.announcesSpaceStation) }
+                Section("Notifications") {
+                    Toggle("Visible passes of the Space Station", isOn: $model.settings.announcesSpaceStation)
+                    Toggle("Rare types that you have not seen", isOn: $model.settings.announcesNewTypes)
+                    Toggle("The picture of the day in the evening", isOn: $model.settings.announcesDay)
+                }
+                Section {
+                    TextField(
+                        "Address",
+                        text: $model.settings.core.receiverAddress,
+                        prompt: Text(verbatim: "raspberrypi.local")
+                    )
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.done)
+                    if let status = model.receiverStatus.value {
+                        LabeledContent("Status") { Text(status.name) }
+                        // iOS only asks once whether the app may use the local network.
+                        if status == .noNetworkAccess { SettingsButton() }
+                    }
+                } header: {
+                    Text("Your receiver")
+                } footer: {
+                    Text(
+                        "A receiver with tar1090 or PiAware in your network. It also finds aircraft that no server knows."
+                    )
+                }
                 dataSources
             }
             .navigationTitle("Settings")
         }
-        .alert("Notifications are turned off", isPresented: $model.isSpaceStationPermissionMissing) {
-            Button("OK") {}
+        .alert("Notifications are turned off", isPresented: $model.isNotificationPermissionMissing) {
+            SettingsButton()
+            Button("OK", role: .cancel) {}
         } message: {
             Text("Allow them in the Settings app.")
         }
@@ -49,9 +80,9 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var fixedLocation: some View {
         if model.settings.core.fixedLocation != nil {
-            Button("Use my location") { model.settings.core.fixedLocation = nil }
+            Button("Use my location", systemImage: "location") { model.settings.core.fixedLocation = nil }
         } else {
-            Button("Use the center of the map instead of my location") {
+            Button("Use the center of the map instead of my location", systemImage: "mappin.and.ellipse") {
                 model.settings.core.fixedLocation = model.map.viewport.center
             }
         }
@@ -63,10 +94,25 @@ struct SettingsScreen: View {
                 LabeledContent {
                     Text(source.license)
                 } label: {
-                    if let url = source.url { Link(source.name, destination: url) } else { Text(source.name) }
+                    if let url = source.url {
+                        Link(destination: url) { Label(source.name, systemImage: "link") }
+                    } else {
+                        Text(source.name)
+                    }
                 }
             }
         }
+    }
+}
+
+extension Text {
+    static var sunWarning: Text {
+        Text(
+            """
+            Never look at the sun, not even for a moment. Cameras, binoculars and telescopes need a solar filter in front of \
+            the lens.
+            """
+        )
     }
 }
 

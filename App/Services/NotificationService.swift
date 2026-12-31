@@ -1,19 +1,56 @@
 import Foundation
+import NearbyAircraftCore
 import NearbyAircraftPresentation
 import OSLog
+import UIKit
 import UserNotifications
 
-/// Shows notifications, and tells the app when the user taps one.
+struct AppNotification {
+    let kind: NotificationKind
+    /// The notification replaces an earlier one with the same identifier.
+    let identifier: String
+    /// iOS shows notifications of the same group as a stack.
+    let group: String
+    let title: String
+    let body: String
+    /// What it opens.
+    let link: DeepLink
+    /// Whether it has buttons for the aircraft that it opens.
+    var hasActions = false
+    /// Its picture appears next to the text.
+    var type: ShortCode?
+    /// When the notification appears, or `nil` for at once.
+    var date: Date?
+}
+
+/// Shows notifications, and tells the app what the user does with them.
 @MainActor
 final class NotificationService: NSObject {
-    /// Receives the link of the notification.
-    var onOpen: (URL) -> Void = { _ in }
+    var onOpen: (DeepLink, NotificationAction?) -> Void = { _, _ in }
 
-    private nonisolated static let urlKey = "url"
+    private nonisolated static let linkKey = "link"
+    private static let aircraftCategory = "aircraft"
 
     override init() {
         super.init()
-        UNUserNotificationCenter.current().delegate = self
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        let actions = NotificationAction.allCases.map { action in
+            UNNotificationAction(
+                identifier: action.rawValue,
+                title: String(localized: action.name),
+                options: .foreground,
+                icon: UNNotificationActionIcon(systemImageName: action.symbolName)
+            )
+        }
+        center.setNotificationCategories([
+            UNNotificationCategory(
+                identifier: Self.aircraftCategory,
+                actions: actions,
+                intentIdentifiers: [],
+                options: []
+            )
+        ])
     }
 
     /// Asks the user for the permission if necessary. Returns whether the app has it.
@@ -26,36 +63,50 @@ final class NotificationService: NSObject {
         }
     }
 
-    /// - Parameters:
-    ///   - identifier: The notification replaces an earlier one with the same identifier.
-    ///   - group: iOS shows notifications of the same group as a stack.
-    ///   - date: When the notification appears, or `nil` for at once.
-    func add(
-        _ identifier: String,
-        group: String,
-        title: String,
-        body: String,
-        link: DeepLink,
-        date: Date? = nil
-    ) async {
+    func add(_ notification: AppNotification) async {
         let content = UNMutableNotificationContent()
-        content.threadIdentifier = group
-        content.title = title
-        content.body = body
+        content.threadIdentifier = notification.group
+        content.title = notification.title
+        content.body = notification.body
         content.sound = .default
-        content.userInfo = [Self.urlKey: link.url.absoluteString]
+        content.userInfo = [Self.linkKey: notification.link.url.absoluteString]
+        content.interruptionLevel = notification.kind.isUrgent ? .timeSensitive : .active
+        content.filterCriteria = notification.kind.rawValue
+        if notification.hasActions { content.categoryIdentifier = Self.aircraftCategory }
+        if let picture = notification.type.flatMap(pictureFile) {
+            do {
+                content.attachments = [try UNNotificationAttachment(identifier: "card", url: picture)]
+            } catch {
+                Logger.app.notice("A picture cannot be shown: \(String(describing: error), privacy: .public)")
+            }
+        }
         // The interval has to be positive.
         let trigger =
-            if let date {
+            if let date = notification.date {
                 UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
             } else {
                 nil as UNTimeIntervalNotificationTrigger?
             }
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        let request = UNNotificationRequest(identifier: notification.identifier, content: content, trigger: trigger)
         do {
             try await UNUserNotificationCenter.current().add(request)
         } catch {
             Logger.app.notice("A notification cannot be shown: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Draws the card of a type. iOS moves the file when it shows the notification.
+    private func pictureFile(for type: ShortCode) -> URL? {
+        guard let type = Atlas.bundled.aircraftType(type),
+            let data = CardFace(thumbnailOf: type, .seen).picture().pngData()
+        else { return nil }
+        let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).png")
+        do {
+            try data.write(to: file)
+            return file
+        } catch {
+            Logger.app.notice("A picture cannot be stored: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 
@@ -81,9 +132,10 @@ extension NotificationService: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let text = response.notification.request.content.userInfo[Self.urlKey] as? String
+        let text = response.notification.request.content.userInfo[Self.linkKey] as? String
+        let action = NotificationAction(rawValue: response.actionIdentifier)
         MainActor.assumeIsolated {
-            if let url = text.flatMap({ URL(string: $0) }) { onOpen(url) }
+            if let link = text.flatMap({ URL(string: $0) }).flatMap(DeepLink.init) { onOpen(link, action) }
         }
         completionHandler()
     }

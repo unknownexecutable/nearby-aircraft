@@ -12,8 +12,6 @@ enum AppGroup {
     /// From `APP_GROUP` in `Config/Base.xcconfig`.
     private static let identifier = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String ?? ""
 
-    static var defaults: UserDefaults { UserDefaults(suiteName: identifier) ?? .standard }
-
     static let folder: URL = {
         if let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) {
             return folder
@@ -23,14 +21,16 @@ enum AppGroup {
         )
         return .applicationSupportDirectory
     }()
+
+    static let values = ValueStorage(
+        in: folder.appending(path: "Library/Application Support/Values", directoryHint: .isDirectory)
+    )
 }
 
 extension AppSettings {
     /// The settings that the app has stored.
     static var stored: AppSettings {
-        AppSettings(stored: AppGroup.defaults.data(forKey: StorageKey.settings.rawValue)) {
-            Logger.app.error("\($0, privacy: .public)")
-        }
+        AppSettings(stored: try? AppGroup.values.data(for: .settings)) { Logger.app.error("\($0, privacy: .public)") }
     }
 }
 

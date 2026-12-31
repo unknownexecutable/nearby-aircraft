@@ -50,9 +50,9 @@ extension PhoneServices {
 
 extension ActivityContent<FlightActivityContent> {
     fileprivate init(_ flight: FlightActivityContent) {
-        // Without updates from the app, the predictions are only good for some minutes. iOS draws the activity again at this
-        // time. After the landing, it then shows the time of day instead of a countdown that has ended.
-        let landing = flight.landing.map { $0.date + 1 } ?? .distantPast
-        self.init(state: flight, staleDate: landing > .now ? landing : .now + SkyScene.validity)
+        // Without updates from the app, the altitude and the speed are only good for some minutes. iOS draws the activity again at
+        // this time, also at the end of a countdown.
+        let end = flight.nextDate(after: .now).map { $0 + 1 } ?? .distantFuture
+        self.init(state: flight, staleDate: min(end, .now + SkyScene.validity))
     }
 }

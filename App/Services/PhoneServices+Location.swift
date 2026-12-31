@@ -11,17 +11,12 @@ extension PhoneServices {
         // While the session exists, iOS asks the user for the permission if necessary.
         let session = CLServiceSession(authorization: .whenInUse)
         defer { session.invalidate() }
-        do {
-            for try await update in CLLocationUpdate.liveUpdates() {
-                if let location = UserLocation(update) { onChange(location) }
-            }
-        } catch {
-            // It is cancelled when the user leaves the app.
-            guard !Task.isCancelled else { return }
+        let locations = UserLocation.updates { error in
             Logger.app.error(
                 "There are no more updates of the location: \(String(describing: error), privacy: .public)"
             )
         }
+        for await location in locations { onChange(location) }
     }
 
     func currentLocation(timeout: Seconds) async -> UserLocation { await UserLocation.current(timeout: timeout) }

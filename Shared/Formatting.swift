@@ -52,6 +52,14 @@ extension UnitSystem {
         [direction?.headingText, text(speed: speed)].compactMap(\.self).joined(separator: ", ")
     }
 
+    /// Where the wind comes from and its speed, such as `250° 90 kn`. Nobody knows them more exactly than to 10.
+    func text(wind: UpperAir.Wind) -> String {
+        let speed = self.speed(wind.speed)
+        let roundedSpeed = Measurement(value: 10 * (speed.value / 10).rounded(), unit: speed.unit)
+        let direction = (10 * (wind.direction / 10).rounded()).headingText
+        return "\(direction) \(Self.text(roundedSpeed, fractionLength: 0))"
+    }
+
     private static func text<UnitType: Dimension>(_ value: Measurement<UnitType>, fractionLength: Int) -> String {
         value.formatted(
             .measurement(
@@ -63,9 +71,22 @@ extension UnitSystem {
     }
 }
 
+extension Track {
+    /// The name of the type, or that of the flight if the type is unknown.
+    var typeName: String { Atlas.bundled.aircraftType(type)?.name ?? name }
+}
+
 extension Degrees {
     /// Such as `NW`.
     var compassText: String { Compass.abbreviation(for: self) }
+
+    /// Such as `northwest`.
+    var directionName: String {
+        let names: [LocalizedStringResource] = [
+            "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest",
+        ]
+        return String(localized: names[Compass.octant(of: self)])
+    }
 
     /// Such as `305°`.
     var headingText: String { (Int(compassDegrees(self).rounded()) % 360).degreesText }
