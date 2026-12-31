@@ -69,6 +69,10 @@ extension AppModel {
         updateLocation()
         // The device can need some seconds. Until then, the map shows the last known location.
         if let last = await core.lastKnownLocation(), observedLocation == .unknown { map.userDidMove(to: last) }
+        // iOS asks for the permission at once, and its question would cover the tube while it opens.
+        if introduction == .firstTurn {
+            guard (try? await clock.sleep(for: TubeWarmth.openingDuration + 0.5)) != nil else { return }
+        }
         await services.observeLocation { location in
             guard location != self.location else { return }
             self.location = location

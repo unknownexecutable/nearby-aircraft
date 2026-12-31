@@ -15,6 +15,19 @@ struct IntroductionTests {
         phone.app.finishWelcome()
     }
 
+    @Test("lets the radar open before iOS asks for the location")
+    func opensBeforeQuestion() throws {
+        let phone = try SimulatedPhone()
+        try phone.run {
+            try turnOn(phone)
+            try await phone.wait(TubeWarmth.openingDuration)
+            #expect(!phone.hasAskedForLocation)
+            try await phone.wait(1)
+            #expect(phone.hasAskedForLocation)
+            try await phone.expectOrderlyExit()
+        }
+    }
+
     @Test("leads from the first turn of the beam to an aircraft that the user can see, and on to the next one")
     func leadsToFirstAircraft() throws {
         let phone = try SimulatedPhone()
@@ -88,8 +101,14 @@ struct IntroductionTests {
         let phone = try SimulatedPhone(sky: SimulatedSky(count: 0, around: .sanFrancisco, radius: 60, seed: 3))
         try phone.run {
             try turnOn(phone)
-            try await phone.wait(60)
-            #expect(phone.app.introduction == nil)
+            var steps: Set<AppModel.Introduction?> = []
+            while phone.app.introduction != nil {
+                steps.insert(phone.app.introduction)
+                if phone.app.firstTurnStart != nil { #expect(phone.app.isSkyEmpty(at: phone.app.clock.now)) }
+                try await phone.wait(0.5)
+            }
+            // There is no empty panel in place of the first aircraft.
+            #expect(steps == [.firstTurn])
             try await phone.expectOrderlyExit()
         }
     }

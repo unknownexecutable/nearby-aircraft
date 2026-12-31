@@ -41,6 +41,7 @@ extension AppModel {
             guard clock.now - start > ScopeDisplay.turnDuration + 1 else { return }
             chooseIntroducedAircraft()
             introduction = .firstAircraft
+            if introducedAircraft == nil { continueIntroduction() }
         }
     }
 
@@ -61,6 +62,9 @@ extension AppModel {
             return (angle < 0 ? angle + 360 : angle) <= turned
         }
     }
+
+    /// Whether nothing flies around the user, for example at night.
+    public func isSkyEmpty(at time: Timestamp) -> Bool { ownScene?.nearbyFlights(at: time).isEmpty ?? false }
 
     /// The next aircraft of a type that the user has not seen. There is still enough time for a notification.
     public var nextNewType: UpcomingView? { expectedNewTypes(after: clock.now + 120).first }

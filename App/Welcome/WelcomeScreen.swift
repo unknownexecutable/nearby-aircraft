@@ -30,6 +30,7 @@ struct WelcomeScreen: View {
                 Text(tube.isHeated ? "Keep holding" : "Hold to find out")
                     .font(.headline)
                     .contentTransition(.opacity)
+                    .animation(.smooth(duration: 0.25), value: tube.isHeated)
                 Text(
                     "It needs your location, which is rounded to about half a mile before it is sent to the aircraft databases."
                 )
@@ -63,7 +64,7 @@ struct WelcomeScreen: View {
     private func turnOn() {
         Haptics.play(.turnOn)
         model.play(.turnOn)
-        withAnimation(.easeOut(duration: reducesMotion ? 0.4 : 1.1)) { model.finishWelcome() }
+        withAnimation(.easeOut(duration: reducesMotion ? 0.4 : TubeWarmth.openingDuration)) { model.finishWelcome() }
     }
 }
 

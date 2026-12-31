@@ -7,6 +7,8 @@ public struct TubeWarmth: Sendable {
     /// From cold to warm.
     public static let warmUpDuration: Seconds = 1.6
     private static let coolDownDuration: Seconds = 0.8
+    /// From the warm tube to the radar on the whole screen.
+    public static let openingDuration: Seconds = 1.1
 
     public private(set) var isHeated = false
     /// When the user has pressed or released the switch, and how warm the tube was then.

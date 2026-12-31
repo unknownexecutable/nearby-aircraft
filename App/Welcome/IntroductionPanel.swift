@@ -12,7 +12,8 @@ struct IntroductionPanel: View {
             let time = model.clock.timestamp(of: timeline.date)
             VStack(spacing: 18) {
                 switch step {
-                case .firstTurn: FirstTurn(count: model.foundAircraftCount(at: time))
+                case .firstTurn:
+                    FirstTurn(count: model.foundAircraftCount(at: time), isSkyEmpty: model.isSkyEmpty(at: time))
                 case .firstAircraft: FirstAircraft(time: time)
                 case .firstDay: FirstDay()
                 case .nextAircraft: NextAircraft()
@@ -30,9 +31,16 @@ struct IntroductionPanel: View {
 
 private struct FirstTurn: View {
     let count: Int?
+    let isSkyEmpty: Bool
 
     var body: some View {
-        if let count {
+        if isSkyEmpty {
+            VStack(spacing: 4) {
+                Text("It is quiet up there").font(.title2.weight(.semibold))
+                Text("The next aircraft appears by itself.").font(.subheadline).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        } else if let count {
             VStack(spacing: 2) {
                 Text(count, format: .number)
                     .font(.system(.largeTitle, design: .rounded, weight: .semibold))
