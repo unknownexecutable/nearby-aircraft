@@ -298,6 +298,25 @@ struct AtlasTests {
         #expect(atlas.airlines(iata: "UA").contains { $0.icao == "UAL" })
     }
 
+    // MARK: Aircraft types
+
+    @Test("knows what the aircraft types look like from above")
+    func knowsShapes() throws {
+        func shape(_ code: ShortCode) throws -> AircraftShape? { try #require(atlas.aircraftType(code)).shape }
+        #expect(try shape("C172") == .highWing)
+        #expect(try shape("M600") == nil, "A Piper with a low wing, unlike the Maules M4 to M7.")
+        #expect(try shape("M7") == .highWing)
+        #expect(try shape("EUFI") == .canardDelta)
+        #expect(try shape("DUOD") == .glider)
+        #expect(try shape("H47") == .tandemRotors)
+        #expect(try shape("J328") == nil, "Its engines are below the wing.")
+        let bladeCounts = try (["R44", "AS50", "H60", "A139", "H53S", "B738"] as [ShortCode]).map {
+            try #require(atlas.aircraftType($0)).bladeCount
+        }
+        #expect(bladeCounts == [2, 3, 4, 5, 7, 0])
+        #expect(Set(atlas.aircraftTypes.values.compactMap(\.shape)) == Set(AircraftShape.allCases))
+    }
+
     // MARK: Aircraft addresses
 
     @Test(

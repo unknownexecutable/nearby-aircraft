@@ -11,8 +11,12 @@ package struct PositionReport: Sendable {
     /// The time of the position.
     package var timestamp: Timestamp
     package var source = PositionSource.unknown
+    /// Whether the aircraft knows its position only within a mile or worse, as when the signal of the satellites is jammed.
+    package var isNavigationDegraded = false
     /// The altitude above sea level, corrected for the local air pressure.
     package var altitude = Altitude.unknown
+    /// The height above the ellipsoid of the satellites, which does not depend on the weather.
+    package var geometricAltitude: Feet?
     package var verticalRate: FeetPerMinute = 0
     package var groundSpeed: Knots?
     /// The true heading over the ground.
@@ -24,6 +28,8 @@ package struct PositionReport: Sendable {
     /// The magnetic heading that is selected on the autopilot.
     package var selectedHeading: Degrees?
     package var squawk: Squawk?
+    /// Where the wind at the aircraft comes from, and its speed. Only some aircraft reveal it.
+    package var wind: (direction: Degrees, speed: Knots)?
     package var isMilitary = false
     package var details: AircraftDetails?
 

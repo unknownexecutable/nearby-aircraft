@@ -19,9 +19,9 @@ struct Orbit: Sendable {
     var argumentOfPerigee: Degrees
     var meanAnomaly: Degrees
 
-    private typealias Vector = SIMD3<Double>
+    private typealias Vector = ObserverFrame.Vector
 
-    /// Kilometers in the equatorial coordinate system, whose x-axis points to the vernal equinox.
+    /// In the coordinate system of an ``ObserverFrame``.
     private func position(at date: Date) -> Vector {
         let elapsed = date.timeIntervalSince(epoch)
         let elapsedDays = elapsed / 86_400
@@ -30,7 +30,7 @@ struct Orbit: Sendable {
         // Kepler's third law.
         let semiMajorAxis = pow(Earth.gravitationalParameter / angularSpeed / angularSpeed, 1.0 / 3)
         // The flattening of the Earth rotates the plane of the orbit, and the ellipse within it.
-        let precession = 1.5 * Earth.j2 * pow(Earth.equatorialRadius / semiMajorAxis, 2) * angularSpeed
+        let precession = 1.5 * Earth.j2 * pow(ObserverFrame.equatorialRadius / semiMajorAxis, 2) * angularSpeed
 
         let anomaly =
             meanAnomaly * radiansPerDegree + angularSpeed * elapsed
@@ -63,30 +63,15 @@ struct Orbit: Sendable {
 
     func observedPosition(from location: Coordinate, at date: Date) -> ObservedPosition {
         let satellite = position(at: date)
-        let sun = Earth.directionOfSun(at: date)
-
-        // The Earth is an ellipsoid that rotates relative to the stars.
-        let latitude = location.latitude * radiansPerDegree
-        let siderealAngle = Earth.siderealAngle(at: date, longitude: location.longitude) * radiansPerDegree
-        let (sinLatitude, cosLatitude) = (sin(latitude), cos(latitude))
-        let (sinAngle, cosAngle) = (sin(siderealAngle), cos(siderealAngle))
-        let normalRadius =
-            Earth.equatorialRadius / (1 - Earth.eccentricitySquared * sinLatitude * sinLatitude).squareRoot()
-        let observer = Vector(
-            normalRadius * cosLatitude * cosAngle,
-            normalRadius * cosLatitude * sinAngle,
-            (1 - Earth.eccentricitySquared) * normalRadius * sinLatitude
-        )
-        let zenith = Vector(cosLatitude * cosAngle, cosLatitude * sinAngle, sinLatitude)
-        let north = Vector(-sinLatitude * cosAngle, -sinLatitude * sinAngle, cosLatitude)
-        let east = Vector(-sinAngle, cosAngle, 0)
-
-        let lineOfSight = satellite - observer
-        let elevation = asin(lineOfSight.dot(zenith) / lineOfSight.length) / radiansPerDegree
+        let sun = CelestialBody.sun.position(at: date)
+        let directionOfSun = sun / sun.length
+        let frame = ObserverFrame(at: location, on: date)
+        let position = frame.skyPosition(of: satellite)
         return ObservedPosition(
-            elevation: elevation,
-            azimuth: compassDegrees(atan2(lineOfSight.dot(east), lineOfSight.dot(north)) / radiansPerDegree),
-            isVisible: elevation > 0 && Self.isDark(zenith: zenith, sun: sun) && Self.isInSunlight(satellite, sun: sun)
+            elevation: position.elevation,
+            azimuth: position.azimuth,
+            isVisible: position.elevation > 0 && Self.isDark(zenith: frame.zenith, sun: directionOfSun)
+                && Self.isInSunlight(satellite, sun: directionOfSun)
         )
     }
 
@@ -101,41 +86,12 @@ struct Orbit: Sendable {
     }
 }
 
-extension SIMD3<Double> {
-    fileprivate func dot(_ other: Self) -> Double { (self * other).sum() }
-    fileprivate var length: Double { dot(self).squareRoot() }
-}
-
 /// Lengths are in kilometers.
 private enum Earth {
-    static let equatorialRadius = 6378.137
-    /// The square of the eccentricity of the WGS 84 ellipsoid.
-    static let eccentricitySquared = 0.00669438
     /// Includes the part of the atmosphere that blocks most of the light.
     static let shadowRadius = 6390.0
     /// In cubic kilometers per second squared.
     static let gravitationalParameter = 398_600.4418
     /// Describes the flattening in the gravitational field.
     static let j2 = 1.08263e-3
-
-    /// Noon on January 1, 2000 is the reference of the astronomical formulas below.
-    private static func daysSinceJ2000(_ date: Date) -> Double { date.timeIntervalSince1970 / 86_400 - 10_957.5 }
-
-    /// The angle between a meridian and the vernal equinox.
-    static func siderealAngle(at date: Date, longitude: Degrees) -> Degrees {
-        280.46061837 + 360.98564736629 * daysSinceJ2000(date) + longitude
-    }
-
-    /// A unit vector with an error of about a hundredth of a degree.
-    static func directionOfSun(at date: Date) -> SIMD3<Double> {
-        let days = daysSinceJ2000(date)
-        let meanAnomaly = (357.528 + 0.9856003 * days) * radiansPerDegree
-        let eclipticLongitude = (280.46 + 0.9856474 * days + 1.915 * sin(meanAnomaly)) * radiansPerDegree
-        let (cosObliquity, sinObliquity) = (0.91748, 0.39777)
-        return SIMD3(
-            cos(eclipticLongitude),
-            cosObliquity * sin(eclipticLongitude),
-            sinObliquity * sin(eclipticLongitude)
-        )
-    }
 }

@@ -8,7 +8,7 @@ public final class Atlas: Sendable {
     public static let bundled = Atlas()
 
     private let connection: Mutex<SQLiteConnection>
-    let aircraftTypes: [ShortCode: AircraftType]
+    package let aircraftTypes: [ShortCode: AircraftType]
     private let addressBlocks: [(addresses: ClosedRange<Int>, country: String)]
 
     private init() {
@@ -18,11 +18,9 @@ public final class Atlas: Sendable {
         do {
             let connection = try SQLiteConnection(url.path(percentEncoded: false), .readOnly)
             aircraftTypes = Dictionary(
-                uniqueKeysWithValues: try connection.query("SELECT code, airframe, is_military FROM aircraft_type") {
-                    guard let airframe = Airframe(rawValue: $0.text(1)) else {
-                        preconditionFailure("The atlas contains the unknown airframe \($0.text(1)).")
-                    }
-                    return (ShortCode($0.text(0)), AircraftType(airframe: airframe, isMilitary: $0.integer(2) != 0))
+                uniqueKeysWithValues: try connection.query("SELECT \(AircraftType.columns) FROM aircraft_type") {
+                    let type = AircraftType($0)
+                    return (type.code, type)
                 }
             )
             // A block can contain smaller blocks, which are more precise and have to be found first.

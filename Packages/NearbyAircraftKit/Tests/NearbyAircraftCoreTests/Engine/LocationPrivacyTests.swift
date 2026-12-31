@@ -39,6 +39,12 @@ struct LocationPrivacyTests {
         return try device.simulation.run { try await core.recorder.periods() }
     }
 
+    /// Returns on how many days the app has counted what was in view at some place.
+    private func countedDays(on device: TestDevice) throws -> Int? {
+        let database = try SQLiteConnection(device.folder.path("user.sqlite"), .readOnly)
+        return try database.query("SELECT count(*) FROM view_day") { $0.integer(0) }.first
+    }
+
     // MARK: Withdrawing the permission
 
     @Test("everything about the location is deleted as soon as the user withdraws the permission")
@@ -48,6 +54,7 @@ struct LocationPrivacyTests {
         try device.run(core) { try device.advance(by: 70) }
         #expect(try filesWithLocation(on: device) == ["cache.sqlite"])
         #expect(try !recordedPeriods(on: device).isEmpty)
+        #expect(try countedDays(on: device) == 1)
 
         try device.run(core) {
             core.setLocation(.denied)
@@ -65,6 +72,7 @@ struct LocationPrivacyTests {
         }
         #expect(try filesWithLocation(on: device) == [])
         #expect(try recordedPeriods(on: device).isEmpty)
+        #expect(try countedDays(on: device) == 0)
         #expect(core.location == .denied)
     }
 

@@ -57,6 +57,34 @@ struct ServerRecordTests {
         #expect(record.reserveRequest(unmetered, .immediate, at: noon + 707) == 59)
     }
 
+    @Test(
+        "still has the pause that the server has asked for after it was joined with a record that does not know it",
+        arguments: [false, true]
+    )
+    func keepsPauseOfOtherRecord(hasEarlierPause: Bool) {
+        var first = ServerRecord()
+        if hasEarlierPause {
+            first.recordRejection(retryAfter: 60, remainingRequests: nil, unmetered, at: noon - 86_400)
+        }
+        var second = first
+        first.recordRejection(retryAfter: 600, remainingRequests: nil, unmetered, at: noon)
+        #expect(second.reserveRequest(unmetered, .immediate, at: noon + 10) == nil)
+        for var record in [first.merging(second, at: noon + 20), second.merging(first, at: noon + 20)] {
+            #expect(record.reserveRequest(unmetered, .immediate, at: noon + 20) == 580)
+        }
+    }
+
+    @Test("prefers a record with a problem of today to one with a pause of yesterday")
+    func ignoresOldPause() {
+        var (first, second) = (ServerRecord(), ServerRecord())
+        first.recordRejection(retryAfter: 600, remainingRequests: nil, unmetered, at: noon - 86_400)
+        #expect(second.reserveRequest(unmetered, .immediate, at: noon) == nil)
+        for _ in 0..<5 { second.recordFailure(longestPause: 60, at: noon + 1) }
+        for var record in [first.merging(second, at: noon + 2), second.merging(first, at: noon + 2)] {
+            #expect(record.reserveRequest(unmetered, .routine, at: noon + 2) == 59)
+        }
+    }
+
     @Test("does not end a pause that the server has asked for when a request succeeds that was sent before it")
     func ignoresOldSuccess() {
         var record = ServerRecord()

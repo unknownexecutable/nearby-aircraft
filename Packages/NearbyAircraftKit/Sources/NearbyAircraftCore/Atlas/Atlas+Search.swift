@@ -55,6 +55,18 @@ extension Atlas {
         )
     }
 
+    /// Returns the closest city within about 25 miles.
+    package func city(near place: Coordinate) -> City? {
+        cities(in: BoundingBox(around: place, radius: 25), limit: 100)
+            .min { place.distance(to: $0.coordinate) < place.distance(to: $1.coordinate) }
+    }
+
+    /// Returns the cities around a place, the most important one first.
+    package func cities(around place: Coordinate, radius: NauticalMiles) -> [City] {
+        cities(in: BoundingBox(around: place, radius: radius), limit: 100)
+            .filter { place.distance(to: $0.coordinate) < radius }
+    }
+
     // MARK: Search
 
     /// How something matches a typed text.

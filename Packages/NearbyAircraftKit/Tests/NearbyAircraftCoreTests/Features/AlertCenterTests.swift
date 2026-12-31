@@ -33,7 +33,8 @@ struct AlertCenterTests {
     /// Returns a report of an aircraft that stands still in the air at a distance from the user.
     private func report(_ callsign: ShortCode, _ number: UInt32, distance: NauticalMiles) -> PositionReport {
         let position = LocalProjection(center: .sanFrancisco).coordinate(of: LocalPoint(x: distance, y: 0))
-        return .test(AircraftAddress(rawValue: number), at: position) {
+        let time = simulation.environment.clock.now
+        return .test(AircraftAddress(rawValue: number), at: position, after: time.seconds) {
             $0.callsign = callsign
             $0.groundSpeed = 0
         }
@@ -67,6 +68,18 @@ struct AlertCenterTests {
         #expect(alert.ruleName == "Nearby")
         #expect(abs((alert.distance ?? 0) - 9) < 0.1)
         try check([report("UAL2", 2, distance: 8)], revision: 3)
+        #expect(names == ["UAL2"])
+    }
+
+    @Test("do not report an aircraft that has come close right before a pause of the app")
+    func ignoresOldReports() throws {
+        try setRule(AlertRule(name: "Nearby", filter: TrackFilter(), maximumDistance: 10))
+        try check([], revision: 1)
+        let last = report("UAL2", 2, distance: 9)
+        try simulation.advance(by: 390)
+        try check([last], revision: 2)
+        #expect(names.isEmpty)
+        try check([report("UAL2", 2, distance: 9)], revision: 3)
         #expect(names == ["UAL2"])
     }
 
@@ -253,7 +266,7 @@ struct AlertCenterTests {
         try setRule(AlertRule(name: "Nearby", filter: TrackFilter(), maximumDistance: 10))
         try simulation.run { [center] in
             await center.check(TrackSnapshot(of: []), near: nil)
-            await center.check(TrackSnapshot(of: [.test()]), near: nil)
+            await center.check(TrackSnapshot(of: [report("SWA1", 1, distance: 5)]), near: nil)
         }
         #expect(names.isEmpty)
     }

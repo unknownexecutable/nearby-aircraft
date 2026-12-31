@@ -14,12 +14,17 @@ public struct SkyScene: Sendable {
     public let landings: [PredictedLanding]
     /// The next pass of each aircraft over the center, in chronological order.
     public let overheadPasses: [UpcomingPass]
-    let runwaySet: RunwaySet
+    /// How far magnetic north lies east of true north, or `nil` if too few aircraft reveal it.
+    package let magneticVariation: Degrees?
+    package let runwaySet: RunwaySet
 
     /// Of the trajectories and runways.
     public var projection: LocalProjection { runwaySet.projection }
     /// An estimate for the center.
     package var groundElevation: Feet { runwaySet.groundElevation }
+
+    /// An estimate for another place.
+    package func groundElevation(near position: LocalPoint) -> Feet { runwaySet.groundElevation(near: position) }
 }
 
 extension SkyScene {
@@ -65,6 +70,7 @@ extension SkyScene {
             flights: flights,
             landings: flights.landings.stabilized(by: previous?.landings ?? []),
             overheadPasses: overheadPasses.stabilized(by: previous?.overheadPasses ?? []),
+            magneticVariation: magneticVariation,
             runwaySet: runwaySet
         )
     }

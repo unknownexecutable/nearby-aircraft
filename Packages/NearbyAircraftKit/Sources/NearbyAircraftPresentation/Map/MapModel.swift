@@ -42,6 +42,8 @@ public final class MapModel {
     var filter: TrackFilter { didSet { requestTraffic() } }
     public var searchFilter: SearchFilter? { didSet { requestTraffic() } }
     var includesGroundTraffic: Bool { didSet { requestTraffic() } }
+    /// See ``AppModel/minimumFrameInterval``.
+    var minimumFrameInterval: Seconds?
     public let picture: ObservedValue<MapPicture?>
 
     private var background: MapBackground?
@@ -323,7 +325,7 @@ public final class MapModel {
 
     /// The time between two frames, or `nil` for the frame rate of the screen.
     public var frameInterval: Seconds? {
-        isMoving ? nil : viewport.frameInterval / (playback?.speed.rawValue ?? 1)
+        isMoving ? nil : max(minimumFrameInterval ?? 0, viewport.frameInterval / (playback?.speed.rawValue ?? 1))
     }
 
     public func snapshot(at time: Timestamp) -> MapSnapshot {

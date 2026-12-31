@@ -6,6 +6,8 @@ public struct CoreSettings: Sendable, Equatable {
     public var includesGroundTraffic = false
     /// How long the traffic is kept for playback. 0 turns the recording off.
     public var recordedHours = 24
+    /// The address of a receiver in the network of the user, such as `raspberrypi.local`. Empty if they have none.
+    public var receiverAddress = ""
 
     package init() {}
 }
@@ -30,11 +32,16 @@ struct CoreInputs: Sendable, Equatable {
     /// Whether a stored response of this process can contain the location of the user.
     private(set) var hasUsedLocation = false
 
+    /// The surroundings of a friend while they show them to the user. What happens there is not part of the user's own collection.
+    var visitedArea: CoverageArea?
+
+    /// The place whose aircraft the user collects.
+    var ownLocation: Coordinate? { settings.fixedLocation ?? location.coordinate }
     /// Where the engine observes the sky.
-    var observedLocation: Coordinate? { settings.fixedLocation ?? location.coordinate }
+    var observedLocation: Coordinate? { visitedArea?.center ?? ownLocation }
 
     var surroundings: CoverageArea? {
-        observedLocation.map { CoverageArea(center: $0, radius: Double(settings.radius)) }
+        visitedArea ?? ownLocation.map { CoverageArea(center: $0, radius: Double(settings.radius)) }
     }
 
     /// Has to be called when everything that contains the location of the user has been deleted.

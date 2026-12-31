@@ -1,3 +1,4 @@
+import NearbyAircraftTestKit
 import Testing
 
 @testable import NearbyAircraftCore
@@ -66,7 +67,7 @@ struct TrackMergingReferenceTests {
         #expect(track.category == expected.category, "\(context)")
         // The reference data does not know that only air forces fly some types.
         #expect(track.isMilitary == expected.isMilitary || Atlas.bundled.isMilitary(track.type), "\(context)")
-        if track.isInDistress != expected.isInDistress {
+        if track.squawk?.isDistressSignal ?? false != expected.isInDistress {
             known.emergencies += 1
             #expect(track.squawk != nil, "\(context)")
         }

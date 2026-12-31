@@ -1,11 +1,11 @@
 import Foundation
 
 /// A typed text, prepared for comparisons with names in capital letters.
-struct SearchQuery: Sendable {
+package struct SearchQuery: Sendable {
     /// They consist of the letters A to Z and digits.
-    let words: [String]
+    package let words: [String]
 
-    init(_ text: String) {
+    package init(_ text: String) {
         // Nobody types more than this, but a pasted text can have any length.
         let text = String(text.prefix(100))
         let ascii = text.applyingTransform(StringTransform("Latin-ASCII"), reverse: false) ?? text

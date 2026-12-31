@@ -97,7 +97,7 @@ struct TrackFilterTests {
 
     @Test("combines all conditions")
     func combinesConditions() {
-        let emergency = PositionReport.test { $0.squawk = .radioFailure }
+        let emergency = PositionReport.test { ($0.squawk, $0.source) = (.radioFailure, .adsb) }
         #expect(matches(emergency) { $0.isInDistress = true })
         #expect(!matches { $0.isInDistress = true })
         #expect(!matches(emergency) { ($0.isInDistress, $0.minimumSpeed) = (true, 500) })

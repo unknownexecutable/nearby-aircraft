@@ -10,20 +10,31 @@ let package = Package(
     products: [
         .library(name: "NearbyAircraftCore", targets: ["NearbyAircraftCore"]),
         .library(name: "NearbyAircraftPresentation", targets: ["NearbyAircraftPresentation"]),
+        .library(name: "NearbyAircraftCapture", targets: ["NearbyAircraftCapture"]),
+        .library(name: "NearbyAircraftDemo", targets: ["NearbyAircraftDemo"]),
     ],
     targets: [
         .systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]),
-        .target(name: "NearbyAircraftCore", dependencies: [sqlite], resources: [.copy("Atlas/Resources/world.sqlite")]),
-        .target(name: "NearbyAircraftPresentation", dependencies: ["NearbyAircraftCore"]),
+        // A target of its own, because the capture extension must not contain the atlas.
+        .target(name: "NearbyAircraftCapture"),
+        .target(
+            name: "NearbyAircraftCore",
+            dependencies: ["NearbyAircraftCapture", sqlite],
+            resources: [.copy("Atlas/Resources/world.sqlite")]
+        ),
+        .target(name: "NearbyAircraftPresentation", dependencies: ["NearbyAircraftCapture", "NearbyAircraftCore"]),
         .target(name: "NearbyAircraftTestKit", dependencies: ["NearbyAircraftCore"]),
+        .target(name: "NearbyAircraftDemo", dependencies: ["NearbyAircraftPresentation", "NearbyAircraftTestKit"]),
         .testTarget(
             name: "NearbyAircraftCoreTests",
-            dependencies: ["NearbyAircraftCore", "NearbyAircraftTestKit"],
+            dependencies: ["NearbyAircraftCapture", "NearbyAircraftCore", "NearbyAircraftTestKit"],
             resources: [.copy("Resources")]
         ),
         .testTarget(
             name: "NearbyAircraftPresentationTests",
-            dependencies: ["NearbyAircraftPresentation", "NearbyAircraftTestKit"]
+            dependencies: [
+                "NearbyAircraftCapture", "NearbyAircraftPresentation", "NearbyAircraftTestKit", "NearbyAircraftDemo",
+            ]
         ),
     ],
     swiftLanguageModes: [.v6]

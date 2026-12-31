@@ -29,7 +29,7 @@ struct FlightFollowerTests {
 
     @discardableResult
     private func follow(_ text: String, _ core: AircraftCore) throws -> Bool {
-        try device.simulation.run { await core.follower.follow(text) }
+        try device.simulation.run { try await core.follower.follow(text) }
     }
 
     @Test("predicts the landing of a flight anywhere in the world")
@@ -173,6 +173,28 @@ struct FlightFollowerTests {
             #expect(landing.runway == "DEN 16R")
             #expect(landing.time < core.environment.clock.now)
             #expect(core.follower.flight.value?.scene?.flights.isEmpty == true)
+        }
+    }
+
+    @Test("ends some minutes after the aircraft has come down where there is no runway")
+    func endsAwayFromAirports() throws {
+        // In the desert of Nevada.
+        let place = Coordinate(clampingLatitude: 38.4, longitude: -115.9)
+        func helicopter(altitude: Feet) -> SimulatedAircraft {
+            aircraft("N911LF", at: place, heading: 0, groundSpeed: 0, altitude: altitude)
+        }
+        device.network.sky.aircraft = [helicopter(altitude: 7000)]
+        let core = device.makeCore(location: .denied)
+        try device.run(core) {
+            try follow("N911LF", core)
+            try device.advance(by: 60)
+            #expect(core.follower.flight.value?.status == .airborne)
+            device.network.sky.aircraft = [helicopter(altitude: 0)]
+            try device.advance(by: 300)
+            #expect(core.follower.flight.value?.status == .onGround)
+            #expect(core.follower.flight.value?.landing == nil)
+            try device.advance(by: 400)
+            #expect(core.follower.flight.value?.status == .landed)
         }
     }
 
@@ -325,7 +347,7 @@ struct FlightFollowerTests {
         device.network.sky.aircraft = [aircraft("", at: start, heading: 90, groundSpeed: 400, altitude: 30_000)]
         let track = Track(.test { ($0.callsign, $0.registration, $0.altitude) = (.empty, .empty, .feet(30_000)) })
         let first = device.makeCore(location: .denied)
-        try device.simulation.run { await first.follower.follow(track) }
+        try device.simulation.run { try await first.follower.follow(track) }
         #expect(first.follower.flight.value?.status == .airborne)
 
         let second = device.makeCore(location: .denied)
@@ -492,7 +514,7 @@ struct FlightFollowerTests {
             try device.advance(by: 20)
             #expect(second.follower.flight.value?.status == .onGround)
             #expect(second.follower.flight.value?.name == "ASA9")
-            try device.simulation.run { await second.follower.stop() }
+            try device.simulation.run { try await second.follower.stop() }
             #expect(second.follower.flight.value == nil)
         }
         let third = device.makeCore()

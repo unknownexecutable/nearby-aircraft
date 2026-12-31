@@ -138,9 +138,12 @@ public actor AlertCenter {
     ) -> [Match] {
         let (now, date) = (environment.clock.now, environment.clock.date)
         let matches = tracks.compactMap { track -> Match? in
-            // At an airport, everything that taxis by would match. The addresses that a ground station makes up change during a
-            // flight, so the same aircraft would be reported again and again.
-            guard rule.filter.matches(track), !track.altitude.isGround, !track.address.isSynthetic else { return nil }
+            // After a pause of the app, the last list is minutes old, and nobody knows where the aircraft are.
+            guard rule.filter.matches(track), track.isCurrent(at: now),
+                // At an airport, everything that taxis by would match. The addresses that a ground station makes up change
+                // during a flight, so the same aircraft would be reported again and again.
+                !track.altitude.isGround, !track.address.isSynthetic
+            else { return nil }
             let distance = location?.distance(to: track.position(at: now))
             if let maximumDistance = rule.maximumDistance, distance ?? .infinity > maximumDistance { return nil }
             return (track, distance)

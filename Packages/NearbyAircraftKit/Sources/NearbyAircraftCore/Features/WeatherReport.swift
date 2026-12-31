@@ -22,6 +22,8 @@ public struct WeatherReport: Sendable, Decodable {
     public let isVisibilityMinimum: Bool
     /// The height above the airport of the lowest clouds that cover more than half of the sky, or `nil` if there are none.
     public let ceiling: Feet?
+    /// The altitude of the ``ceiling`` above sea level.
+    var cloudBase: Feet? { ceiling.map { $0 + elevation } }
     /// In hPa.
     public let pressure: Double?
     /// The report in its original form.
@@ -119,17 +121,16 @@ struct WeatherService: Sendable {
         }
     }
 
-    /// Returns the altitude above sea level of the clouds above a location, or `nil` if there are none that cover most of
-    /// the sky.
+    /// Returns the report of the closest station that says something about clouds.
     ///
     /// - Throws: ``FeedError/notFound`` if there is no weather station nearby.
-    func cloudBase(above location: Coordinate) async throws -> Feet? {
+    func report(near location: Coordinate) async throws -> WeatherReport {
         let center = CoarseCoordinate(location).coordinate
         let box = [center.latitude - 0.7, center.longitude - 0.9, center.latitude + 0.7, center.longitude + 0.9]
         let boxText = box.map { String(format: "%.1f", $0) }.joined(separator: ",")
         let reports = try await reports(URLQueryItem(name: "bbox", value: boxText), priority: .routine)
         guard let report = reports.closest(to: location) else { throw FeedError.notFound }
-        return report.ceiling.map { $0 + report.elevation }
+        return report
     }
 
     private func reports(_ query: URLQueryItem, priority: RequestPriority) async throws -> [WeatherReport] {

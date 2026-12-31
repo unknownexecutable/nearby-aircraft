@@ -13,6 +13,8 @@ struct DatabaseError: Error, Sendable, Hashable, CustomStringConvertible {
 
     private var primaryCode: Int32 { code & 0xFF }
     var isDamage: Bool { primaryCode == SQLITE_CORRUPT || primaryCode == SQLITE_NOTADB }
+    /// Whether a file could not be created, read or written.
+    var isFileError: Bool { primaryCode == SQLITE_IOERR || primaryCode == SQLITE_CANTOPEN }
 }
 
 /// A connection to a SQLite database. Only a ``Database`` creates one, and it must not leave the closure it is passed to.

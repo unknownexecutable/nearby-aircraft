@@ -102,7 +102,7 @@ struct OutageTests {
             MapRequest(viewport: MapViewport(around: seattle.start, radius: 40, size: CGSize(width: 400, height: 800)))
         )
         try device.run(core) {
-            _ = try device.simulation.run { await core.follower.follow("ASA9") }
+            _ = try device.simulation.run { try await core.follower.follow("ASA9") }
             try device.advance(by: 1000)
             #expect(core.surroundingsCoverage.value == .failing)
             #expect(core.mapCoverage.value == .failing)

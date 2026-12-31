@@ -139,4 +139,151 @@ struct Benchmarks {
             #expect(!TrafficSearch(for: "san fr", in: snapshot, at: .zero, near: center).results.isEmpty)
         }
     }
+
+    /// As many aircraft as around New York on a busy day.
+    private var busyScene: SkyScene {
+        let sky = SimulatedSky(count: 250, around: center, radius: 50, seed: 2)
+        let reports = sky.positions(at: Date(timeIntervalSince1970: 0)).map { $0.report(timestamp: Timestamp.zero) }
+        let area = CoverageArea(center: center, radius: 50)
+        return SkyScene(of: TrackSnapshot(of: reports), in: area, at: .zero)
+    }
+
+    @Test("What the pages about the surroundings compute every second")
+    func pages() async throws {
+        let scene = busyScene
+        let clock = Simulation().environment.clock
+        try await measure("List \(scene.flights.count) aircraft", limit: .milliseconds(10)) {
+            #expect(!scene.nearbyFlights(at: .zero).isEmpty)
+        }
+        try await measure("Look for crossings of the sun and the moon", limit: .milliseconds(20)) {
+            _ = scene.celestialCrossings(after: .zero, clock)
+        }
+        try await measure("Forecast the noise", limit: .milliseconds(20)) {
+            #expect(!scene.noiseForecast(above: 40).noises.isEmpty)
+        }
+    }
+
+    @Test("What happens in the sky")
+    func events() async throws {
+        let sky = SimulatedSky(count: 1000, around: center, radius: 150, seed: 3)
+        let store = TrackStore()
+        // Every aircraft has a history of half an hour.
+        for time in stride(from: 0, through: 1800, by: 10) as StrideThrough<Seconds> {
+            let reports = sky.positions(at: Date(timeIntervalSince1970: time)).map {
+                $0.report(timestamp: Timestamp(seconds: time))
+            }
+            await store.ingest(
+                TrafficScan(provider: .adsbLol, coverage: nil, timestamp: Timestamp(seconds: time), reports: reports)
+            )
+        }
+        let aircraft = await store.airborneAircraft(at: Timestamp(seconds: 1800))
+        try await measure("Look for events among \(aircraft.count) aircraft", limit: .milliseconds(200)) {
+            _ = EventDetector(aircraft).observations
+        }
+    }
+
+    @Test("The upper air")
+    func upperAir() async throws {
+        let reports = [0.0, 240, 480].flatMap { time in
+            sky.positions(around: center, radius: 250, at: Date(timeIntervalSince1970: time)).map { position in
+                var report = position.report(timestamp: Timestamp(seconds: time))
+                (report.source, report.geometricAltitude) = (.adsb, report.altitude.feet)
+                return report
+            }
+        }
+        try await measure("Measure the upper air with \(reports.count) reports", limit: .milliseconds(100)) {
+            #expect(UpperAir(from: reports, around: center) != nil)
+        }
+    }
+
+    @Test("The picture of the day")
+    func dayPicture() async throws {
+        var builder = RecordedPath.Builder(center: center)
+        let sky = SimulatedSky(count: 2000, around: center, radius: 40, seed: 4)
+        for (index, time) in stride(from: 0, to: 43_200, by: 20).enumerated() {
+            // About 170 at the same time, each for an hour.
+            for aircraft in sky.aircraft.indices where aircraft % 12 == index / 180 {
+                let position = sky.aircraft[aircraft].position(after: Double(time % 600))
+                let report = position.report(timestamp: Timestamp(seconds: Double(time)))
+                let date = Date(timeIntervalSince1970: 1_798_315_200 + Double(time))
+                builder.add(RecordedPosition(Track(report), date: date))
+            }
+        }
+        let traffic = DailyTraffic(builder.paths(), in: CoverageArea(center: center, radius: 25))
+        let texts = DayPicture.Texts(date: "December 28", counts: [("1", "aircraft")], facts: [("Highest", "UAL1")])
+        let types = ["B738", "A320", "B77W"].compactMap { Atlas.bundled.aircraftType($0) }
+        try await measure("Draw the paths of \(traffic.paths.count) aircraft", limit: .seconds(1), runCount: 5) {
+            _ = await DayPicture(of: traffic, types, on: nil, texts)
+        }
+    }
+
+    @Test("The sight")
+    func sight() async throws {
+        let scene = busyScene
+        let renderer = SightRenderer()
+        let captions = SightCaptions(sun: "Sun", sunWarning: "Do not look at it", moon: "Moon")
+        var azimuth = 0.0
+        try await measure("Draw a frame of the sight", limit: .milliseconds(8), runCount: 300) {
+            azimuth += 1.2
+            let snapshot = SightSnapshot(
+                attitude: DeviceAttitude(azimuth: azimuth, elevation: 25),
+                fieldOfView: SightProjection.standardFieldOfView,
+                isOnPicture: true,
+                scene: scene,
+                time: Timestamp(seconds: azimuth / 60),
+                date: Date(timeIntervalSince1970: 1_798_315_200),
+                landmarks: [],
+                units: .aviation,
+                highlighted: scene.flights.first?.id,
+                aimedAt: nil,
+                guide: scene.flights.last?.id
+            )
+            _ = renderer.frame(of: snapshot, size: CGSize(width: 440, height: 956), captions)
+        }
+    }
+
+    @Test("The scope")
+    func scope() async throws {
+        let scene = busyScene
+        let layout = ScopeLayout(
+            ScopeLayout.Screen(size: CGSize(width: 440, height: 956), topInset: 62, bottomInset: 96),
+            range: 50
+        )
+        var map = BaseMap(center: center, radius: 50)
+        map.land = [
+            [(39.7, -75.4), (39.7, -72.6), (41.7, -72.6), (41.7, -75.4), (39.7, -75.4)]
+                .map { Coordinate(clampingLatitude: $0.0, longitude: $0.1) }
+        ]
+        let contents = ScopeBackground.Contents(location: center, layout: layout, map: map, units: .aviation)
+        try await measure("Create the background of the scope", limit: .milliseconds(300)) {
+            _ = ScopeBackground(contents)
+        }
+
+        let background = ScopeBackground(contents)
+        let renderer = ScopeRenderer()
+        let captions = ScopeCaptions(place: "New York", time: "12:00:00 PM", comingUp: "Coming up") { visible, _ in
+            ["\(visible) aircraft"]
+        }
+        var seconds = 0.0
+        func snapshot() -> ScopeSnapshot {
+            seconds += 1.0 / 60
+            return ScopeSnapshot(
+                background: background,
+                scene: scene,
+                time: Timestamp(seconds: seconds),
+                date: Date(timeIntervalSinceReferenceDate: seconds),
+                highlighted: scene.flights.first?.id,
+                awaited: Set(scene.flights.prefix(3).map(\.id))
+            )
+        }
+        // After ten turns, the screen is full.
+        for _ in 0..<3000 { _ = renderer.frame(of: snapshot()) }
+        let count = renderer.frame(of: snapshot()).targets.count
+        try await measure("Draw a frame of the scope with \(count) aircraft", limit: .milliseconds(8), runCount: 300) {
+            _ = renderer.frame(of: snapshot())
+        }
+        try await measure("Draw what is around the map", limit: .milliseconds(8), runCount: 100) {
+            _ = renderer.surround(of: snapshot(), captions)
+        }
+    }
 }

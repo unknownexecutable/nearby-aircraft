@@ -112,7 +112,8 @@ struct DeclutteringTests {
             return Track(report).mapPriority
         }
         let priorities = [
-            priority("C172") { $0.squawk = .emergency }, priority("C172") { $0.isMilitary = true }, priority("B744"),
+            priority("C172") { ($0.squawk, $0.source) = (.emergency, .adsb) },
+            priority("C172") { $0.isMilitary = true }, priority("B744"),
             priority("B77W"), priority("B738"), priority("GLF6"), priority("C172"),
             priority("B744") { $0.altitude = .ground },
         ]

@@ -15,6 +15,8 @@ public actor SpotterLog {
         public var lowest: Extreme?
         /// In knots.
         public var fastest: Extreme?
+        /// All types of the day.
+        package var types: [ShortCode] = []
         /// The types that the log contains for the first time. Empty on its first day, when every type is new.
         public var newTypes: [ShortCode] = []
     }
@@ -158,7 +160,8 @@ extension SpotterLog.Sighting {
 }
 
 extension Track {
-    fileprivate func countsAsSighting(at time: Timestamp) -> Bool {
+    /// Whether the aircraft is really there and in the air.
+    func countsAsSighting(at time: Timestamp) -> Bool {
         // Slower aircraft are most likely on the ground without reporting it.
         isCurrent(at: time) && !address.isSynthetic && !altitude.isGround && groundSpeed >= 40
     }
@@ -220,6 +223,10 @@ extension SQLiteConnection {
         }
         summary.lowest = try extreme("lowest_altitude", "ASC")
         summary.fastest = try extreme("highest_speed", "DESC")
+        summary.types = try query(
+            "SELECT DISTINCT type FROM sighting WHERE day = ? AND type <> '' ORDER BY type",
+            parameter
+        ) { ShortCode($0.text(0)) }
         summary.newTypes = try query(
             """
             SELECT DISTINCT type FROM sighting AS new

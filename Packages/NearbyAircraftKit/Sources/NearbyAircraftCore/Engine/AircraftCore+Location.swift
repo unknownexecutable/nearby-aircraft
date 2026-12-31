@@ -51,7 +51,10 @@ extension AircraftCore {
             case .denied:
                 guard stored != nil || inputs.value.hasUsedLocation else { break }
                 // Without a stored location, the recording only shows places that the user has chosen.
-                if stored != nil { try await recorder.erase() }
+                if stored != nil {
+                    try await eraseRecording()
+                    try await dailyTargets.deleteStatistics()
+                }
                 try await cache.write { connection in
                     // The URLs contain the rounded location.
                     try connection.deleteResponses()

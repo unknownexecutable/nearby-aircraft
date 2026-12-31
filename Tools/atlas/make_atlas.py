@@ -39,9 +39,12 @@ CREATE TABLE airline(
     icao TEXT PRIMARY KEY, iata TEXT NOT NULL, name TEXT NOT NULL, search_text TEXT NOT NULL
 ) WITHOUT ROWID;
 
--- The names of the airframes are those of the enumeration `Airframe` in the engine.
+-- The names of the airframes and shapes are those of the enumerations `Airframe` and `AircraftShape` in the engine. The shape is
+-- empty if the type looks like most others of its airframe. The daily count is the number of aircraft that the stations of
+-- adsb.lol receive in the whole world on an average day.
 CREATE TABLE aircraft_type(
-    code TEXT PRIMARY KEY, airframe TEXT NOT NULL, is_military INTEGER NOT NULL
+    code TEXT PRIMARY KEY, name TEXT NOT NULL, airframe TEXT NOT NULL, engine_count INTEGER NOT NULL,
+    is_military INTEGER NOT NULL, daily_count REAL NOT NULL, shape TEXT NOT NULL, blade_count INTEGER NOT NULL
 ) WITHOUT ROWID;
 
 -- The most important cities have the smallest numbers.
@@ -61,6 +64,8 @@ CREATE TABLE map_line(
 CREATE INDEX map_line_area ON map_line(detail, south, north, west, east);
 """
 
+# The folder of this script, with the names and numbers that no other source has.
+TOOLS = Path(__file__).parent
 AIRPORT_KINDS = {"large_airport": 0, "medium_airport": 1, "small_airport": 2, "seaplane_base": 3, "heliport": 4}
 UNKNOWN, PAVED, UNPAVED, WATER = range(4)
 COAST, LAKE, COUNTRY, STATE = range(4)
@@ -241,8 +246,21 @@ def add_airlines(database, folder):
 
 
 def add_aircraft_types(database, folder):
-    models = [model for path in folder.glob("types-*.csv") for model in read_csv(path)]
-    database.executemany("INSERT INTO aircraft_type VALUES (?, ?, ?)", aircraft_types.classified(models))
+    models = [model for path in sorted(folder.glob("types-*.csv")) for model in read_csv(path)]
+    names = aircraft_types.names(models) | {row["code"]: row["name"] for row in read_csv(TOOLS / "type_names.csv")}
+    daily_counts = {row["code"]: float(row["count"]) for row in read_csv(TOOLS / "type_counts.csv")}
+    engine_counts = aircraft_types.engine_counts(models)
+    shapes = {row["code"]: row for row in read_csv(TOOLS / "type_shapes.csv")}
+    for code, airframe, is_military in aircraft_types.classified(models):
+        shape = shapes.pop(code, {})
+        # Most helicopters have four blades.
+        blade_count = int(shape.get("blades") or 4) if airframe == "helicopter" else 0
+        row = code, names[code], airframe, engine_counts[code], is_military, daily_counts.get(code, 0)
+        database.execute(
+            "INSERT INTO aircraft_type VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (*row, shape.get("shape", ""), blade_count)
+        )
+    if shapes:
+        sys.exit(f"type_shapes.csv contains unknown types: {', '.join(shapes)}")
 
 
 def add_address_blocks(database, folder):

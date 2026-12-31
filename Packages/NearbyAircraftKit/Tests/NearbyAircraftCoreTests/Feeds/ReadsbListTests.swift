@@ -53,6 +53,16 @@ struct ReadsbListTests {
         #expect(references.map(\.secondReports.count).reduce(0, +) > 400)
     }
 
+    @Test("contain the wind only if both its direction and its speed are known")
+    func readsWind() throws {
+        let fields = [#""wd":290,"ws":45"#, #""wd":290"#, #""ws":45"#, #""wd":720,"ws":45"#]
+        let winds = try fields.map { field in
+            try #require(try reports(#"{"ac":[{"hex":"a00001","lat":37.8,"lon":-122.4,\#(field)}]}"#).first).wind
+        }
+        #expect(winds.map(\.?.direction) == [290, nil, nil, nil])
+        #expect(winds.map(\.?.speed) == [45, nil, nil, nil])
+    }
+
     @Test("contain altitudes above sea level, corrected with the pressure of the region")
     func correctsAltitudes() throws {
         // Airliners at cruising altitude use the standard pressure, which says nothing about the weather.

@@ -19,6 +19,7 @@ struct AppLocationTests {
         try phone.killApp()
         try phone.run {
             phone.location = .unknown
+            phone.app.showMap()
             phone.openApp()
             try await phone.wait(1)
             #expect(phone.app.map.viewport.center.distance(to: .sanFrancisco) < 1)
@@ -40,6 +41,7 @@ struct AppLocationTests {
     func showsWorldWithoutPermission() throws {
         let phone = try SimulatedPhone(location: .unknown)
         try phone.run {
+            phone.app.showMap()
             phone.openApp()
             try await phone.wait(5)
             #expect(phone.requestCount == 0, "The user is still thinking about it.")
@@ -90,11 +92,12 @@ struct AppLocationTests {
 
     @Test(
         "does not ask for the surroundings any more when the user comes back from the Settings app without the permission",
-        arguments: [AppModel.Tab.map, .alerts]
+        arguments: [AppModel.Tab.radar, .collection]
     )
     func checksPermission(tab: AppModel.Tab) throws {
         let phone = try SimulatedPhone()
         try phone.run {
+            phone.app.showMap()
             phone.openApp()
             try await phone.wait(20)
             phone.app.tab = tab
@@ -105,7 +108,7 @@ struct AppLocationTests {
             phone.openApp()
             try await phone.wait(30)
             let urls = phone.device.network.requestedURLs(since: returnDate)
-            #expect(urls.isEmpty == (tab == .alerts), "The map shows the whole world.")
+            #expect(urls.isEmpty == (tab == .collection), "The map shows the whole world.")
             #expect(urls.allSatisfy { !$0.absoluteString.contains("37.77") })
         }
     }
@@ -143,6 +146,7 @@ struct AppLocationTests {
         let place = Coordinate(clampingLatitude: 37.5, longitude: -122)
         try phone.run {
             phone.app.settings.core.fixedLocation = place
+            phone.app.showMap()
             phone.openApp()
             try await phone.wait(10)
             #expect(phone.app.scene.value?.area.center == place)

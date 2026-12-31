@@ -41,6 +41,18 @@ actor TrackStore {
     /// The recent path of an aircraft with a point every ten seconds, oldest first.
     func history(of address: AircraftAddress) -> [HistoryPoint] { aircraft[address]?.history ?? [] }
 
+    /// The aircraft that are received in the air at the moment, each only once.
+    func airborneAircraft(at time: Timestamp) -> [ObservedAircraft] {
+        observedAircraft.filter { $0.track.isCurrent(at: time) && !$0.track.altitude.isGround }
+    }
+
+    /// All aircraft, each only once.
+    var observedAircraft: [ObservedAircraft] {
+        aircraft.compactMap { address, aircraft in
+            duplicates.contains(address) ? nil : ObservedAircraft(track: aircraft.track, history: aircraft.history)
+        }
+    }
+
     // MARK: Removing tracks
 
     /// Removes the aircraft that are too old. This is necessary when there are no scans, for example after a pause of the app.
@@ -59,6 +71,8 @@ actor TrackStore {
             // A scan can miss an aircraft for a moment.
             guard age > TrackedAircraft.maximumGap else { return false }
             if age > Self.maximumTrackAge { return true }
+            // What only the receiver of the user has seen last has left its range.
+            if scan.provider == nil { return aircraft.track.lastOwnReception == aircraft.track.timestamp }
             // A provider that has never reported the aircraft may have no receiver there.
             let isConfirmed = !aircraft.providers.isDisjoint(with: witnesses)
             guard !witnesses.isEmpty, isConfirmed || age > Self.maximumUnconfirmedAge else { return false }
@@ -72,19 +86,18 @@ actor TrackStore {
     /// Servers return empty lists when they have lost their receivers. An empty scan of an area that had aircraft in it a
     /// moment ago is therefore believed only once another provider agrees.
     private func witnesses(of scan: TrafficScan) -> Set<FeedProvider> {
-        guard let coverage = scan.coverage else { return [] }
+        guard let provider = scan.provider, let coverage = scan.coverage else { return [] }
         let earlier = unconfirmedEmptyScan?.coverage == coverage ? unconfirmedEmptyScan : nil
         let lastSeen = scan.reports.isEmpty ? aircraft.values.count { coverage.contains($0.track.position) } : 0
         // A few aircraft can leave an area at the same time.
         guard lastSeen > 3 else {
             if earlier != nil { unconfirmedEmptyScan = nil }
-            return [scan.provider]
+            return [provider]
         }
         unconfirmedEmptyScan = scan
-        guard let earlier, earlier.provider != scan.provider, scan.timestamp - earlier.timestamp < 600 else {
-            return []
-        }
-        return [scan.provider, earlier.provider]
+        guard let earlier, let other = earlier.provider, other != provider, scan.timestamp - earlier.timestamp < 600
+        else { return [] }
+        return [provider, other]
     }
 
     // MARK: Duplicates

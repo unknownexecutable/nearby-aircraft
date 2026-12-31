@@ -113,6 +113,40 @@ struct RequestGatewayTests {
         #expect(transport.requestDates.value.count == 3)
     }
 
+    @Test("sends no two requests at once, even if the user sets the clock back while the database is not available")
+    func survivesClockChange() throws {
+        let gateway = RequestGateway(transport, in: folder, file: "records/cache.sqlite", simulation.environment)
+        let records = folder.url.appending(path: "records")
+        // Without the folder, there is no database.
+        #expect(try fetch(with: gateway) == "ok")
+        try FileManager.default.createDirectory(at: records, withIntermediateDirectories: true)
+        try simulation.advance(by: 10)
+        simulation.clock.error = -86_400
+        try simulation.run { [url] in
+            async let first = gateway.fetch(url, from: Self.policy, priority: .immediate) { body, _ in body }
+            async let second = gateway.fetch(url, from: Self.policy, priority: .immediate) { body, _ in body }
+            _ = try await (first, second)
+        }
+        let dates = transport.requestDates.value
+        #expect(dates.count == 3)
+        #expect(dates[2].timeIntervalSince(dates[1]) >= 1)
+    }
+
+    @Test("still knows what has happened when the database is available again")
+    func mergesRecords() throws {
+        let gateway = RequestGateway(transport, in: folder, file: "records/cache.sqlite", simulation.environment)
+        let records = folder.url.appending(path: "records")
+        try FileManager.default.createDirectory(at: records, withIntermediateDirectories: true)
+        let policy = RequestPolicy(server: "example.com", minimumInterval: 1, dailyQuota: 13)
+        #expect(try fetch(policy, with: gateway) == "ok")
+        let unavailableRecords = folder.url.appending(path: "unavailable")
+        try FileManager.default.moveItem(at: records, to: unavailableRecords)
+        for _ in 0..<2 { #expect(try fetch(policy, with: gateway) == "ok") }
+        try FileManager.default.moveItem(at: unavailableRecords, to: records)
+        #expect(throws: FeedError.self) { try fetch(policy, with: gateway) }
+        #expect(transport.requestDates.value.count == 3)
+    }
+
     @Test(
         "does what the server asks for in its headers",
         arguments: [(429, "Retry-After"), (429, "X-RateLimit-Reset"), (503, "Retry-After")]

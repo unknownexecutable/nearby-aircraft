@@ -49,7 +49,7 @@ struct SearchModelTests {
         phone.device.network.sky.aircraft[0].callsign = "SKW3456"
         try phone.run { [phone] in
             phone.openApp()
-            #expect(await phone.app.core.follower.follow("UA 3456"))
+            #expect(try await phone.app.core.follower.follow("UA 3456"))
             try await phone.wait(20)
             let flight = try #require(phone.app.core.follower.flight.value)
             #expect(flight.track == nil)

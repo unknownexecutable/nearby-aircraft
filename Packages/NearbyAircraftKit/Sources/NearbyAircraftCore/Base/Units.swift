@@ -9,12 +9,12 @@ public typealias Knots = Double
 public typealias Degrees = Double
 public typealias FeetPerMinute = Double
 
-let radiansPerDegree = Double.pi / 180
+package let radiansPerDegree = Double.pi / 180
 let feetPerNauticalMile = 6076.0
 let feetPerMeter = 3.28084
 
 /// Wraps an angle to the range from -180 up to, but not including, 180.
-func signedDegrees(_ degrees: Degrees) -> Degrees {
+package func signedDegrees(_ degrees: Degrees) -> Degrees {
     (degrees.truncatingRemainder(dividingBy: 360) + 540).truncatingRemainder(dividingBy: 360) - 180
 }
 

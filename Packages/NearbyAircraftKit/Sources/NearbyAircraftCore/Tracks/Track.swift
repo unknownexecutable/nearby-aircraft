@@ -18,7 +18,7 @@ public struct Track: Sendable, Identifiable {
     public private(set) var type: ShortCode
     /// The ADS-B emitter category, such as `A3`.
     public private(set) var category: ShortCode
-    private(set) var airframe: Airframe
+    package private(set) var airframe: Airframe
     package private(set) var isMilitary: Bool
     public private(set) var details: AircraftDetails?
 
@@ -26,6 +26,7 @@ public struct Track: Sendable, Identifiable {
     public private(set) var position: Coordinate
     public private(set) var timestamp: Timestamp
     package private(set) var source: PositionSource
+    private var isNavigationDegraded: Bool
     public private(set) var verticalRate: FeetPerMinute
     /// The turn rate and acceleration, estimated from consecutive reports. `nil` if there are too few of them.
     var kinematics: Kinematics?
@@ -34,12 +35,18 @@ public struct Track: Sendable, Identifiable {
 
     // Not every feed sends all of these values.
     private var lastAltitude = LastKnown<Altitude>()
+    private var lastAltimeterError = LastKnown<Feet>()
     private var lastGroundSpeed = LastKnown<Knots>()
     private var lastHeading = LastKnown<Degrees>()
     private var lastSelectedAltitude = LastKnown<Feet>()
     private var lastSelectedHeading = LastKnown<Degrees>()
     private var lastSquawk = LastKnown<Squawk>()
+    /// Since when the last code has been one for an emergency. `.distantPast` if it was so from the beginning, and `nil` if it is
+    /// another one.
+    private var distressStart: Timestamp?
 
+    /// When the receiver of the user has last found the aircraft. `nil` if it never has.
+    var lastOwnReception: Timestamp?
     /// The ``TrackSnapshot/revision`` in which the track last changed.
     var revision: Int
 
@@ -56,6 +63,7 @@ public struct Track: Sendable, Identifiable {
         position = report.position
         timestamp = report.timestamp
         source = report.source
+        isNavigationDegraded = report.isNavigationDegraded
         verticalRate = report.verticalRate
         updateLastKnownValues(from: report)
         updateFirstSighting()
@@ -70,6 +78,8 @@ public struct Track: Sendable, Identifiable {
     }
 
     public var altitude: Altitude { lastAltitude.value ?? .unknown }
+    /// How much higher the aircraft really is than its altimeter shows. In warm air, it can be 2,000 feet. 0 if it is unknown.
+    var altimeterError: Feet { lastAltimeterError.value ?? 0 }
     public var groundSpeed: Knots { lastGroundSpeed.value ?? 0 }
     /// The true heading over the ground.
     public var heading: Degrees? { lastHeading.value }
@@ -78,10 +88,35 @@ public struct Track: Sendable, Identifiable {
     /// The magnetic heading that is selected on the autopilot.
     public var selectedHeading: Degrees? { lastSelectedHeading.value }
     public var squawk: Squawk? { lastSquawk.value }
-    public var isInDistress: Bool { squawk?.isDistressSignal ?? false }
+    /// Whether the crew has selected the code for an emergency, a hijacking or a failure of the radio.
+    ///
+    /// Crews sometimes pass such a code while they select another one, so it has to stay for a minute if the aircraft had another
+    /// one before. If an aircraft does not send its position, several stations calculate it, and they receive wrong codes. For
+    /// military aircraft, that happens more than twice per hour.
+    public var isInDistress: Bool {
+        guard source == .adsb, let distressStart else { return false }
+        return lastSquawk.timestamp - distressStart >= 60
+    }
+    /// Of a common aircraft of this kind.
+    package var wingspan: Feet { airframe.wingspan }
+
+    /// Whether the aircraft determines its position with satellites. `nil` if that is unknown, because a ground station sends the
+    /// position.
+    var hasSatelliteNavigation: Bool? {
+        switch source {
+        case .adsb: !isNavigationDegraded
+        case .mlat: false
+        case .unknown, .adsr, .tisb, .adsc, .other: nil
+        }
+    }
 
     /// Whether the aircraft is still received. A scan can miss it for a moment.
-    func isCurrent(at time: Timestamp) -> Bool { time - timestamp < TrackedAircraft.maximumGap }
+    package func isCurrent(at time: Timestamp) -> Bool { time - timestamp < TrackedAircraft.maximumGap }
+
+    /// Whether the user receives the aircraft with an antenna of their own.
+    public func isReceivedByUser(at time: Timestamp) -> Bool {
+        lastOwnReception.map { time - $0 < TrackedAircraft.maximumGap } ?? false
+    }
 
     // MARK: Merging reports
 
@@ -91,6 +126,7 @@ public struct Track: Sendable, Identifiable {
         if isNewer {
             position = report.position
             timestamp = report.timestamp
+            isNavigationDegraded = report.isNavigationDegraded
             verticalRate = report.verticalRate
         }
         updateLastKnownValues(from: report)
@@ -111,10 +147,18 @@ public struct Track: Sendable, Identifiable {
         let time = report.timestamp
         lastGroundSpeed.update(report.groundSpeed, at: time)
         lastAltitude.update(report.altitude == .unknown ? nil : report.altitude, at: time)
+        let altimeterError = report.altitude.feet.flatMap { altitude in report.geometricAltitude.map { $0 - altitude } }
+        lastAltimeterError.update(altimeterError, at: time)
         lastHeading.update(report.heading, at: time)
         lastSelectedAltitude.update(report.selectedAltitude, at: time)
         lastSelectedHeading.update(report.selectedHeading, at: time)
+        let isFirstSquawk = lastSquawk.timestamp == .distantPast
         lastSquawk.update(report.squawk, at: time)
+        if squawk?.isDistressSignal != true {
+            distressStart = nil
+        } else if distressStart == nil {
+            distressStart = isFirstSquawk ? .distantPast : time
+        }
     }
 
     private mutating func updateFirstSighting() {

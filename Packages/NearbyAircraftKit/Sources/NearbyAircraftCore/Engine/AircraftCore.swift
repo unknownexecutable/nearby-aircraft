@@ -22,10 +22,23 @@ public final class AircraftCore: Sendable {
     package var surroundingsCoverage: AsyncCurrentValue<Coverage> { poller.surroundingsCoverage }
     /// How complete the traffic on the map is.
     package var mapCoverage: AsyncCurrentValue<Coverage> { poller.mapCoverage }
+    /// `nil` if the user has no receiver of their own.
+    package var receiverStatus: AsyncCurrentValue<ReceiverStatus?> { receiver.status }
 
     public let alerts: AlertCenter
     public let spotterLog: SpotterLog
+    public let collection: AircraftCollection
+    public let photos: PhotoAlbum
+    package let pictures: PictureStore
+    public let dailyTargets: DailyTargets
+    package let handoffs: HandoffLog
+    let routes: RouteService
+    let lookout: Lookout
+    /// The aircraft that the user is waiting for, before they come into view. The next one is first.
+    package var expectedViews: AsyncCurrentValue<[UpcomingView]> { lookout.expectedViews }
+    package var upperAir: AsyncCurrentValue<UpperAir?> { lookout.upperAir }
     public let recorder: TrafficRecorder
+    public let events: EventWatcher
     public let follower: FlightFollower
 
     // MARK: Parts
@@ -35,11 +48,13 @@ public final class AircraftCore: Sendable {
     private let userData: Database
     let cache: Database
     private let recording: Database
-    private var databases: [Database] { [userData, cache, recording] }
+    private let photoData: Database
+    private var databases: [Database] { [userData, cache, recording, photoData] }
     let gateway: RequestGateway
     let feeds: FeedPool
     let trackStore = TrackStore()
     private let poller: AreaPoller
+    private let receiver: ReceiverPoller
     let baseMapLoader: BaseMapLoader
 
     /// The app and its widget extension have to use the same folders, which must exist.
@@ -63,10 +78,15 @@ public final class AircraftCore: Sendable {
                 executor: environment.executor
             )
         }
-        let userSchema = SQLiteConnection.valueTable + ";" + SpotterLog.schema
+        let userSchema = [
+            SQLiteConnection.valueTable, SpotterLog.schema, AircraftCollection.schema, DailyTargets.schema,
+        ].joined(separator: ";")
         userData = database("user.sqlite", in: folder, userSchema, keepsBackup: true)
         cache = database("cache.sqlite", in: cacheFolder, SQLiteConnection.gatewayTables)
-        recording = database("recording.sqlite", in: cacheFolder, TrafficRecorder.schema)
+        let recordingSchema = SQLiteConnection.valueTable + ";" + TrafficRecorder.schema
+        recording = database("recording.sqlite", in: cacheFolder, recordingSchema)
+        // They would make the daily backup of the other data slow, and the user has the originals.
+        photoData = database("photos.sqlite", in: folder, PhotoAlbum.schema)
 
         let inputs = AsyncCurrentValue(CoreInputs(settings: settings))
         self.inputs = inputs
@@ -74,19 +94,49 @@ public final class AircraftCore: Sendable {
         gateway = RequestGateway(transport: transport, environment: environment, cache: cache)
         feeds = FeedPool(gateway, environment: environment)
         poller = AreaPoller(feeds: feeds, tracks: trackStore, environment: environment)
+        receiver = ReceiverPoller(
+            address: settings.receiverAddress,
+            transport: transport,
+            tracks: trackStore,
+            connections: gateway.connections,
+            environment: environment
+        )
         baseMapLoader = BaseMapLoader(BaseMapSource(gateway))
         alerts = AlertCenter(database: userData, environment: environment)
         spotterLog = SpotterLog(database: userData, environment: environment)
+        collection = AircraftCollection(database: userData, environment: environment)
+        photos = PhotoAlbum(database: photoData, environment: environment)
+        pictures = PictureStore(folder: folder.appending(path: "Pictures", directoryHint: .isDirectory))
+        dailyTargets = DailyTargets(database: userData, environment: environment)
+        handoffs = HandoffLog(database: userData, environment: environment)
+        routes = RouteService(gateway: gateway)
+        lookout = Lookout(
+            feeds: feeds,
+            routes: routes,
+            collection: collection,
+            dailyTargets: dailyTargets,
+            environment: environment
+        )
         follower = FlightFollower(
             feeds: feeds,
-            routes: RouteService(gateway: gateway),
+            routes: routes,
             tracks: trackStore,
             database: userData,
             environment: environment
         )
-        recorder = TrafficRecorder(database: recording, tracks: trackStore, environment: environment) {
-            inputs.value.settings.recordedHours
-        }
+        let recordedHours = { @Sendable in inputs.value.settings.recordedHours }
+        recorder = TrafficRecorder(
+            database: recording,
+            tracks: trackStore,
+            environment: environment,
+            recordedHours: recordedHours
+        )
+        events = EventWatcher(
+            database: recording,
+            tracks: trackStore,
+            environment: environment,
+            recordedHours: recordedHours
+        )
     }
 
     // MARK: Inputs
@@ -101,6 +151,7 @@ public final class AircraftCore: Sendable {
 
     func updateInputs(_ change: (inout CoreInputs) -> Void) {
         inputs.updateIfChanged(change)
+        receiver.address.updateIfChanged { [inputs] in $0 = inputs.value.settings.receiverAddress }
         poller.request.updateIfChanged { [inputs] request in
             // Another thread can change the inputs at the same time. Reading them here ensures that the last change wins.
             let inputs = inputs.value
@@ -118,6 +169,21 @@ public final class AircraftCore: Sendable {
     /// Where the engine observes the sky, or `nil` if it does not know where the user is.
     package var observedLocation: Coordinate? { inputs.value.observedLocation }
 
+    /// The place whose aircraft the user collects, even while they visit the surroundings of a friend.
+    package var ownLocation: Coordinate? { inputs.value.ownLocation }
+
+    /// The sky above the user, or `nil` if there is only the one above a friend or above the last place yet. Everything that the user
+    /// can see, hear or collect is in this one.
+    package var ownScene: SkyScene? { scene.value.flatMap { isOwn($0) ? $0 : nil } }
+
+    package func isOwn(_ scene: SkyScene) -> Bool {
+        // The user can have moved a little since then.
+        ownLocation.map { scene.area.center.distance(to: $0) < 1 } ?? false
+    }
+
+    /// - Parameter area: The surroundings of a friend, or `nil` for those of the user.
+    package func visit(_ area: CoverageArea?) { updateInputs { $0.visitedArea = area } }
+
     /// - Parameter request: `nil` if no map is visible.
     package func setMapRequest(_ request: MapRequest?) {
         mapRequest.sendIfChanged(request)
@@ -129,6 +195,12 @@ public final class AircraftCore: Sendable {
     /// Has to be called when the device is online again. Everything that could not be loaded is then loaded at once.
     package func deviceDidConnect() async { await gateway.deviceDidConnect() }
 
+    /// Deletes the recorded traffic and everything that has been noticed in it.
+    public func eraseRecording() async throws {
+        try await events.erase()
+        try await recorder.erase()
+    }
+
     // MARK: Life cycle
 
     /// Keeps everything up to date until the task is cancelled. iOS must not suspend the app before this returns.
@@ -139,6 +211,7 @@ public final class AircraftCore: Sendable {
         await saveOrForgetLocation()
         await withDiscardingTaskGroup { group in
             group.addTask { await self.poller.run() }
+            group.addTask { await self.receiver.run { self.poller.request.value.dataUsage } }
             group.addTask { await self.removeExpiredTracks() }
             group.addTask { await self.updateSurroundings() }
             group.addTask { await self.updateMapPicture() }
@@ -146,8 +219,14 @@ public final class AircraftCore: Sendable {
             group.addTask { await self.observeLocation() }
             group.addTask { await self.follower.run() }
             group.addTask { await self.recorder.run() }
+            group.addTask { await self.events.run() }
             group.addTask { await self.alerts.load() }
             group.addTask { await self.spotterLog.load() }
+            group.addTask { await self.collection.load() }
+            group.addTask { await self.photos.load() }
+            group.addTask { await self.dailyTargets.load() }
+            group.addTask { await self.handoffs.load() }
+            group.addTask { await self.lookout.run(self.inputs) { self.poller.request.value.dataUsage } }
         }
         await finish()
     }
@@ -159,7 +238,9 @@ public final class AircraftCore: Sendable {
         /// A picture that is shown for some minutes. It needs the base map, and has to know which aircraft are turning.
         case widget
         /// Only a process that also notifies the user may look for alerts.
-        case alerts
+        ///
+        /// - Parameter looksAhead: Whether to look for aircraft that the user is waiting for in a larger area.
+        case alerts(looksAhead: Bool)
     }
 
     /// Loads the surroundings of the user once.
@@ -173,7 +254,7 @@ public final class AircraftCore: Sendable {
         let scene: SkyScene
         do {
             scene = try await loadScene(for: purpose, before: deadline)
-            if purpose == .alerts {
+            if case .alerts = purpose {
                 await alerts.check(trackStore.snapshot, near: observedLocation, isUserWatching: false)
             }
         } catch {
@@ -192,16 +273,36 @@ public final class AircraftCore: Sendable {
         // Before the first request, as in ``run()``.
         await saveOrForgetLocation()
         let clock = environment.clock
-        let radius = min(AreaPlan.maximumRadius, area.radius + 50)
-        let query = FeedQuery.around(CoarseCoordinate(area.center), radius: Int(radius))
+        let (isForWidget, looksAhead) =
+            switch purpose {
+            case .question: (false, false)
+            case .widget: (true, false)
+            case .alerts(let looksAhead): (false, looksAhead)
+            }
+        let radius = looksAhead ? Lookout.radius : Int(min(AreaPlan.maximumRadius, area.radius + 50))
+        let query = FeedQuery.around(CoarseCoordinate(area.center), radius: radius)
 
         async let baseMap: Void? = try? environment.withTimeout(deadline - clock.now) {
-            if purpose == .widget { await self.loadBaseMap(of: area) }
+            if isForWidget { await self.loadBaseMap(of: area) }
         }
-        try await environment.withTimeout(deadline - clock.now) {
-            await self.trackStore.ingest(try await self.feeds.scan(query, priority: .immediate))
+        // At home, it responds sooner than any server. Elsewhere, nobody should wait for it.
+        async let hasOwnTraffic: Bool? = try? environment.withTimeout(1.5) {
+            isForWidget ? false : await self.receiver.loadOnce()
         }
-        if purpose == .widget {
+        var scan: TrafficScan?
+        var failure: (any Error)?
+        do {
+            let new = try await environment.withTimeout(deadline - clock.now) {
+                try await self.feeds.scan(query, priority: .immediate)
+            }
+            await trackStore.ingest(new)
+            scan = new
+        } catch {
+            guard await hasOwnTraffic == true else { throw error }
+            failure = error
+        }
+        _ = await hasOwnTraffic
+        if isForWidget {
             // A second scan shows which aircraft are turning. It is not essential.
             try? await environment.withTimeout(deadline - clock.now) {
                 try await clock.sleep(for: 3)
@@ -210,6 +311,14 @@ public final class AircraftCore: Sendable {
         }
         _ = await baseMap
         guard let scene = await updateScene(from: trackStore.snapshot) else { throw LocationError.unknown }
+        // The receiver can be far away from the place that the user has chosen.
+        if let failure, scene.flights.isEmpty { throw failure }
+        if looksAhead, let scan {
+            // What has not been found out in time is missing.
+            try? await environment.withTimeout(deadline - clock.now) {
+                await self.lookout.update(from: scan, around: area.center)
+            }
+        }
         return scene
     }
 
@@ -248,7 +357,7 @@ public final class AircraftCore: Sendable {
             let (inputsNumber, snapshot) = (inputs.revision.number, trackStore.snapshots.revision)
             if snapshot.number > 0 {
                 await updateScene(from: snapshot.value)
-                await alerts.check(snapshot.value, near: observedLocation)
+                await alerts.check(snapshot.value, near: ownLocation)
             }
             await environment.waitForChange(
                 of: inputs,
@@ -274,7 +383,10 @@ public final class AircraftCore: Sendable {
             previous: scene.value
         )
         scene.send(new)
+        guard inputs.visitedArea == nil else { return new }
         await spotterLog.record(new)
+        await collection.record(new)
+        await dailyTargets.record(new, seenTypes: collection.contents.value?.seenTypes ?? [])
         return new
     }
 

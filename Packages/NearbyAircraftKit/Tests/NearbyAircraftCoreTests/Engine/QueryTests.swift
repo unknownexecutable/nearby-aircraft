@@ -1,3 +1,4 @@
+import Foundation
 import NearbyAircraftTestKit
 import Testing
 
@@ -107,7 +108,7 @@ struct QueryTests {
     @Test("know the clouds above a location")
     func findsClouds() throws {
         func cloudBase() throws -> Feet? {
-            try device.simulation.run { [core] in try await core.cloudBase(above: .sanFrancisco) }
+            try device.simulation.run { [core] in try await core.weather(near: .sanFrancisco) }.cloudBase
         }
         let first = try cloudBase()
         let url = try #require(device.network.requestedURLs(since: .distantPast).last)

@@ -16,14 +16,38 @@ struct LiveActivityTests {
     @MainActor
     private func follow(_ flight: String) async throws {
         phone.openApp()
-        #expect(await phone.app.core.follower.follow(flight))
+        #expect(try await phone.app.core.follower.follow(flight))
         try await phone.wait(15)
+    }
+
+    /// Returns an aircraft that flies straight to the user.
+    private static func aircraft(
+        _ address: AircraftAddress = .test,
+        callsign: ShortCode = "UAL1",
+        milesToTheSouth distance: NauticalMiles
+    ) -> SimulatedAircraft {
+        SimulatedAircraft(
+            address: address,
+            callsign: callsign,
+            start: LocalProjection(center: .sanFrancisco).coordinate(of: LocalPoint(x: 0, y: -distance)),
+            heading: 0,
+            groundSpeed: 480,
+            altitude: 35_000
+        )
+    }
+
+    /// Lets only one aircraft fly.
+    @MainActor
+    private func showAircraft(milesToTheSouth distance: NauticalMiles) {
+        phone.device.network.sky.aircraft = [Self.aircraft(milesToTheSouth: distance)]
     }
 
     @Test("shows the followed flight until it has landed, and then the result")
     func showsFlight() throws {
         try phone.run { [phone] in
-            try await follow("UAL1")
+            phone.openApp()
+            #expect(await phone.app.followFlight("UAL1") != nil)
+            try await phone.wait(15)
             #expect(phone.app.isFollowing(.test))
             let activity = try #require(phone.activities[.test])
             #expect(activity.name == "UAL1")
@@ -36,6 +60,176 @@ struct LiveActivityTests {
             #expect(phone.activities.isEmpty)
             #expect(phone.endedActivities[.test]?.status == .landed)
             #expect(!phone.app.isFollowing(.test))
+            #expect(phone.notifiedLandings == ["UAL1"])
+        }
+    }
+
+    @Test("tells the user when the aircraft comes into view, and reminds them a minute before")
+    func announcesView() throws {
+        try phone.run { [phone] in
+            // 10 degrees above the horizon after about three minutes.
+            showAircraft(milesToTheSouth: 60)
+            phone.openApp()
+            try await phone.wait(5)
+            await phone.app.follow(.test)
+            try await phone.wait(15)
+            let appearance = try #require(phone.activities[.test]?.appearance)
+            #expect((120...300).contains(appearance.date.timeIntervalSince(phone.date)))
+            #expect(abs(signedDegrees(appearance.azimuth - 180)) < 2)
+            let reminder = try #require(phone.lookUpNotification)
+            #expect(reminder.flight == "UAL1")
+            #expect(abs(reminder.date.timeIntervalSince(appearance.date) + 60) < 16)
+
+            try await phone.wait(appearance.date.timeIntervalSince(phone.date) + 15)
+            #expect(phone.app.isInView(.test, at: phone.app.clock.now))
+            #expect(phone.activities[.test]?.appearance == nil)
+            await phone.app.stopFollowing()
+            try await phone.wait(1)
+            #expect(phone.lookUpNotification == nil)
+        }
+    }
+
+    @Test("also follows a flight that cannot be stored, and the user reads that it will be lost")
+    func reportsUnstoredFlight() throws {
+        try phone.run { [phone] in
+            let app = phone.app
+            phone.device.network.sky.aircraft = [Self.aircraft(milesToTheSouth: 20)]
+            phone.openApp()
+            try await phone.wait(5)
+            try phone.device.folder.setAvailable(false)
+            phone.isStorageFull = true
+            await app.follow(.test)
+            #expect(app.problem == .changeNotStored)
+            #expect(app.isFollowing(.test))
+            app.problem = nil
+            await app.stopFollowing()
+            #expect(app.problem == .changeNotStored)
+            app.problem = nil
+            #expect(await app.followFlight("UAL1")?.name == "UAL1")
+            #expect(app.problem == .changeNotStored)
+            try phone.device.folder.setAvailable(true)
+        }
+    }
+
+    @Test("does not remind the user of a flight any more when they follow another one that is almost in view")
+    func replacesReminder() throws {
+        try phone.run { [phone] in
+            let next = AircraftAddress(rawValue: 0xA00002)
+            phone.device.network.sky.aircraft = [
+                Self.aircraft(milesToTheSouth: 60), Self.aircraft(next, callsign: "UAL2", milesToTheSouth: 39),
+            ]
+            phone.openApp()
+            try await phone.wait(5)
+            await phone.app.follow(.test)
+            try await phone.wait(5)
+            #expect(phone.lookUpNotification?.flight == "UAL1")
+            await phone.app.follow(next)
+            try await phone.wait(1)
+            #expect(!phone.app.isInView(next, at: phone.app.clock.now))
+            #expect(phone.lookUpNotification == nil)
+        }
+    }
+
+    @Test("moves to another place at once when the user chooses it")
+    func followsPlace() throws {
+        try phone.run { [phone] in
+            showAircraft(milesToTheSouth: 60)
+            phone.openApp()
+            try await phone.wait(5)
+            await phone.app.follow(.test)
+            try await phone.wait(15)
+            #expect(phone.lookUpNotification != nil)
+            // Before the next update of the flight.
+            phone.app.settings.core.fixedLocation = Coordinate(clampingLatitude: 40.7, longitude: -74)
+            try await phone.wait(1)
+            #expect(phone.lookUpNotification == nil)
+            #expect(try #require(phone.activities[.test]).appearance == nil)
+        }
+    }
+
+    @Test("counts down all the time while an aircraft crosses a large area", arguments: [25, 50, 100])
+    func predictsViewInLargeArea(radius: Int) throws {
+        try phone.run { [phone] in
+            showAircraft(milesToTheSouth: 105)
+            phone.app.settings.core.radius = radius
+            phone.openApp()
+            try await phone.wait(5)
+            #expect(await phone.app.followFlight("UAL1") != nil)
+            try await phone.wait(15)
+            let first = try #require(phone.activities[.test]?.appearance?.date)
+            #expect((8 * 60...10 * 60).contains(first.timeIntervalSince(phone.date)))
+            while phone.date < first - 90 {
+                try await phone.wait(15)
+                let date = try #require(phone.activities[.test]?.appearance?.date)
+                #expect(abs(date.timeIntervalSince(first)) < 60)
+                #expect(phone.lookUpNotification != nil)
+            }
+        }
+    }
+
+    @Test(
+        "asks for the permission to remind the user when they open the app after they have followed a flight with Siri"
+    )
+    func asksAfterSiri() throws {
+        try phone.run { [phone] in
+            showAircraft(milesToTheSouth: 100)
+            _ = await phone.app.findClosestAircraft()
+            #expect(await phone.app.followFlight("UAL1") != nil)
+            #expect(!phone.hasAskedForNotifications)
+            phone.openApp()
+            try await phone.wait(5)
+            #expect(phone.hasAskedForNotifications)
+            #expect(phone.lookUpNotification != nil)
+        }
+    }
+
+    @Test("forgets the reminder of an earlier launch")
+    func removesOldReminder() throws {
+        try phone.run { [phone] in
+            showAircraft(milesToTheSouth: 100)
+            phone.openApp()
+            try await phone.wait(5)
+            #expect(await phone.app.followFlight("UAL1") != nil)
+            try await phone.wait(15)
+            #expect(phone.lookUpNotification != nil)
+        }
+        try phone.killApp()
+        try phone.run { [phone] in
+            await phone.app.stopFollowing()
+            #expect(phone.lookUpNotification == nil)
+        }
+    }
+
+    @Test("begins and ends without opening the app")
+    func worksInBackground() throws {
+        try phone.run { [phone] in
+            let app = phone.app
+            _ = await app.findClosestAircraft()
+            phone.isRunningActivityIntent = true
+            await app.follow(.test)
+            #expect(phone.activities[.test]?.name == "UAL1")
+            #expect(phone.takeScheduledRefresh())
+            await app.stopFollowing()
+            #expect(phone.activities.isEmpty)
+            #expect(!phone.takeScheduledRefresh())
+            let flight = await app.followFlight("United 1")
+            #expect(flight?.status == .airborne)
+            #expect(flight?.fullName == "United Airlines 1")
+            #expect(phone.activities[.test]?.name == "UAL1")
+            #expect(await app.followFlight("?") == nil)
+            // It is not known what flies there.
+            await app.follow(AircraftAddress(rawValue: 0xA00009))
+            #expect(app.core.follower.flight.value?.name == "A00009")
+            #expect(app.core.follower.flight.value?.fullName == "A00009")
+            let areDatabasesClosed = try phone.device.areDatabasesClosed
+            #expect(areDatabasesClosed)
+        }
+        try phone.killApp()
+        try phone.run { [phone] in
+            await phone.app.stopFollowing()
+            phone.openApp()
+            try await phone.wait(5)
+            #expect(phone.app.followedFlight.value == nil)
         }
     }
 
@@ -185,11 +379,11 @@ struct LiveActivityTests {
             try await follow("UAL1")
             try await follow("SWA2")
             #expect(Array(phone.activities.keys) == [other.address])
-            #expect(await phone.app.core.follower.follow("UAL999"))
+            #expect(try await phone.app.core.follower.follow("UAL999"))
             try await phone.wait(5)
             #expect(phone.activities.isEmpty, "This flight has not been found yet.")
             try await follow("UAL1")
-            await phone.app.core.follower.stop()
+            try await phone.app.core.follower.stop()
             try await phone.wait(1)
             #expect(phone.activities.isEmpty)
             #expect(phone.endedActivities.isEmpty)

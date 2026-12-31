@@ -67,3 +67,8 @@ public struct WidgetTimeline: Sendable {
         }
     }
 }
+
+extension SkyScene {
+    /// How much the widget is worth being on top of a stack, compared with other times.
+    public var widgetRelevance: Double { flights.contains { $0.track.rarity() != nil } ? 10 : 1 }
+}

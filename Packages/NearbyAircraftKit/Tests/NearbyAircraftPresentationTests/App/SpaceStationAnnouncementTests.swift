@@ -30,7 +30,7 @@ struct SpaceStationAnnouncementTests {
             phone.app.settings.announcesSpaceStation = true
             try await phone.wait(5)
             #expect(!phone.app.settings.announcesSpaceStation)
-            #expect(phone.app.isSpaceStationPermissionMissing)
+            #expect(phone.app.isNotificationPermissionMissing)
             #expect(phone.spaceStationNotification == nil)
         }
     }

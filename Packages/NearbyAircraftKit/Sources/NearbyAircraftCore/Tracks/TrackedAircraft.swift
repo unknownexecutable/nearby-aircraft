@@ -4,7 +4,7 @@ import Foundation
 struct TrackedAircraft: Sendable {
     private(set) var track: Track
     /// All that have ever reported the aircraft.
-    private(set) var providers: Set<FeedProvider>
+    private(set) var providers: Set<FeedProvider> = []
     /// Oldest first.
     private(set) var history: [HistoryPoint] = []
 
@@ -18,16 +18,18 @@ struct TrackedAircraft: Sendable {
     private static let historyInterval: Seconds = 10
     private static let historyDuration: Seconds = 1800
 
-    init(_ report: PositionReport, from provider: FeedProvider, revision: Int) {
+    /// - Parameter provider: `nil` for the receiver of the user.
+    init(_ report: PositionReport, from provider: FeedProvider?, revision: Int) {
         track = Track(report, revision: revision)
-        providers = [provider]
+        recordReception(of: report, by: provider)
         history = [HistoryPoint(track)]
         insertSample(report)
         track.kinematics = estimatedKinematics
     }
 
-    mutating func merge(_ report: PositionReport, from provider: FeedProvider, revision: Int) {
-        providers.insert(provider)
+    /// - Parameter provider: `nil` for the receiver of the user.
+    mutating func merge(_ report: PositionReport, from provider: FeedProvider?, revision: Int) {
+        recordReception(of: report, by: provider)
         if report.timestamp > track.timestamp {
             switch assess(report) {
             case .plausible: break
@@ -44,6 +46,14 @@ struct TrackedAircraft: Sendable {
         track.kinematics = estimatedKinematics
         track.revision = revision
         updateHistory()
+    }
+
+    private mutating func recordReception(of report: PositionReport, by provider: FeedProvider?) {
+        if let provider {
+            providers.insert(provider)
+        } else {
+            track.lastOwnReception = max(report.timestamp, track.lastOwnReception ?? .distantPast)
+        }
     }
 
     // MARK: Plausibility

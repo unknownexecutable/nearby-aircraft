@@ -171,6 +171,22 @@ struct DatabaseTests {
         #expect(try await names(in: database) == ["a"])
     }
 
+    @Test("can be read even if a full disk has no space for the memory that the processes share")
+    func readsWithoutSharedMemory() async throws {
+        try await insert("a", into: makeDatabase())
+        // SQLite does not follow links, so it cannot create the file for the shared memory.
+        let sharedMemory = path + "-shm"
+        try FileManager.default.createSymbolicLink(atPath: sharedMemory, withDestinationPath: "nowhere")
+        let database = makeDatabase()
+        await database.resume()
+        #expect(try await names(in: database) == ["a"])
+        // The app does not keep the widget from the file.
+        #expect(try await names(in: makeDatabase()) == ["a"])
+        try FileManager.default.removeItem(atPath: sharedMemory)
+        try await insert("b", into: database)
+        #expect(try await names(in: makeDatabase()) == ["a", "b"])
+    }
+
     // MARK: Damage
 
     @Test("starts with an empty file if the old one is damaged", arguments: [true, false])

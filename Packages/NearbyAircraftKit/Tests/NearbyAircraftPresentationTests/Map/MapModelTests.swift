@@ -64,6 +64,7 @@ struct MapModelTests {
     func waitsForLocation() throws {
         let phone = try SimulatedPhone(location: .unknown)
         try phone.run {
+            phone.app.showMap()
             phone.openApp()
             phone.app.map.show(Self.oakland, radius: 5, isAnimated: false)
             try await phone.wait(2)
@@ -128,10 +129,10 @@ struct MapModelTests {
     func restsWhileInvisible() throws {
         try phone.withMap { [phone] map in
             #expect(map.picture.value != nil)
-            phone.app.tab = .alerts
+            phone.app.tab = .collection
             try await phone.wait(1)
             #expect(map.picture.value == nil)
-            phone.app.tab = .map
+            phone.app.showMap()
             try await phone.wait(1)
             #expect(map.picture.value != nil)
         }
@@ -141,9 +142,9 @@ struct MapModelTests {
     func reappears() throws {
         try phone.withMap { [phone] map in
             // SwiftUI cancels the task of a view that disappears, but does not wait for its end.
-            phone.app.tab = .alerts
+            phone.app.tab = .collection
             phone.show(nil)
-            phone.app.tab = .map
+            phone.app.showMap()
             try await phone.wait(5)
             #expect(map.picture.value != nil)
         }

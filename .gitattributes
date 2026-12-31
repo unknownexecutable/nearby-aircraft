@@ -1,0 +1,4 @@
+# Git for Windows would otherwise turn the line endings of the scripts into its own.
+* text=auto eol=lf
+*.png binary
+*.sqlite binary

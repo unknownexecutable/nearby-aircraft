@@ -1,3 +1,4 @@
+import Foundation
 import NearbyAircraftCore
 
 /// A flight as the user sees it in the sky at a point in time.
@@ -16,6 +17,11 @@ public struct NearbyFlight: Sendable, Identifiable {
         distance = point.position.distance
         altitude = point.altitude
         skyPosition = SkyPosition(of: point, observerAltitude: groundElevation)
+    }
+
+    /// - Parameter location: Where the user is.
+    func visualContact(from location: Coordinate, at date: Date, in sky: SkyConditions?) -> VisualContact {
+        VisualContact(of: track, at: skyPosition, altitude, from: location, on: date, in: sky)
     }
 }
 

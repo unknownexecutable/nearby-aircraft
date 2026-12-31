@@ -16,6 +16,8 @@ package final class SimulatedNetwork: HTTPTransport {
         case orbits = "celestrak.org"
         case weather = "aviationweather.gov"
         case baseMaps = "postpass.geofabrik.de"
+        /// The receiver of the user, in San Francisco.
+        case receiver = "raspberrypi.local"
     }
 
     package enum Behavior: Sendable, CaseIterable {
@@ -82,20 +84,26 @@ package final class SimulatedNetwork: HTTPTransport {
         var routes: [String: [String]] = [:]
         var airportsWithoutWeather: Set<String> = []
         var baseMap = Data(#"{"result":[{}]}"#.utf8)
+        var receiverFolder = "/tar1090"
     }
 
     /// The number of requests per day that adsb.lol accepts.
     package static let dailyQuota = 500
 
-    private let clock: SimulatedClock
+    private let clock: any DeviceClock
     private let start: Date
     private let state: Locked<State>
 
-    package init(_ clock: SimulatedClock, sky: SimulatedSky, seed: UInt64 = 1) {
+    package init(_ clock: any DeviceClock, sky: SimulatedSky, seed: UInt64 = 1) {
         self.clock = clock
-        start = clock.trueDate
+        start = (clock as? SimulatedClock)?.trueDate ?? clock.date
         state = Locked(State(random: SeededGenerator(seed: seed), sky: sky))
     }
+
+    /// The time of the servers, whatever the device displays.
+    private var date: Date { (clock as? SimulatedClock)?.trueDate ?? clock.date }
+    /// How often the user has set the clock of the device.
+    private var correctionCount: Int { (clock as? SimulatedClock)?.correctionCount ?? 0 }
 
     // MARK: Configuration
 
@@ -156,6 +164,12 @@ package final class SimulatedNetwork: HTTPTransport {
         set { state.withLock { $0.baseMap = newValue } }
     }
 
+    /// Where the receiver has its list. The app has to look for it.
+    package var receiverFolder: String {
+        get { state.withLock { $0.receiverFolder } }
+        set { state.withLock { $0.receiverFolder = newValue } }
+    }
+
     // MARK: Observation
 
     package var requests: [Request] { state.withLock { $0.requests } }
@@ -174,7 +188,7 @@ package final class SimulatedNetwork: HTTPTransport {
             state.withLock { $0.violations.append("Unknown server: \(urlRequest)") }
             throw URLError(.cannotFindHost)
         }
-        let request = Request(url, to: server, at: clock.trueDate)
+        let request = Request(url, to: server, at: date)
         let (index, isAccepted) = add(request)
         let behavior = behavior(for: request)
         if behavior == .unresponsive {
@@ -186,14 +200,15 @@ package final class SimulatedNetwork: HTTPTransport {
 
         let (status, body) = isAccepted ? content(for: request, behavior) : (429, Data())
         try await transfer(body)
-        let now = clock.trueDate
+        let now = date
         var headers = ["Date": Self.httpDate(now)]
         if server == .adsbLol { headers["X-RateLimit-Remaining"] = String(max(0, remainingQuota)) }
-        if !isAccepted || behavior == .overloaded {
+        // The software for receivers has no limits, and never asks for a pause.
+        if !isAccepted || behavior == .overloaded, server != .receiver {
             let pause = isAccepted ? 60 : 86_400 - Int(now.timeIntervalSince1970) % 86_400
             headers["Retry-After"] = String(pause)
             let period = DateInterval(start: now, duration: Double(pause))
-            state.withLock { $0.pauses[server] = (period, clock.correctionCount) }
+            state.withLock { $0.pauses[server] = (period, correctionCount) }
         }
         guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers)
         else {
@@ -228,7 +243,7 @@ package final class SimulatedNetwork: HTTPTransport {
     }
 
     private var remainingQuota: Int {
-        let day = Int(clock.trueDate.timeIntervalSince1970 / 86_400)
+        let day = Int(date.timeIntervalSince1970 / 86_400)
         return state.withLock { state in
             let ownCount = state.requests.count {
                 $0.server == .adsbLol && Int($0.date.timeIntervalSince1970 / 86_400) == day
@@ -250,7 +265,7 @@ package final class SimulatedNetwork: HTTPTransport {
             // A request can cross with the response that asks for the pause. After the user has set the clock, the app
             // cannot know when it ends.
             if let (period, correctionCount) = state.pauses[server], now > period.start + 0.1, now < period.end,
-                correctionCount == clock.correctionCount
+                correctionCount == self.correctionCount
             {
                 state.violations.append("The server has asked for a pause: \(url)")
             }
@@ -290,6 +305,7 @@ package final class SimulatedNetwork: HTTPTransport {
             text.wholeMatch(of: /\/api\/data\/metar\?format=json&ids=[A-Z0-9]{4}/) != nil
                 || text.hasPrefix("/api/data/metar?format=json&bbox=") && isBox(url.queryItem("bbox") ?? "")
         case .baseMaps: text.hasPrefix("/api/interpreter?options%5Bgeojson%5D=false&data=WITH%20area%20AS")
+        case .receiver: url.path().hasSuffix("/data/aircraft.json")
         }
     }
 
@@ -321,12 +337,15 @@ package final class SimulatedNetwork: HTTPTransport {
         }
         switch request.server {
         case .adsbLol, .adsbFi: return (200, aircraftList(for: request, behavior))
-        case .orbits: return (200, Self.spaceStationOrbit(at: clock.trueDate))
+        case .receiver:
+            let isRightPlace = url.port == nil && url.path() == receiverFolder + "/data/aircraft.json"
+            return isRightPlace ? (200, receivedAircraft(behavior)) : (404, Data())
+        case .orbits: return (200, Self.spaceStationOrbit(at: date))
         case .weather:
             if airportsWithoutWeather.contains(where: { url.absoluteString.hasSuffix("ids=\($0)") }) {
                 return (204, Data())
             }
-            return (200, state.withLock { Self.weather(for: url, at: clock.trueDate, &$0.random) })
+            return (200, state.withLock { Self.weather(for: url, at: date, &$0.random) })
         case .baseMaps: return (200, baseMap)
         case .routes:
             let callsign = url.deletingPathExtension().lastPathComponent
@@ -334,14 +353,33 @@ package final class SimulatedNetwork: HTTPTransport {
         }
     }
 
+    /// The positions are a little older than the response.
+    private func listDate(_ behavior: Behavior) -> Date {
+        switch behavior {
+        case .outdated: start - 600
+        case .late: date - 20
+        default: date - 0.2
+        }
+    }
+
+    /// What the software of a receiver writes every second. It does not know the types and registrations.
+    private func receivedAircraft(_ behavior: Behavior) -> Data {
+        let date = listDate(behavior)
+        let positions = behavior == .emptyLists ? [] : sky.positions(around: .sanFrancisco, radius: 120, at: date)
+        let unreceived = unreceivedAircraft[.receiver] ?? []
+        var entries = positions.filter { !unreceived.contains($0.aircraft.address) }.map { $0.readsbEntry() }
+        for index in entries.indices {
+            for key in ["r", "t", "desc", "ownOp", "year", "dbFlags"] { entries[index][key] = nil }
+        }
+        if behavior == .corruptedValues {
+            entries = state.withLock { state in entries.map { Self.corrupted($0, &state.random) } }
+        }
+        let list = JSON.array(entries.map(JSON.object))
+        return JSON.object(["now": .number(date.timeIntervalSince1970), "messages": 1_234_567, "aircraft": list]).data
+    }
+
     private func aircraftList(for request: Request, _ behavior: Behavior) -> Data {
-        // The positions are a little older than the response.
-        let date =
-            switch behavior {
-            case .outdated: start - 600
-            case .late: clock.trueDate - 20
-            default: clock.trueDate - 0.2
-            }
+        let date = listDate(behavior)
         let name = request.url.lastPathComponent
         let names = name.split(separator: ",").map(String.init)
         let positions: [SimulatedSky.Position]

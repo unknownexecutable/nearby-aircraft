@@ -22,6 +22,10 @@ struct AppSettingsTests {
         settings.mapFilter.groups = [.military]
         settings.keepsScreenOn = true
         settings.announcesSpaceStation = true
+        settings.announcesNewTypes = true
+        settings.announcesDay = true
+        settings.showsSunCrossings = true
+        settings.core.receiverAddress = "raspberrypi.local"
         #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)) == settings)
     }
 

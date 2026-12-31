@@ -80,6 +80,7 @@ struct ChaosTests {
             settings.radius = Int.random(in: 5...100, using: &random)
             settings.includesGroundTraffic = Bool.random(using: &random)
             settings.recordedHours = [0, 1, 24].randomElement(using: &random) ?? 24
+            settings.receiverAddress = Bool.random(using: &random) ? "raspberrypi.local" : ""
             core.setSettings(settings)
         case 9: core.setMapRequest(nil)
         case 10:
@@ -93,7 +94,7 @@ struct ChaosTests {
         case 13:
             let text = ["SWA535", "N100AB", "7700", "ZZZ999"].randomElement(using: &random) ?? ""
             try simulation.run {
-                await core.follower.follow(text)
+                try await core.follower.follow(text)
                 _ = try? await core.searchWorldwide(text)
             }
         default: try simulation.run { await core.deviceDidConnect() }

@@ -86,6 +86,11 @@ extension Atlas {
         )
     }
 
+    /// Returns the airports around a place that airlines use, the most important ones first.
+    package func airports(around place: Coordinate, radius: NauticalMiles) -> [Airport] {
+        airports(in: BoundingBox(around: place, radius: radius), atLeast: .medium, limit: 12)
+    }
+
     /// Returns the runways of an airport, the longest ones first.
     public func runways(of airport: Airport) -> [Airport.Runway] {
         query(

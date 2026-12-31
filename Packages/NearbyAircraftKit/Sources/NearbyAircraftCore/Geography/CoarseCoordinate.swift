@@ -4,10 +4,5 @@
 struct CoarseCoordinate: Sendable, Hashable {
     let coordinate: Coordinate
 
-    init(_ coordinate: Coordinate) {
-        self.coordinate = Coordinate(
-            clampingLatitude: (coordinate.latitude * 100).rounded() / 100,
-            longitude: (coordinate.longitude * 100).rounded() / 100
-        )
-    }
+    init(_ coordinate: Coordinate) { self.coordinate = coordinate.rounded(stepsPerDegree: 100) }
 }

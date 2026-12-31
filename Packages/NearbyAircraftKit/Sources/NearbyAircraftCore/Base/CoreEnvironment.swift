@@ -3,7 +3,7 @@ import Foundation
 /// What the engine needs from its surroundings. A simulation replaces it and then controls every step.
 public struct CoreEnvironment: Sendable {
     public let clock: CoreClock
-    let timeZone: TimeZone
+    package let timeZone: TimeZone
     /// Where tasks run, or `nil` for the shared pool of Swift.
     package let executor: (any TaskExecutor & SerialExecutor)?
     /// Receives the errors that the engine handles by itself. The messages contain no personal data.

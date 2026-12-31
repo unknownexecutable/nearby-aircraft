@@ -12,7 +12,7 @@ public struct ShortCode: Sendable, Hashable, Comparable {
     init(bits: UInt64) { self.bits = bits }
 
     /// Converts letters to uppercase, and leaves out unsupported characters and everything after the eighth one.
-    package init(_ text: some StringProtocol) { self.init(utf8: text.utf8) }
+    public init(_ text: some StringProtocol) { self.init(utf8: text.utf8) }
 
     package init(utf8 bytes: some Sequence<UInt8>) {
         var bits: UInt64 = 0

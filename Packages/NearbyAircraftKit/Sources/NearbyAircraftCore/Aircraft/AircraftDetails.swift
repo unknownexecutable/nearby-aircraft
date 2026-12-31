@@ -30,8 +30,10 @@ public struct AircraftDetails: Sendable, Hashable {
     // MARK: Privacy
 
     private static let publicServiceWords: Set<String> = [
-        "DEPT", "DEPARTMENT", "CITY", "COUNTY", "STATE", "POLICE", "SHERIFF", "FIRE", "US", "NASA", "NAVY", "ARMY",
-        "UNIVERSITY", "COLLEGE", "SCHOOL", "ACADEMY", "HOSPITAL", "AIRLINE", "AIRLINES", "AIRWAYS", "HELICOPTER",
+        "DEPT", "DEPARTMENT", "CITY", "COUNTY", "STATE", "POLICE", "SHERIFF", "PATROL", "LAPD", "NYPD", "FIRE",
+        "RESCUE",
+        "AMBULANCE", "US", "NASA", "NAVY", "ARMY", "UNIVERSITY", "COLLEGE", "SCHOOL", "ACADEMY", "HOSPITAL", "AIRLINE",
+        "AIRLINES", "AIRWAYS", "HELICOPTER",
         "HELICOPTERS",
     ]
     private static let publicServicePhrases = ["UNITED STATES", "AIR FORCE", "COAST GUARD", "AIR LINES"]

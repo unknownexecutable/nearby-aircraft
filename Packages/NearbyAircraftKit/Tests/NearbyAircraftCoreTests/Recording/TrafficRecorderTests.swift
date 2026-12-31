@@ -112,6 +112,27 @@ struct TrafficRecorderTests {
         #expect(heading.value < 5, "degrees: \(heading)")
     }
 
+    @Test("returns the paths around a place, until the last minute")
+    func returnsPaths() throws {
+        let sky = SimulatedSky(count: 100, around: Self.center, radius: 60, seed: 12)
+        let start = simulation.clock.date
+        try record(sky, for: 300)
+        let paths = try simulation.run { [recorder] in
+            let area = CoverageArea(center: Self.center, radius: 20)
+            return try await recorder.paths(in: start...(start + 600), around: area)
+        }
+        let visibleCount = sky.aircraft.count { aircraft in
+            stride(from: 5.0, through: 300, by: 5).contains { elapsed in
+                Self.center.distance(to: aircraft.position(after: elapsed).coordinate) < 20
+            }
+        }
+        #expect(visibleCount > 10)
+        // A little more, because the paths do not end at the edge.
+        #expect((visibleCount...70).contains(paths.count))
+        #expect(paths.count { $0.end >= start + 300 } > 10)
+        #expect(paths.map(\.start) == paths.map(\.start).sorted())
+    }
+
     @Test("knows the names and types of the aircraft")
     func recordsIdentity() throws {
         let sky = SimulatedSky(count: 20, around: Self.center, radius: 60, seed: 12)

@@ -116,7 +116,7 @@ struct PlaybackModelTests {
             try await map.play(start...start + 60)
             let playback = try #require(map.playback)
             playback.speed = .x30
-            try await phone.wait(1.9)
+            try await phone.wait(1.5)
             #expect(!map.isStill)
             // A view only draws again if it hears of a change.
             let hasChanged = Locked(false)
@@ -125,14 +125,15 @@ struct PlaybackModelTests {
             } onChange: {
                 hasChanged.withLock { $0 = true }
             }
-            try await phone.wait(0.2)
+            try await phone.wait(0.6)
             #expect(hasChanged.value)
             #expect(map.isStill)
             #expect(playback.position == 1)
             playback.isPlaying = true
             try await phone.wait(0.2)
             #expect(!map.isStill)
-            #expect(abs(playback.position - 0.1) < 0.01)
+            // The simulation gives every step of the other tasks some time, too.
+            #expect((0.1...0.25).contains(playback.position))
         }
     }
 

@@ -10,6 +10,8 @@ actor Database {
     private let keepsBackup: Bool
     private let executor: any SerialExecutor
     private var connection: SQLiteConnection?
+    /// Whether the connection keeps all others from the file.
+    private var isExclusive = false
     /// The number of calls of ``resume()`` without one of ``suspend()``.
     private var activityCount = 0
 
@@ -52,14 +54,14 @@ actor Database {
 
     func suspend() {
         activityCount -= 1
-        closeIfSuspended()
+        closeIfNecessary()
     }
 
-    private func closeIfSuspended() { if activityCount == 0 { connection = nil } }
+    private func closeIfNecessary() { if activityCount == 0 || isExclusive { connection = nil } }
 
     /// Replaces a damaged file and tries again.
     private func perform<Value>(_ body: (SQLiteConnection) throws -> Value) throws -> Value {
-        defer { closeIfSuspended() }
+        defer { closeIfNecessary() }
         do {
             return try body(openConnection())
         } catch let error as DatabaseError where error.isDamage {
@@ -78,8 +80,7 @@ actor Database {
         // The other process may have found the file damaged and replaced it.
         if let connection, !connection.hasBeenReplaced { return connection }
         connection = nil
-        let new = try SQLiteConnection(path)
-        try new.execute("PRAGMA journal_mode = WAL")
+        let new = try makeConnection()
         // With a write-ahead log this can lose the last seconds in a power failure, but never damages the file.
         try new.execute("PRAGMA synchronous = NORMAL")
         // Stored locations must not survive in unused pages after they have been deleted.
@@ -90,11 +91,28 @@ actor Database {
         return new
     }
 
+    private func makeConnection() throws -> SQLiteConnection {
+        do {
+            let new = try SQLiteConnection(path)
+            try new.execute("PRAGMA journal_mode = WAL")
+            isExclusive = false
+            return new
+        } catch let error as DatabaseError where error.isFileError {
+            // When the device is full, there is no space for the memory that the processes share. A process that has the file for
+            // itself does not need it, and can at least read.
+            let new = try SQLiteConnection(path, .readWrite)
+            try new.execute("PRAGMA locking_mode = EXCLUSIVE")
+            try new.execute("PRAGMA journal_mode = WAL")
+            isExclusive = true
+            return new
+        }
+    }
+
     // MARK: Backup
 
     /// Checks the file and copies it to the backup.
     func backUp() throws {
-        defer { closeIfSuspended() }
+        defer { closeIfNecessary() }
         try perform { try $0.checkIntegrity() }
         // The old backup remains until the new one is complete. An error is not a reason to replace the file itself.
         let newBackupPath = backupPath + "-new"

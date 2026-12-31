@@ -16,14 +16,14 @@ package final class AsyncCurrentValue<Value: Sendable>: Sendable {
 
     private let state: Mutex<State>
 
-    init(_ value: Value) { state = Mutex(State(revision: Revision(number: 0, value: value))) }
+    package init(_ value: Value) { state = Mutex(State(revision: Revision(number: 0, value: value))) }
 
     package var value: Value { revision.value }
     var revision: Revision { state.withLock { $0.revision } }
 
     // MARK: Changing
 
-    func send(_ value: Value) { update { $0 = value } }
+    package func send(_ value: Value) { update { $0 = value } }
 
     func update(_ change: (inout Value) -> Void) {
         replaceValue { value in

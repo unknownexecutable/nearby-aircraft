@@ -109,28 +109,35 @@ public actor FlightFollower {
 
     // MARK: Choosing a flight
 
+    // These functions throw if the choice cannot be stored. It counts nevertheless, but only until the app is terminated.
+
     /// Follows a flight that is given as a flight number, a callsign or a registration in any common notation.
     ///
     /// - Returns: `false` if the text cannot be any of these.
     @discardableResult
-    public func follow(_ text: String) async -> Bool {
+    package func follow(_ text: String) async throws -> Bool {
         let identifiers = FlightIdentifier.flights(for: text)
-        if !identifiers.isEmpty { await select(Target(identifiers: identifiers, startDate: environment.clock.date)) }
-        return !identifiers.isEmpty
+        guard !identifiers.isEmpty else { return false }
+        try await select(Target(identifiers: identifiers, startDate: environment.clock.date))
+        return true
     }
 
-    public func follow(_ track: Track) async {
-        let identifier = track.callsign.isEmpty ? track.registration : track.callsign
-        let identifiers = identifier.isEmpty ? [] : [identifier]
+    func follow(_ track: Track) async throws {
+        let identifiers = track.identifier.map { [$0] } ?? []
         let now = environment.clock.date
-        await select(Target(identifiers: identifiers, address: track.address, startDate: now), track)
+        try await select(Target(identifiers: identifiers, address: track.address, startDate: now), track)
     }
 
-    public func stop() async { await select(nil) }
+    /// Follows an aircraft of which nothing else is known.
+    func follow(_ address: AircraftAddress) async throws {
+        try await select(Target(identifiers: [], address: address, startDate: environment.clock.date))
+    }
 
-    private func select(_ target: Target?, _ track: Track? = nil) async {
+    package func stop() async throws { try await select(nil) }
+
+    private func select(_ target: Target?, _ track: Track? = nil) async throws {
         start(target, track)
-        await store()
+        try await store()
     }
 
     private func start(_ target: Target?, _ track: Track? = nil) {
@@ -150,9 +157,14 @@ public actor FlightFollower {
         )
     }
 
-    private func store() async {
+    private func store() async throws {
+        try await database.write { [target] in try $0.setValue(target, for: Self.storageKey) }
+    }
+
+    /// Stores what has changed while the flight was followed.
+    private func storeProgress() async {
         do {
-            try await database.write { [target] in try $0.setValue(target, for: Self.storageKey) }
+            try await store()
         } catch {
             environment.logError("The followed flight cannot be stored: \(error)")
         }
@@ -200,7 +212,8 @@ public actor FlightFollower {
     private func update() async -> Seconds {
         guard let target, var flight = flight.value else { return 3600 }
         guard environment.clock.date.timeIntervalSince(target.startDate) < Self.maximumDuration else {
-            await stop()
+            start(nil)
+            await storeProgress()
             return 0
         }
         let selection = selection.value
@@ -213,7 +226,9 @@ public actor FlightFollower {
         if let track = currentTrack(of: target) {
             failureCount = 0
             isNewPosition = track.timestamp != flight.track?.timestamp
-            if let identifier = target.identifier(of: track) { self.target?.identifiers = [identifier] }
+            if let identifier = target.identifier(of: track) ?? (target.identifiers.isEmpty ? track.identifier : nil) {
+                self.target?.identifiers = [identifier]
+            }
             flight.name = self.target?.name ?? flight.name
             flight.status = track.flightStatus
             flight.track = track
@@ -246,7 +261,7 @@ public actor FlightFollower {
         }
         self.flight.send(flight)
         if isNewPosition { await updateLatestLandingDate(of: flight) }
-        if self.target != target { await store() }
+        if self.target != target { await storeProgress() }
         return delay
     }
 
@@ -350,4 +365,12 @@ public actor FlightFollower {
 
 extension Track {
     fileprivate var flightStatus: FollowedFlight.Status { altitude.isGround ? .onGround : .airborne }
+}
+
+extension Track {
+    /// The callsign, or the registration if there is none. `nil` if the aircraft sends neither.
+    fileprivate var identifier: ShortCode? {
+        let identifier = callsign.isEmpty ? registration : callsign
+        return identifier.isEmpty ? nil : identifier
+    }
 }

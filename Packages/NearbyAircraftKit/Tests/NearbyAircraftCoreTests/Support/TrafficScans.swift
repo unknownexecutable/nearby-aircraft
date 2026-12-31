@@ -20,6 +20,7 @@ extension SkyScene {
             flights: flights,
             landings: [],
             overheadPasses: [],
+            magneticVariation: nil,
             runwaySet: RunwaySet(projection: LocalProjection(center: center), runways: [])
         )
     }

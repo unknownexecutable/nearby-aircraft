@@ -1,0 +1,525 @@
+code,name
+A10,Fairchild A-10 Thunderbolt II
+A109,Leonardo AW109
+A119,Leonardo AW119 Koala
+A124,Antonov An-124 Ruslan
+A139,Leonardo AW139
+A169,Leonardo AW169
+A189,Leonardo AW189
+A19N,Airbus A319neo
+A20N,Airbus A320neo
+A210,Aquila A210
+A21N,Airbus A321neo
+A306,Airbus A300-600
+A30B,Airbus A300B4
+A310,Airbus A310
+A318,Airbus A318
+A319,Airbus A319
+A320,Airbus A320
+A321,Airbus A321
+A332,Airbus A330-200
+A333,Airbus A330-300
+A337,Airbus BelugaXL
+A338,Airbus A330-800neo
+A339,Airbus A330-900neo
+A342,Airbus A340-200
+A343,Airbus A340-300
+A345,Airbus A340-500
+A346,Airbus A340-600
+A359,Airbus A350-900
+A35K,Airbus A350-1000
+A37,Cessna A-37 Dragonfly
+A388,Airbus A380-800
+A3ST,Airbus Beluga
+A4,Douglas A-4 Skyhawk
+A400,Airbus A400M Atlas
+AA1,Grumman American AA-1 Yankee
+AA5,Grumman AA-5 Tiger
+AAT3,Aero AT-3
+AC50,Aero Commander 500
+AC90,Aero Commander 690
+AC95,Rockwell Jetprop Commander 980
+ACAM,Leza AirCam
+AJ27,Comac ARJ21
+AJET,Dassault/Dornier Alpha Jet
+AN12,Antonov An-12
+AN2,Antonov An-2
+AN24,Antonov An-24
+AN26,Antonov An-26
+AN72,Antonov An-72
+ARCP,Schempp-Hirth Arcus
+AS21,Schleicher ASK-21
+AS29,Schleicher ASG-29
+AS32,Airbus Helicopters Super Puma
+AS3B,Airbus Helicopters AS332 Super Puma
+AS50,Airbus Helicopters H125
+AS55,Airbus Helicopters AS355 Twin Squirrel
+AS65,Airbus Helicopters Dauphin
+AT43,ATR 42-300
+AT45,ATR 42-500
+AT46,ATR 42-600
+AT72,ATR 72-200
+AT75,ATR 72-500
+AT76,ATR 72-600
+B06,Bell 206 JetRanger
+B1,Rockwell B-1 Lancer
+B17,Boeing B-17 Flying Fortress
+B190,Beechcraft 1900
+B2,Northrop Grumman B-2 Spirit
+B25,North American B-25 Mitchell
+B29,Boeing B-29 Superfortress
+B350,Beechcraft King Air 350
+B37M,Boeing 737 MAX 7
+B38M,Boeing 737 MAX 8
+B39M,Boeing 737 MAX 9
+B3XM,Boeing 737 MAX 10
+B407,Bell 407
+B412,Bell 412
+B429,Bell 429
+B461,BAe 146-100
+B462,BAe 146-200
+B463,BAe 146-300
+B47G,Bell 47G
+B505,Bell 505
+B52,Boeing B-52 Stratofortress
+B703,Boeing 707-300
+B712,Boeing 717
+B721,Boeing 727-100
+B722,Boeing 727-200
+B732,Boeing 737-200
+B733,Boeing 737-300
+B734,Boeing 737-400
+B735,Boeing 737-500
+B736,Boeing 737-600
+B737,Boeing 737-700
+B738,Boeing 737-800
+B739,Boeing 737-900
+B741,Boeing 747-100
+B742,Boeing 747-200
+B743,Boeing 747-300
+B744,Boeing 747-400
+B748,Boeing 747-8
+B74S,Boeing 747SP
+B752,Boeing 757-200
+B753,Boeing 757-300
+B762,Boeing 767-200
+B763,Boeing 767-300
+B764,Boeing 767-400ER
+B772,Boeing 777-200
+B773,Boeing 777-300
+B778,Boeing 777-8
+B779,Boeing 777-9
+B77L,Boeing 777-200LR
+B77W,Boeing 777-300ER
+B788,Boeing 787-8 Dreamliner
+B789,Boeing 787-9 Dreamliner
+B78X,Boeing 787-10 Dreamliner
+BALL,Balloon
+BCS1,Airbus A220-100
+BCS3,Airbus A220-300
+BDOG,Scottish Aviation Bulldog
+BE10,Beechcraft King Air 100
+BE18,Beechcraft 18
+BE20,Beechcraft King Air 200
+BE30,Beechcraft King Air 300
+BE33,Beechcraft Bonanza 33
+BE35,Beechcraft Bonanza 35
+BE36,Beechcraft Bonanza 36
+BE40,Beechcraft Beechjet 400
+BE50,Beechcraft 50 Twin Bonanza
+BE9L,Beechcraft King Air 90
+BE9T,Beechcraft King Air F90
+BK17,MBB/Kawasaki BK-117
+BL17,Bellanca 17 Viking
+BL8,American Champion Decathlon
+BLCF,Boeing Dreamlifter
+BN2P,Britten-Norman Islander
+BT36,Beechcraft Bonanza A36TC
+BU31,Bücker Bü 131 Jungmann
+C101,CASA C-101 Aviojet
+C130,Lockheed C-130 Hercules
+C141,Lockheed C-141 Starlifter
+C150,Cessna 150
+C152,Cessna 152
+C17,Boeing C-17 Globemaster III
+C172,Cessna 172 Skyhawk
+C177,Cessna 177 Cardinal
+C182,Cessna 182 Skylane
+C185,Cessna 185 Skywagon
+C2,Grumman C-2 Greyhound
+C207,Cessna 207 Skywagon
+C208,Cessna 208 Caravan
+C212,CASA C-212 Aviocar
+C240,Cessna TTx
+C25A,Cessna Citation CJ2
+C25B,Cessna Citation CJ3
+C25C,Cessna Citation CJ4
+C25M,Cessna Citation M2
+C295,Airbus C295
+C30J,Lockheed Martin C-130J Super Hercules
+C402,Cessna 402
+C42,Ikarus C42
+C46,Curtiss C-46 Commando
+C5,Lockheed C-5 Galaxy
+C500,Cessna Citation I
+C501,Cessna Citation I/SP
+C510,Cessna Citation Mustang
+C525,Cessna CitationJet
+C550,Cessna Citation II
+C551,Cessna Citation II/SP
+C55B,Cessna Citation Bravo
+C560,Cessna Citation V
+C56X,Cessna Citation Excel
+C5M,Lockheed C-5M Galaxy
+C650,Cessna Citation III
+C680,Cessna Citation Sovereign
+C68A,Cessna Citation Latitude
+C700,Cessna Citation Longitude
+C72R,Cessna 172RG Cutlass
+C750,Cessna Citation X
+C77R,Cessna 177RG Cardinal
+C82R,Cessna R182 Skylane RG
+C82S,Cessna T182 Skylane
+C82T,Cessna TR182 Skylane RG
+C919,Comac C919
+CAT,Consolidated PBY Catalina
+CH60,Zenair CH-601 Zodiac
+CH70,Zenair CH-701 STOL
+CH75,Zenair CH-750 STOL
+CH7A,Aeronca Champion
+CH7B,Champion Citabria
+CJ6,Nanchang CJ-6
+CL2T,Canadair CL-415
+CL30,Bombardier Challenger 300
+CL35,Bombardier Challenger 350
+CL60,Bombardier Challenger 600
+CN35,CASA CN-235
+COL3,Cessna 350 Corvalis
+COL4,Cessna 400 Corvalis
+CONI,Lockheed Constellation
+CORS,Vought F4U Corsair
+COUR,Helio Courier
+COZY,Co-Z Cozy
+CP10,Mudry CAP 10
+CRES,Pacific Aerospace Cresco
+CRJ1,Bombardier CRJ100
+CRJ2,Bombardier CRJ200
+CRJ7,Bombardier CRJ700
+CRJ9,Bombardier CRJ900
+CRJX,Bombardier CRJ1000
+CRUZ,Czech Sport Aircraft SportCruiser
+CT4,Pacific Aerospace CT-4 Airtrainer
+CVLP,Convair CV-240
+CVLT,Convair CV-580
+D11,Jodel D-11
+DA40,Diamond DA40 Star
+DA42,Diamond DA42 Twin Star
+DA62,Diamond DA62
+DC10,McDonnell Douglas DC-10
+DC3,Douglas DC-3
+DC3T,Basler BT-67
+DC6,Douglas DC-6
+DC7,Douglas DC-7
+DC86,Douglas DC-8-60
+DC87,Douglas DC-8-70
+DC91,Douglas DC-9-10
+DC93,Douglas DC-9-30
+DC94,Douglas DC-9-40
+DC95,Douglas DC-9-50
+DG1T,DG Flugzeugbau DG-1000
+DH2T,De Havilland Canada DHC-2T Turbo Beaver
+DH3T,De Havilland Canada DHC-3T Turbo Otter
+DH82,De Havilland DH-82 Tiger Moth
+DH8A,De Havilland Canada Dash 8-100
+DH8B,De Havilland Canada Dash 8-200
+DH8C,De Havilland Canada Dash 8-300
+DH8D,De Havilland Canada Dash 8-400
+DHC2,De Havilland Canada DHC-2 Beaver
+DHC3,De Havilland Canada DHC-3 Otter
+DHC7,De Havilland Canada Dash 7
+DIMO,Diamond HK-36 Super Dimona
+DISC,Schempp-Hirth Discus
+DO27,Dornier Do 27
+DR22,Robin DR-220
+DR40,Robin DR-400
+DUOD,Schempp-Hirth Duo Discus
+DV20,Diamond DA20 Katana
+E110,Embraer EMB-110 Bandeirante
+E120,Embraer EMB 120 Brasilia
+E121,Embraer EMB-121 Xingu
+E135,Embraer ERJ-135
+E145,Embraer ERJ-145
+E170,Embraer 170
+E190,Embraer 190
+E195,Embraer 195
+E2,Grumman E-2 Hawkeye
+E290,Embraer E190-E2
+E295,Embraer E195-E2
+E314,Embraer EMB-314 Super Tucano
+E35L,Embraer Legacy 600
+E390,Embraer C-390 Millennium
+E3CF,Boeing E-3 Sentry
+E3TF,Boeing E-3 Sentry
+E45X,Embraer ERJ-145XR
+E50P,Embraer Phenom 100
+E545,Embraer Legacy 450
+E550,Embraer Legacy 500
+E55P,Embraer Phenom 300
+E6,Boeing E-6 Mercury
+E75L,Embraer 175
+E75S,Embraer 175
+EA50,Eclipse 500
+EC20,Airbus Helicopters H120
+EC25,Airbus Helicopters H225
+EC30,Airbus Helicopters H130
+EC35,Airbus Helicopters H135
+EC45,Airbus Helicopters H145
+EC55,Airbus Helicopters H155
+EC75,Airbus Helicopters H175
+EH10,Leonardo AW101 Merlin
+EPIC,Epic E1000
+ERCO,ERCO Ercoupe
+EUFI,Eurofighter Typhoon
+EV97,Evektor EV-97 Eurostar
+EVOT,Lancair Evolution
+EXPL,MD Helicopters MD-902 Explorer
+F104,Lockheed F-104 Starfighter
+F106,Convair F-106 Delta Dart
+F111,General Dynamics F-111 Aardvark
+F15,McDonnell Douglas F-15 Eagle
+F16,General Dynamics F-16 Fighting Falcon
+F18,McDonnell Douglas F/A-18 Hornet
+F18H,McDonnell Douglas F/A-18 Hornet
+F18S,Boeing F/A-18 Super Hornet
+F22,Lockheed Martin F-22 Raptor
+F260,SIAI-Marchetti SF-260
+F35,Lockheed Martin F-35 Lightning II
+F406,Reims-Cessna F406 Caravan II
+F5,Northrop F-5 Tiger II
+F86,North American F-86 Sabre
+FA20,Dassault Falcon 20
+G115,Grob G 115
+G2CA,Guimbal Cabri G2
+GA5C,Gulfstream G500
+GA6C,Gulfstream G600
+GA7C,Gulfstream G700
+GA8C,Gulfstream G800
+GALX,Gulfstream G200
+GL5T,Bombardier Global 5000
+GL7T,Bombardier Global 7500
+GLEX,Bombardier Global Express
+GLF2,Gulfstream II
+GLF3,Gulfstream III
+GLF4,Gulfstream IV
+GLF5,Gulfstream V
+GLF6,Gulfstream G650
+GLID,Glider
+H160,Airbus Helicopters H160
+H25B,Hawker 800
+H25C,Hawker 1000
+H269,Schweizer 300
+H46,Boeing Vertol CH-46 Sea Knight
+H47,Boeing CH-47 Chinook
+H500,MD Helicopters MD 500
+H53S,Sikorsky CH-53E Super Stallion
+H60,Sikorsky H-60 Black Hawk
+H64,Boeing AH-64 Apache
+HA4T,Hawker 4000
+HAWK,BAE Systems Hawk
+HDJT,Honda HondaJet
+HIGH,Just Aircraft Highlander
+HR20,Robin HR-200
+HROC,Harmon Rocket
+HURI,Hawker Hurricane
+IL18,Ilyushin Il-18
+IL62,Ilyushin Il-62
+IL76,Ilyushin Il-76
+IL96,Ilyushin Il-96
+J3,Piper J-3 Cub
+J328,Dornier 328JET
+J5,Piper J-5 Cub Cruiser
+JAGR,SEPECAT Jaguar
+JS32,British Aerospace Jetstream 32
+JU52,Junkers Ju 52
+JUNR,Bölkow Bo 208 Junior
+K35R,Boeing KC-135 Stratotanker
+K900,Daher Kodiak 900
+KC2,Kawasaki C-2
+KT1,KAI KT-1 Woongbi
+L12,Lockheed 12 Electra Junior
+L159,Aero L-159
+L29,Aero L-29 Delfin
+L39,Aero L-39 Albatros
+L410,Let L-410 Turbolet
+LA25,Lake LA-250 Renegade
+LANC,Avro Lancaster
+LGND,Aeropilot Legend
+LNC2,Lancair 320
+LNC4,Lancair IV
+LNP4,Lancair IV-P Propjet
+LYNX,Leonardo AW159 Wildcat
+M20P,Mooney M20
+M20T,Mooney M20 Turbo
+M28,PZL-Mielec M-28 Skytruck
+M326,Aermacchi MB-326
+M600,Piper M600
+M700,Piper M700 Fury
+MCR1,Dyn'Aero MCR-01
+MD11,McDonnell Douglas MD-11
+MD52,MD Helicopters MD-520N
+MD60,MD Helicopters MD-600N
+MD82,McDonnell Douglas MD-82
+MD83,McDonnell Douglas MD-83
+MD87,McDonnell Douglas MD-87
+MD88,McDonnell Douglas MD-88
+MD90,McDonnell Douglas MD-90
+MF17,Saab MFI-17 Supporter
+MG15,Mikoyan-Gurevich MiG-15
+MG17,Mikoyan-Gurevich MiG-17
+MG19,Mikoyan-Gurevich MiG-19
+MG21,Mikoyan-Gurevich MiG-21
+MG23,Mikoyan-Gurevich MiG-23
+MG29,Mikoyan MiG-29
+MIR2,Dassault Mirage 2000
+MOR2,Morrisey 2150
+MU2,Mitsubishi MU-2
+NAVI,Navion
+NH90,NHIndustries NH90
+O1,Cessna O-1 Bird Dog
+OSCR,Partenavia P-66 Oscar
+P06T,Tecnam P2006T
+P208,Tecnam P2008
+P212,Tecnam P2012 Traveller
+P28A,Piper PA-28 Cherokee
+P28B,Piper PA-28 Dakota
+P28R,Piper PA-28R Arrow
+P28S,Piper PA-28R-201T Turbo Arrow III
+P28T,Piper PA-28RT-201 Arrow IV
+P28U,Piper PA-28RT-201T Turbo Arrow IV
+P3,Lockheed P-3 Orion
+P32R,Piper PA-32R Saratoga
+P32T,Piper PA-32RT Lance II
+P38,Lockheed P-38 Lightning
+P40,Curtiss P-40 Warhawk
+P46T,Piper PA-46 Meridian
+P47,Republic P-47 Thunderbolt
+P51,North American P-51 Mustang
+P68,Partenavia P.68
+P8,Boeing P-8 Poseidon
+PA11,Piper PA-11 Cub Special
+PA18,Piper PA-18 Super Cub
+PA22,Piper PA-22 Tri-Pacer
+PA23,Piper PA-23 Apache
+PA25,Piper PA-25 Pawnee
+PA27,Piper PA-23 Aztec
+PA31,Piper PA-31 Navajo
+PA32,Piper PA-32 Cherokee Six
+PA34,Piper PA-34 Seneca
+PA46,Piper PA-46 Malibu
+PAY1,Piper PA-31T Cheyenne I
+PAY2,Piper PA-31T Cheyenne II
+PC12,Pilatus PC-12
+PC6T,Pilatus PC-6 Porter
+PC7,Pilatus PC-7
+PIVI,Pipistrel Virus
+PRM1,Beechcraft Premier I
+PTS1,Pitts S-1 Special
+PTS2,Pitts S-2 Special
+PUMA,Aerospatiale SA-330 Puma
+PZ04,PZL-104 Wilga
+Q1,General Atomics MQ-1 Predator
+Q4,Northrop Grumman RQ-4 Global Hawk
+Q9,General Atomics MQ-9 Reaper
+R135,Boeing RC-135
+R200,Robin R-2000
+R22,Robinson R22
+R44,Robinson R44
+R66,Robinson R66
+RALL,SOCATA Rallye
+RBEL,Murphy Rebel
+RF10,Fournier RF-10
+RF3,Fournier RF-3
+RF4,Fournier RF-4
+RF5,Fournier RF-5
+RFAL,Dassault Rafale
+RJ1H,Avro RJ100
+RJ70,Avro RJ70
+RJ85,Avro RJ85
+S108,Stinson 108 Voyager
+S211,SIAI-Marchetti S-211
+S22T,Cirrus SR22T
+S2P,Grumman S-2 Tracker
+S3,Lockheed S-3 Viking
+S61,Sikorsky S-61
+S64,Sikorsky S-64 Skycrane
+S76,Sikorsky S-76
+S92,Sikorsky S-92
+SB20,Saab 2000
+SB39,Saab 39 Gripen
+SB91,Saab 91 Safir
+SF25,Scheibe SF-25 Falke
+SF34,Saab 340
+SF50,Cirrus Vision Jet
+SHIP,Airship
+SIRA,Tecnam P2002 Sierra
+SLG2,Sling 2
+SLG4,Sling 4
+SPIT,Supermarine Spitfire
+SR20,Cirrus SR20
+SR22,Cirrus SR22
+SR71,Lockheed SR-71 Blackbird
+SS2T,Ayres Turbo Thrush
+ST75,Boeing Stearman
+SU27,Sukhoi Su-27
+SU57,Sukhoi Su-57
+SU95,Sukhoi Superjet 100
+SVNH,ICP MXP-740 Savannah
+SW3,Swearingen Merlin III
+SW4,Fairchild Metroliner
+T154,Tupolev Tu-154
+T18,Thorp T-18
+T204,Tupolev Tu-204
+T206,Cessna T206 Stationair
+T28,North American T-28 Trojan
+T33,Lockheed T-33 Shooting Star
+T34P,Beechcraft T-34 Mentor
+T34T,Beechcraft T-34C Turbo Mentor
+T37,Cessna T-37 Tweet
+T38,Northrop T-38 Talon
+T6,North American T-6 Texan
+TB20,SOCATA TB-20 Trinidad
+TB30,SOCATA TB-30 Epsilon
+TBM,Grumman TBM Avenger
+TBM7,Daher TBM 700
+TBM8,Daher TBM 850
+TBM9,Daher TBM 900
+TEX2,Beechcraft T-6 Texan II
+TOR,Panavia Tornado
+TRIS,Britten-Norman Trislander
+TU95,Tupolev Tu-95
+TUCA,Embraer EMB-312 Tucano
+TWEN,Tecnam P2010
+U16,Grumman HU-16 Albatross
+U2,Lockheed U-2
+U21,Beechcraft U-21 Ute
+UH1,Bell UH-1 Huey
+ULAC,Ultralight
+V10,North American Rockwell OV-10 Bronco
+V22,Bell Boeing V-22 Osprey
+VALI,Vultee BT-13 Valiant
+VELO,Velocity
+VENT,Schempp-Hirth Ventus
+VF35,Lockheed Martin F-35B Lightning II
+VO10,Aero Commander 100
+W135,Boeing WC-135 Constant Phoenix
+W3,PZL-Swidnik W-3 Sokol
+WACF,Waco Classic YMF
+WB57,Martin WB-57 Canberra
+WW24,IAI 1124 Westwind
+XL2,Liberty XL2
+Y18T,Yakovlev Yak-18T
+YK40,Yakovlev Yak-40
+YK42,Yakovlev Yak-42
+YK52,Yakovlev Yak-52
+Z42,Zlin Z-42
+Z43,Zlin Z-43

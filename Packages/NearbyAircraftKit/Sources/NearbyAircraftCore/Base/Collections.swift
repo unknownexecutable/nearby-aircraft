@@ -2,7 +2,7 @@ extension RandomAccessCollection {
     /// Returns the index of the first element that does not satisfy a condition, with a binary search.
     ///
     /// All elements that satisfy it have to be before all others.
-    func partitionPoint(where isBefore: (Element) -> Bool) -> Index {
+    package func partitionPoint(where isBefore: (Element) -> Bool) -> Index {
         var low = startIndex
         var remaining = count
         while remaining > 0 {

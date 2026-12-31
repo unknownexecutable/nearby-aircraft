@@ -148,7 +148,7 @@ struct TrackStoreTests {
     func acceptsLateReports() async throws {
         let position = Coordinate(clampingLatitude: 37.77, longitude: -122.41)
         try await ingest(.test(at: position, after: 5) { $0.squawk = nil })
-        let track = try await ingest(.test { $0.squawk = .emergency })
+        let track = try await ingest(.test { ($0.squawk, $0.source) = (.emergency, .adsb) })
         #expect(track.isInDistress)
         #expect(track.position == position)
         #expect(track.timestamp == Timestamp(seconds: 5))
@@ -156,7 +156,7 @@ struct TrackStoreTests {
 
     @Test("ends an emergency when the crew selects another code, but not when the code is missing")
     func endsEmergency() async throws {
-        #expect(try await ingest(.test { $0.squawk = .emergency }).isInDistress)
+        #expect(try await ingest(.test { ($0.squawk, $0.source) = (.emergency, .adsb) }).isInDistress)
         #expect(try await ingest(.test(after: 5)).isInDistress)
         #expect(try await !ingest(.test(after: 10) { $0.squawk = Squawk("1200") }).isInDistress)
     }

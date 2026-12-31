@@ -16,6 +16,22 @@ struct ServerRecord: Sendable, Codable {
     /// Other clients of the same network address use the quota as well, and the day of the server can begin a little later.
     private static let quotaReserve = 10
 
+    /// Adds what only another record of the same server contains, because it could not be stored.
+    func merging(_ other: ServerRecord, at now: Date) -> ServerRecord {
+        /// If the user has set the clock back, a time in the future is an old one.
+        func requestDate(of record: ServerRecord) -> Date {
+            record.lastRequest > now ? .distantPast : record.lastRequest
+        }
+        var (latest, older) = requestDate(of: other) > requestDate(of: self) ? (other, self) : (self, other)
+        if latest.day == older.day { latest.requestCount = max(latest.requestCount, older.requestCount) }
+        // Of the pauses that the server has asked for, the one that ends last counts.
+        let pauses = [latest, older].filter(\.isPauseMandatory).compactMap(\.pause).filter { $0.contains(now) }
+        if let pause = pauses.max(by: { $0.end < $1.end }) {
+            (latest.pause, latest.isPauseMandatory) = (pause, true)
+        }
+        return latest
+    }
+
     /// Counts a request if it may be sent now. Returns how long it has to wait otherwise.
     mutating func reserveRequest(_ policy: RequestPolicy, _ priority: RequestPriority, at now: Date) -> Seconds? {
         // The user has set the clock back.

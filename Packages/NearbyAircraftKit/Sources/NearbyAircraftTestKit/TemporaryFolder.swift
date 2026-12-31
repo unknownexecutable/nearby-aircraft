@@ -1,8 +1,15 @@
 import Foundation
 
-/// A folder that is deleted together with this object.
+/// A folder that is deleted together with this object, or at the end of the process.
 package final class TemporaryFolder: Sendable {
-    package let url = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    /// Contains the folders of all tests. A simulated phone and its app refer to each other, so nothing releases theirs.
+    private static let parent: URL = {
+        atexit { try? FileManager.default.removeItem(at: TemporaryFolder.parent) }
+        let name = "NearbyAircraftTests-\(ProcessInfo.processInfo.processIdentifier)"
+        return URL.temporaryDirectory.appending(path: name, directoryHint: .isDirectory)
+    }()
+
+    package let url = parent.appending(path: UUID().uuidString, directoryHint: .isDirectory)
 
     package init() throws { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
 

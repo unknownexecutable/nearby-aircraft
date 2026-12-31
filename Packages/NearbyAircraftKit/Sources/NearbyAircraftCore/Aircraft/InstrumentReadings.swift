@@ -73,6 +73,6 @@ public struct InstrumentReadings: Sendable, Hashable {
     /// The component of the wind in the direction of flight. A headwind is negative.
     public func tailwind(on heading: Degrees?) -> Knots? {
         guard let windDirection, let windSpeed, let heading else { return nil }
-        return -cos((windDirection - heading) * radiansPerDegree) * windSpeed
+        return UpperAir.Wind(direction: windDirection, speed: windSpeed, isMeasured: true).tailwind(on: heading)
     }
 }

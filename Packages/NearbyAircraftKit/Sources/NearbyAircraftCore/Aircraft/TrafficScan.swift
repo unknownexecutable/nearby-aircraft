@@ -1,4 +1,4 @@
-public struct CoverageArea: Sendable, Hashable {
+public struct CoverageArea: Sendable, Hashable, Codable {
     public let center: Coordinate
     public let radius: NauticalMiles
 
@@ -15,10 +15,11 @@ public struct CoverageArea: Sendable, Hashable {
     }
 }
 
-/// The aircraft in a response from a feed.
+/// The aircraft in a response from a feed or from the receiver of the user.
 struct TrafficScan: Sendable {
-    var provider: FeedProvider
-    /// The area that the scan covers completely, or `nil` for a query about particular aircraft.
+    /// `nil` for the receiver of the user.
+    var provider: FeedProvider?
+    /// The area that the scan covers completely, or `nil` if there is none, as for a query about particular aircraft.
     var coverage: CoverageArea?
     /// When the provider made the list.
     var timestamp: Timestamp

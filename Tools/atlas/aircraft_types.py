@@ -56,6 +56,35 @@ MILITARY = (
 )
 
 
+# Manufacturers of many types of their own. Some of these are also built by others under a licence.
+MANUFACTURERS = [
+    "Boeing", "Airbus", "Embraer", "Bombardier", "Cessna", "Piper", "Beechcraft", "Cirrus", "Gulfstream", "Dassault",
+    "Pilatus", "Mooney", "Diamond", "Robinson", "Bell", "Sikorsky", "Lockheed", "McDonnell Douglas", "Douglas", "Northrop",
+    "General Dynamics", "Canadair", "Learjet", "Aerospatiale", "Airbus Helicopters", "Hawker", "ATR", "Saab",
+    "De Havilland Canada", "Fokker", "Ilyushin", "Antonov", "Tupolev", "Grumman", "Van's", "Leonardo", "AgustaWestland",
+]
+FULL_NAMES = {"Beech": "Beechcraft", "Gulfstream Aerospace": "Gulfstream", "Eurocopter": "Airbus Helicopters", "Van'S": "Van's"}
+
+
+def names(models):
+    """The manufacturer and the shortest name of each type, such as `Fokker 100`."""
+    types = collections.defaultdict(list)
+    for model in models:
+        manufacturer = FULL_NAMES.get(model["Manufacturer"], model["Manufacturer"])
+        rank = MANUFACTURERS.index(manufacturer) if manufacturer in MANUFACTURERS else len(MANUFACTURERS)
+        name = model["Model"]
+        if name.lower().startswith(manufacturer.lower()):
+            name = name[len(manufacturer):].strip(" -")
+        # The last digit tells whether the source considers the name to be current.
+        types[model["ICAO"]].append((model["IsActive"] == "0", rank, manufacturer, len(name), name))
+    return {code: f"{min(choices)[2]} {min(choices)[4]}".strip() for code, choices in types.items()}
+
+
+def engine_counts(models):
+    """The number of engines of each type. `C` stands for two that turn the same propeller."""
+    return {model["ICAO"]: {"C": 2, "": 0}.get(model["Engines"]) or int(model["Engines"] or 0) for model in models}
+
+
 def descriptions(models):
     """The description of each type. Where the models differ, the most common one counts."""
     counts = collections.defaultdict(collections.Counter)

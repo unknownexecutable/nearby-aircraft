@@ -73,6 +73,35 @@ struct RefreshTests {
         #expect(scene.flights.count > 5)
     }
 
+    @Test("also asks the receiver of the user, but does not wait for one that does not respond")
+    func asksReceiver() throws {
+        let device = try TestDevice()
+        var settings = CoreSettings()
+        settings.receiverAddress = "raspberrypi.local"
+        let sky = device.network.sky.positions(around: .sanFrancisco, radius: 20, at: device.simulation.clock.trueDate)
+        let address = try #require(sky.first).aircraft.address
+        device.network.unreceivedAircraft = [.adsbLol: [address], .adsbFi: [address]]
+        func refresh(for purpose: AircraftCore.RefreshPurpose) throws -> SkyScene {
+            let core = device.makeCore(settings: settings)
+            return try device.simulation.run { try await core.refresh(for: purpose, timeout: 15) }
+        }
+        #expect(try refresh(for: .question)[address] != nil)
+        #expect(try refresh(for: .alerts(looksAhead: false))[address] != nil)
+        #expect(try refresh(for: .widget)[address] == nil)
+        // Without the internet, it is enough, but it does not know what flies somewhere else.
+        device.setPositionServers(.unreachable)
+        #expect(try refresh(for: .question)[address] != nil)
+        settings.fixedLocation = Coordinate(clampingLatitude: 48.1, longitude: 11.6)
+        #expect(throws: FeedError.noResponse) { try refresh(for: .question) }
+        settings.fixedLocation = nil
+
+        device.setPositionServers(.normal)
+        device.network[.receiver] = .unresponsive
+        let start = device.simulation.clock.trueDate
+        #expect(try refresh(for: .question).flights.count > 5)
+        #expect(device.simulation.clock.trueDate.timeIntervalSince(start) < 2)
+    }
+
     @Test("reports why there is no scene")
     func reportsErrors() throws {
         let device = try TestDevice()
@@ -105,7 +134,7 @@ struct RefreshTests {
         let core = device.makeCore()
         try device.simulation.run {
             try await core.alerts.setRule(AlertRule(name: "All", filter: TrackFilter()))
-            _ = try await core.refresh(for: .alerts, timeout: 20)
+            _ = try await core.refresh(for: .alerts(looksAhead: false), timeout: 20)
         }
         device.network.sky = SimulatedSky(count: 5, around: .sanFrancisco, radius: 20, seed: 1)
         _ = try refresh(device.makeCore(), on: device)
@@ -113,7 +142,7 @@ struct RefreshTests {
         try device.simulation.run {
             await next.alerts.load()
             #expect(next.alerts.alerts.value.isEmpty)
-            _ = try await next.refresh(for: .alerts, timeout: 20)
+            _ = try await next.refresh(for: .alerts(looksAhead: false), timeout: 20)
         }
         #expect(!next.alerts.alerts.value.isEmpty)
     }

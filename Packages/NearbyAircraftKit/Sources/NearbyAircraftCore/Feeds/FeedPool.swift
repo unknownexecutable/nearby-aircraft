@@ -1,9 +1,5 @@
 import Foundation
 
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
-
 /// Loads the positions of aircraft from several community feeds as if they were one.
 ///
 /// Volunteers run these feeds, and any of them can be slow or offline at any time.
@@ -15,8 +11,6 @@ actor FeedPool {
 
     /// How long one provider may take before the next one is asked as well.
     static let headStart: Seconds = 2.5
-    /// A list that is older than this is not a current one, but a copy that some cache has kept.
-    private static let maximumListAge: Seconds = 90
 
     init(_ gateway: RequestGateway, environment: CoreEnvironment) {
         self.gateway = gateway
@@ -124,42 +118,12 @@ actor FeedPool {
         let clock = environment.clock
         let sent = clock.now
         return try await gateway.fetch(url, from: provider.policy, priority: priority) { body, response in
-            let received = clock.now
-            let list = try JSONDecoder().decode(ReadsbList<ReadsbAircraft>.self, from: body)
-            // An aircraft without a position is fine. If no entry has an address, this is not a list of aircraft.
-            guard list.aircraft.isEmpty || list.aircraft.contains(where: { $0.address != nil }) else {
-                throw FeedError.invalidResponse
-            }
-            var age = list.now.map { clock.date(of: received).timeIntervalSince($0) } ?? 0
-            // The `Date` header tells the age only to the second, but that shows whether the clock of the device is right.
-            if let now = list.now, let date = response.serverDate {
-                let ageWhenSent = date.timeIntervalSince(now)
-                let possibleAges = (ageWhenSent - 1)...(ageWhenSent + 1 + (received - sent))
-                if !possibleAges.contains(age) { age = ageWhenSent }
-            }
-            guard abs(age) < Self.maximumListAge else { throw FeedError.invalidResponse }
-
-            let time = received - max(0, age)
-            var scan = TrafficScan(
-                provider: provider,
-                coverage: query.coverage,
-                timestamp: time,
-                reports: list.reports(at: time, around: query.coverage)
-            )
+            var scan = try TrafficScan(body, response, from: provider, coverage: query.coverage, sent: sent, clock)
             if case .address = query {
                 scan.instruments = try JSONDecoder().decode(ReadsbList<ReadsbInstruments>.self, from: body).aircraft
                     .first?.readings
             }
             return scan
         }
-    }
-}
-
-extension HTTPURLResponse {
-    fileprivate var serverDate: Date? {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        return value(forHTTPHeaderField: "Date").flatMap { formatter.date(from: $0) }
     }
 }

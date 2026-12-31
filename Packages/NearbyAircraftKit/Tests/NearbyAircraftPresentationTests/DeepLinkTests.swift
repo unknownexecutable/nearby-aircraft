@@ -9,9 +9,13 @@ import Testing
 struct DeepLinkTests {
     @Test("lead to the same place after they have been a URL")
     func areURLs() {
-        let links: [DeepLink] = [.nearby, .alerts, .aircraft(.test)]
+        let links: [DeepLink] = [
+            .radar, .nearby, .alerts, .dayPicture, .sounds, .photos, .sight(nil), .sight(.test), .aircraft(.test),
+            .card("B744"),
+        ]
         for link in links { #expect(DeepLink(link.url) == link) }
         #expect(DeepLink.aircraft(.test).url.absoluteString == "nearbyaircraft://aircraft/a00001")
+        #expect(DeepLink.sight(nil).url.absoluteString == "nearbyaircraft://sight")
     }
 
     @Test(
@@ -19,6 +23,7 @@ struct DeepLinkTests {
         arguments: [
             "https://aircraft/a00001", "nearbyaircraft://aircraft", "nearbyaircraft://aircraft/xyz",
             "nearbyaircraft://somewhere", "nearbyaircraft:", "nearbyaircraft://nearby/a00001",
+            "nearbyaircraft://sight/xyz", "nearbyaircraft://card", "nearbyaircraft://card/NONE",
         ]
     )
     func rejectsInvalidURLs(text: String) throws {

@@ -75,6 +75,24 @@ struct NotificationTests {
         }
     }
 
+    @Test("have buttons that show the aircraft in the sky, or follow it")
+    func haveActions() throws {
+        try phone.run { [phone] in
+            phone.openApp()
+            try await phone.wait(10)
+            let app = phone.app
+            phone.onOpen(.aircraft(.test), .lookUp)
+            #expect(app.isSightShown)
+            #expect(app.sight.target == .test)
+            phone.onOpen(.aircraft(.test), .follow)
+            try await phone.wait(5)
+            #expect(!app.isSightShown)
+            #expect(app.page == .aircraft(.test))
+            #expect(app.isFollowing(.test))
+            #expect(phone.activities.keys.contains(.test))
+        }
+    }
+
     @Test("also appear while the app is in the background")
     func appearInBackground() throws {
         try phone.run { [phone] in
@@ -151,9 +169,9 @@ struct NotificationTests {
             isNeeded = try await isRefreshNeeded()
             #expect(!isNeeded)
 
-            #expect(await phone.app.core.follower.follow("SWA1"))
+            #expect(try await phone.app.core.follower.follow("SWA1"))
             #expect(try await isRefreshNeeded())
-            await phone.app.core.follower.stop()
+            try await phone.app.core.follower.stop()
             phone.app.settings.announcesSpaceStation = true
             #expect(try await isRefreshNeeded())
         }
@@ -179,7 +197,7 @@ struct NotificationTests {
             phone.openApp()
             phone.app.settings.announcesSpaceStation = true
             _ = try await phone.app.setAlertRule(Self.rule)
-            #expect(await phone.app.core.follower.follow("SWA1"))
+            #expect(try await phone.app.core.follower.follow("SWA1"))
             try await phone.wait(5)
             phone.leaveApp()
             try await phone.wait(7200)

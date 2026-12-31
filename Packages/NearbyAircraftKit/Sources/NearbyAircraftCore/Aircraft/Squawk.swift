@@ -1,5 +1,5 @@
 /// A transponder code: four octal digits that a controller assigns to a flight.
-public struct Squawk: RawRepresentable, Sendable, Hashable, CustomStringConvertible {
+public struct Squawk: RawRepresentable, Sendable, Hashable, Codable, CustomStringConvertible {
     public let rawValue: UInt16
 
     public static let emergency = Squawk(rawValue: 0o7700)

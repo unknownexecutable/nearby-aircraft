@@ -144,8 +144,11 @@ actor RequestGateway {
         let known = records[server] ?? ServerRecord()
         do {
             let (result, record) = try await cache.write { connection in
-                var record = try connection.value(ServerRecord.self, for: "server." + server) ?? known
-                let result = change(&record, clock.date)
+                let now = clock.date
+                let stored = try connection.value(ServerRecord.self, for: "server." + server)
+                // The last changes are not in the database if the device was full.
+                var record = stored?.merging(known, at: now) ?? known
+                let result = change(&record, now)
                 try connection.setValue(record, for: "server." + server)
                 return (result, record)
             }

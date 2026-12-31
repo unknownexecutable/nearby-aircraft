@@ -52,10 +52,13 @@ struct BaseMapSource: Sendable {
         var map = map
         switch part {
         case .shoresAndTowns:
+            map.land = longest(lines(row.shores))
             map.shores = longest(lines(row.shores).flatMap(query.removingEdges))
             map.towns = (row.town ?? "").split(separator: " ").compactMap(town)
         case .roads: map.roads = longest(lines(row.road))
-        case .lakes: map.lakes = longest(lines(row.lake).flatMap(query.removingEdges))
+        case .lakes:
+            map.water = longest(lines(row.lake))
+            map.lakes = longest(lines(row.lake).flatMap(query.removingEdges))
         }
         return map
     }

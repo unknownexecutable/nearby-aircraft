@@ -28,7 +28,7 @@ struct WeatherReportTests {
         for (index, reference) in references.enumerated() {
             let closest = reference.reports.closest(to: .sanFrancisco)
             #expect((closest != nil) == reference.hasReport, "case \(index)")
-            let base = closest.flatMap { report in report.ceiling.map { $0 + report.elevation } }
+            let base = closest?.cloudBase
             #expect((base == nil) == (reference.cloudBase == nil), "case \(index)")
             // The reference data converts the elevation less precisely.
             if let base { #expect(abs(base - (reference.cloudBase ?? .nan)) < 2, "case \(index)") }

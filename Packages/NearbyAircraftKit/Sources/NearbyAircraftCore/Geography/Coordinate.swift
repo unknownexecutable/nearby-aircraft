@@ -52,3 +52,37 @@ public struct Coordinate: Sendable, Hashable, Codable {
         ) / radiansPerDegree
     }
 }
+
+extension Coordinate {
+    /// Returns a place in the neighborhood that does not tell where somebody is.
+    ///
+    /// - Parameter stepsPerDegree: With 100, the place is at most half a mile away, and with 10 less than five miles.
+    package func rounded(stepsPerDegree: Double) -> Coordinate {
+        Coordinate(
+            clampingLatitude: (latitude * stepsPerDegree).rounded() / stepsPerDegree,
+            longitude: (longitude * stepsPerDegree).rounded() / stepsPerDegree
+        )
+    }
+
+    /// Returns a point on the way to another location in the neighborhood.
+    func interpolated(to other: Coordinate, _ fraction: Double) -> Coordinate {
+        Coordinate(
+            clampingLatitude: latitude + (other.latitude - latitude) * fraction,
+            longitude: longitude + signedDegrees(other.longitude - longitude) * fraction
+        )
+    }
+}
+
+extension [Coordinate] {
+    /// The center of at least one location. They have to be in the same neighborhood.
+    var center: Coordinate {
+        let projection = LocalProjection(center: self[0])
+        let points = map(projection.point)
+        return projection.coordinate(
+            of: LocalPoint(
+                x: points.reduce(0) { $0 + $1.x } / Double(count),
+                y: points.reduce(0) { $0 + $1.y } / Double(count)
+            )
+        )
+    }
+}

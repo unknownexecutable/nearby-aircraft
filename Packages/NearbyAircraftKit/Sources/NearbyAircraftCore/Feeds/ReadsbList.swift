@@ -32,6 +32,7 @@ struct ReadsbAircraft: Decodable {
     let source: PositionSource
     /// Vehicles and towers only have a simple transmitter.
     let hasTransponder: Bool
+    let isNavigationDegraded: Bool
     let isOnGround: Bool
     let barometricAltitude: Feet?
     let geometricAltitude: Feet?
@@ -43,6 +44,7 @@ struct ReadsbAircraft: Decodable {
     let selectedHeading: Degrees?
     let altimeterSetting: Double?
     let squawk: Squawk?
+    let wind: (direction: Degrees, speed: Knots)?
     let isMilitary: Bool
     let details: AircraftDetails?
 
@@ -56,6 +58,8 @@ struct ReadsbAircraft: Decodable {
         case longitude = "lon"
         case positionAge = "seen_pos"
         case source = "type"
+        case positionIntegrity = "nic"
+        case positionAccuracy = "nac_p"
         case barometricAltitude = "alt_baro"
         case geometricAltitude = "alt_geom"
         case barometricRate = "baro_rate"
@@ -70,6 +74,8 @@ struct ReadsbAircraft: Decodable {
         case selectedHeading = "nav_heading"
         case altimeterSetting = "nav_qnh"
         case squawk
+        case windDirection = "wd"
+        case windSpeed = "ws"
         case databaseFlags = "dbFlags"
         case model = "desc"
         case owner = "ownOp"
@@ -98,6 +104,8 @@ struct ReadsbAircraft: Decodable {
         let sourceType = container?.text(.source)
         source = PositionSource(readsbType: sourceType)
         hasTransponder = sourceType?.hasSuffix("_nt") != true
+        // Both categories go up to 11. From 6 on, the position is right within 0.6 miles.
+        isNavigationDegraded = [.positionIntegrity, .positionAccuracy].contains { number($0, 0...11) ?? 11 < 6 }
 
         // The altitude is a number or the word "ground".
         isOnGround = container?.text(.barometricAltitude) == "ground"
@@ -116,6 +124,11 @@ struct ReadsbAircraft: Decodable {
         squawk =
             container?.text(.squawk).flatMap { Squawk($0) }
             ?? number(.squawk, 0...7777).flatMap { Int(exactly: $0) }.flatMap { Squawk(String(format: "%04d", $0)) }
+        if let direction = number(.windDirection, 0...360), let speed = number(.windSpeed, 0...400) {
+            wind = (direction, speed)
+        } else {
+            wind = nil
+        }
         // 1 is military. 4 is a temporary address for privacy (PIA) and 8 the list of the FAA of aircraft whose display is
         // limited (LADD).
         let databaseFlags = Int(number(.databaseFlags, 0...1e6) ?? 0)
@@ -140,14 +153,14 @@ extension ReadsbAircraft {
         groundSpeed ?? 0 > 750 && Airframe(type: type, category: category, altitude: .unknown) != .fighter
     }
 
-    /// Returns what a crew has entered. Until then, transponders send zeros or the registration after a dot.
+    /// Returns what a crew has entered. Until then, transponders send zeros, `@@@@@@@@` or the registration after a dot.
     ///
     /// Some crews of airlines enter only the flight number. It is less useful than the registration.
     private static func callsign(_ text: ShortCode, registration: ShortCode) -> ShortCode {
         let callsign = text.hasPrefix(".") ? text.dropFirst(1) : text
         let hasLetters = (0..<callsign.count).contains { callsign.isLetter(at: $0) }
-        let isZero = callsign == ShortCode("00000000").prefix(callsign.count)
-        return hasLetters || registration.isEmpty && !isZero ? callsign : .empty
+        let hasNumber = callsign.string.contains { ("1"..."9").contains($0) }
+        return hasLetters || registration.isEmpty && hasNumber ? callsign : .empty
     }
 }
 
@@ -188,7 +201,9 @@ extension ReadsbList<ReadsbAircraft> {
             report.type = aircraft.type
             report.category = aircraft.category
             report.source = aircraft.source
+            report.isNavigationDegraded = aircraft.isNavigationDegraded
             report.altitude = pressure.altitude(of: aircraft)
+            report.geometricAltitude = aircraft.geometricAltitude
             report.verticalRate = aircraft.verticalRate
             report.groundSpeed = aircraft.isTooFast ? nil : aircraft.groundSpeed
             report.heading = aircraft.heading
@@ -196,6 +211,7 @@ extension ReadsbList<ReadsbAircraft> {
             report.selectedAltitude = aircraft.selectedAltitude
             report.selectedHeading = aircraft.selectedHeading
             report.squawk = aircraft.squawk
+            report.wind = aircraft.wind
             report.isMilitary = aircraft.isMilitary
             report.details = aircraft.details
             return report

@@ -9,7 +9,7 @@ public struct AircraftAddress: Sendable, Hashable, Comparable {
     package init(rawValue: UInt32) { self.rawValue = rawValue & 0x1FF_FFFF }
 
     /// Parses six hexadecimal digits, optionally preceded by a `~`.
-    package init?(_ text: some StringProtocol) {
+    public init?(_ text: some StringProtocol) {
         let isSynthetic = text.first == "~"
         let digits = isSynthetic ? text.dropFirst() : text[...]
         guard digits.utf8.count == 6, digits.allSatisfy(\.isHexDigit), let value = UInt32(digits, radix: 16) else {

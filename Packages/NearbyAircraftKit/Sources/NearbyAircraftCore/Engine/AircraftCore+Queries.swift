@@ -8,15 +8,53 @@ extension AircraftCore {
         let loader = FlightDetailsLoader(
             address: address,
             feeds: feeds,
-            routes: RouteService(gateway: gateway),
+            routes: routes,
             tracks: trackStore,
             environment: environment
         )
         return environment.stream(of: FlightDetails.self) { await loader.run(onChange: $0) }
     }
 
+    /// Follows the flight of an aircraft. If it throws, the app only knows the flight until it is terminated.
+    package func follow(_ address: AircraftAddress) async throws {
+        if let track = trackStore.snapshot[address] {
+            try await follower.follow(track)
+        } else {
+            try await follower.follow(address)
+        }
+    }
+
+    /// Returns when the user can see an aircraft, or `nil` if it will not come into view within the next 25 minutes.
+    package func upcomingView(of track: Track) async -> UpcomingView? {
+        guard let location = ownLocation else { return nil }
+        let now = environment.clock.now
+        var end = now
+        // For the next minutes, the scene is more exact.
+        if let scene = ownScene, scene[track.address] != nil {
+            let views = scene.upcomingViews(after: now) { $0.address == track.address }
+            if let view = views.first { return view }
+            end = scene.timestamp + SkyScene.validity
+        }
+        let view = await routes.upcomingView(of: track, from: location, at: now)
+        // The two predictions can differ by a minute.
+        return view.flatMap { $0.time > end - 60 ? $0 : nil }
+    }
+
     /// The path of an aircraft in the last half hour, with a point every ten seconds.
     package func history(of address: AircraftAddress) async -> [HistoryPoint] { await trackStore.history(of: address) }
+
+    /// Returns the aircraft that the user has most likely heard in the last minute and a half, the loudest one first. `nil` while
+    /// it is not known where the user is or what flies there.
+    public func heardAircraft() async -> [HeardAircraft]? {
+        guard let scene = ownScene else { return nil }
+        let now = environment.clock.now
+        let observer = (location: scene.area.center, altitude: scene.groundElevation)
+        return await trackStore.observedAircraft
+            // Farther away, not even a fighter can be heard.
+            .filter { $0.track.position.distance(to: observer.location) < 30 }
+            .compactMap { $0.loudestMoment(in: now - 90...now, for: observer) }
+            .sorted { ($1.level, $0.id) < ($0.level, $1.id) }
+    }
 
     /// Returns the nearest military aircraft within 400 miles, or `nil` if there is none.
     func nearestMilitaryAircraft(to location: Coordinate) async throws -> Track? {
@@ -90,17 +128,22 @@ extension AircraftCore {
 
     /// Loads everything at the same time. Whatever is not available is missing in the result, which is then not complete.
     private func skyConditions(around location: Coordinate) async -> (SkyConditions, isComplete: Bool) {
-        async let loadedCloudBase = Self.result { try await self.cloudBase(above: location) }
+        async let loadedWeather = Self.result { try await self.weather(near: location) }
         async let loadedPass = Self.result { try await self.nextSpaceStationPass(over: location) }
         async let loadedAircraft = Self.result { try await self.nearestMilitaryAircraft(to: location) }
-        let (cloudBase, pass, aircraft) = await (loadedCloudBase, loadedPass, loadedAircraft)
+        let (weather, pass, aircraft) = await (loadedWeather, loadedPass, loadedAircraft)
         let conditions = SkyConditions(
             location: location,
-            cloudBase: cloudBase.value,
+            isWeatherKnown: weather.value != nil,
+            cloudBase: weather.value?.cloudBase,
+            visibility: weather.value.flatMap { weather in
+                // Weather reports contain statute miles.
+                weather.isVisibilityMinimum ? nil : weather.visibility.map { $0 / 1.151 }
+            },
             spaceStationPass: pass.value,
             militaryAircraft: aircraft.value
         )
-        return (conditions, cloudBase.isLoaded && pass.isLoaded && aircraft.isLoaded)
+        return (conditions, weather.isLoaded && pass.isLoaded && aircraft.isLoaded)
     }
 
     private static func result<Value: Sendable>(
@@ -129,11 +172,9 @@ extension AircraftCore {
         return environment.stream(of: AirportBoard.self) { await loader.run(onChange: $0) }
     }
 
-    /// Returns the altitude above sea level of the clouds above a location, or `nil` if there are none that hide aircraft.
-    ///
     /// - Throws: ``FeedError/notFound`` if there is no weather station nearby.
-    func cloudBase(above location: Coordinate) async throws -> Feet? {
-        try await WeatherService(gateway: gateway).cloudBase(above: location)
+    func weather(near location: Coordinate) async throws -> WeatherReport {
+        try await WeatherService(gateway: gateway).report(near: location)
     }
 
     /// Returns the next pass of the International Space Station that is visible to the naked eye, or `nil` if there is none

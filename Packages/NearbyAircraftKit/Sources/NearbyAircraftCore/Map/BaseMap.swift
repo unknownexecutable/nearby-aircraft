@@ -27,6 +27,9 @@ public struct BaseMap: Sendable, Equatable {
     public internal(set) var lakes: [Line]?
     /// The largest ones first.
     package internal(set) var towns: [Town] = []
+    /// The outlines of the land and of the lakes in it, which end at the edge of the map.
+    package internal(set) var land: [Line] = []
+    package internal(set) var water: [Line] = []
 
     var missingParts: [Part] {
         [shores == nil ? .shoresAndTowns : nil, roads == nil ? .roads : nil, lakes == nil ? .lakes : nil]

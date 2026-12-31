@@ -16,9 +16,13 @@ package struct TestDevice: Sendable {
         seed: UInt64 = 1,
         sky: SimulatedSky = SimulatedSky(count: 60, around: .sanFrancisco, radius: 60, seed: 3)
     ) throws {
-        simulation = Simulation(seed: seed)
+        self.init(Simulation(seed: seed), sky, try TemporaryFolder(), seed: seed)
+    }
+
+    package init(_ simulation: Simulation, _ sky: SimulatedSky, _ folder: TemporaryFolder, seed: UInt64 = 1) {
+        self.simulation = simulation
         network = SimulatedNetwork(simulation.clock, sky: sky, seed: seed)
-        folder = try TemporaryFolder()
+        self.folder = folder
     }
 
     package func makeCore(

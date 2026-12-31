@@ -121,7 +121,7 @@ public actor TrafficRecorder {
     }
 
     /// Deletes everything that has been recorded.
-    public func erase() async throws {
+    func erase() async throws {
         eraseCount += 1
         selections = [:]
         unwritten = []
@@ -155,36 +155,59 @@ public actor TrafficRecorder {
         on viewport: MapViewport,
         maximumCount: Int = maximumPositionCount
     ) async throws -> TrafficRecording {
-        // The user may want to see the last minute as well.
-        selectLatestPositions()
-        await write()
-
+        await writeLatestPositions()
         let bounds = viewport.boundingBox(expandedBy: 0.25)
         // Includes the last position before an aircraft has entered the map or the period, and the first one after it has
         // left.
         let area = bounds.expanded(by: 60)
-        let dates = [
-            period.lowerBound.timeIntervalSince1970 - Self.maximumGap,
-            period.upperBound.timeIntervalSince1970 + Self.maximumGap,
-        ]
+        let dates = period.lowerBound - Self.maximumGap...period.upperBound + Self.maximumGap
         return try await database.read { connection in
             var builder = TrafficRecording.Builder(bounds: bounds, projection: viewport.projection)
-            try connection.forEachRow(
-                of: """
-                    SELECT * FROM recorded_position WHERE date BETWEEN ? AND ? AND \(BoundingBox.containsLocation)
-                    ORDER BY date LIMIT \(maximumCount)
-                    """,
-                dates.map { .real($0) } + area.parameters
-            ) { builder.add(RecordedPosition($0)) }
-
+            try connection.forEachPosition(in: dates, area, maximumCount: maximumCount) { builder.add($0) }
             var end = period.upperBound
             if builder.count == maximumCount { end = builder.lastDate.clamped(to: period) }
             return builder.recording(of: period.lowerBound...end)
         }
     }
+
+    /// Returns the paths of all aircraft around a place.
+    package func paths(in period: ClosedRange<Date>, around area: CoverageArea) async throws -> [RecordedPath] {
+        await writeLatestPositions()
+        // A path does not end exactly at the edge.
+        let bounds = BoundingBox(around: area.center, radius: area.radius + 15)
+        return try await database.read { connection in
+            var builder = RecordedPath.Builder(center: area.center)
+            try connection.forEachPosition(in: period, bounds, maximumCount: Self.maximumPositionCount) {
+                builder.add($0)
+            }
+            return builder.paths()
+        }
+    }
+
+    /// The user may want to see the last minute as well.
+    private func writeLatestPositions() async {
+        selectLatestPositions()
+        await write()
+    }
 }
 
 extension SQLiteConnection {
+    /// The oldest position is first.
+    fileprivate func forEachPosition(
+        in period: ClosedRange<Date>,
+        _ area: BoundingBox,
+        maximumCount: Int,
+        _ body: (RecordedPosition) -> Void
+    ) throws {
+        try forEachRow(
+            of: """
+                SELECT * FROM recorded_position WHERE date BETWEEN ? AND ? AND \(BoundingBox.containsLocation)
+                ORDER BY date LIMIT \(maximumCount)
+                """,
+            [period.lowerBound, period.upperBound].map { .real($0.timeIntervalSince1970) } + area.parameters
+        ) { body(RecordedPosition($0)) }
+    }
+
     fileprivate func recordedPeriods() throws -> [RecordedPeriod] {
         try query("SELECT start_date, end_date FROM recorded_period ORDER BY start_date") { row in
             RecordedPeriod(

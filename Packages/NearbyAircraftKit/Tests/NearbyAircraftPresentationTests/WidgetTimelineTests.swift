@@ -40,6 +40,18 @@ struct WidgetTimelineTests {
         #expect(try device.areDatabasesClosed)
     }
 
+    @Test("is worth more if there is something rare")
+    func ratesScene() {
+        func relevance(ofSceneWith types: [ShortCode]) -> Double {
+            let reports = types.enumerated().map { index, type in
+                PositionReport.test(AircraftAddress(rawValue: UInt32(index))) { $0.type = type }
+            }
+            let area = CoverageArea(center: .sanFrancisco, radius: 25)
+            return SkyScene(of: TrackSnapshot(of: reports), in: area, at: .zero).widgetRelevance
+        }
+        #expect(relevance(ofSceneWith: ["B738", "B52"]) > relevance(ofSceneWith: ["B738"]))
+    }
+
     @Test("shows the place that the user has chosen instead of the location")
     func showsFixedPlace() throws {
         var settings = CoreSettings()

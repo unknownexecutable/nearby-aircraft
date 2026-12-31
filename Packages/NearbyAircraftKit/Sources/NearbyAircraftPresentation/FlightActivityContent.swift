@@ -9,6 +9,12 @@ public struct FlightActivityContent: Sendable, Hashable, Codable {
         public let date: Date
     }
 
+    /// When the aircraft comes into view of the user, and where they have to look.
+    public struct Appearance: Sendable, Hashable, Codable {
+        public let date: Date
+        public let azimuth: Degrees
+    }
+
     public let name: String
     /// Empty if unknown.
     public let type: String
@@ -16,9 +22,16 @@ public struct FlightActivityContent: Sendable, Hashable, Codable {
     public let altitude: Altitude
     public let groundSpeed: Knots
     public let landing: Landing?
+    /// `nil` if it is in view already, or if it will not come into view soon.
+    public let appearance: Appearance?
+
+    /// When something happens next.
+    public func nextDate(after date: Date) -> Date? {
+        [appearance?.date, landing?.date].compactMap(\.self).filter { $0 > date }.min()
+    }
 
     /// Returns `nil` as long as the flight has not been found.
-    init?(_ flight: FollowedFlight, clock: CoreClock) {
+    init?(_ flight: FollowedFlight, _ view: UpcomingView?, _ clock: CoreClock) {
         guard let track = flight.track else { return nil }
         name = flight.name
         type = track.type.string
@@ -26,5 +39,6 @@ public struct FlightActivityContent: Sendable, Hashable, Codable {
         altitude = track.altitude
         groundSpeed = track.groundSpeed
         landing = flight.landing.map { Landing(runway: $0.runway, date: clock.date(of: $0.time)) }
+        appearance = view.map { Appearance(date: clock.date(of: $0.time), azimuth: $0.position.azimuth) }
     }
 }

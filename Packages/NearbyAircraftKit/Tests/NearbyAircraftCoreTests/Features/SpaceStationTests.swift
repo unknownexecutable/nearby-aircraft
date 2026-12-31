@@ -1,4 +1,5 @@
 import Foundation
+import NearbyAircraftTestKit
 import Testing
 
 @testable import NearbyAircraftCore

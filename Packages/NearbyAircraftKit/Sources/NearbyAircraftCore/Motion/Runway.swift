@@ -43,6 +43,14 @@ package struct Runway: Sendable, Hashable {
         directionY = cos(heading * radiansPerDegree)
     }
 
+    /// Where the runway begins and where it ends.
+    package var ends: (LocalPoint, LocalPoint) {
+        func point(_ distance: NauticalMiles) -> LocalPoint {
+            LocalPoint(x: threshold.x + distance * directionX, y: threshold.y + distance * directionY)
+        }
+        return (point(-displacement), point(length - displacement))
+    }
+
     /// Airliners almost never use an airport without scheduled flights, except for a few large ones for freight.
     func isSuitable(for airframe: Airframe) -> Bool {
         length >= airframe.minimumRunwayLength && (!airframe.isAirliner || hasScheduledService || length > 1.35)
@@ -79,8 +87,11 @@ package struct RunwaySet: Sendable {
     package let projection: LocalProjection
     package let runways: [Runway]
 
-    /// The elevation of the closest runway, as an estimate for that of the center.
-    var groundElevation: Feet {
-        runways.min { $0.threshold.distance < $1.threshold.distance }?.elevation ?? 0
+    /// An estimate for the center.
+    var groundElevation: Feet { groundElevation(near: LocalPoint(x: 0, y: 0)) }
+
+    /// Returns the elevation of the closest runway, as an estimate for that of the ground around it.
+    func groundElevation(near position: LocalPoint) -> Feet {
+        runways.min { $0.threshold.distance(to: position) < $1.threshold.distance(to: position) }?.elevation ?? 0
     }
 }

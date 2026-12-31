@@ -22,17 +22,23 @@ struct UnitSystemTests {
         #expect(abs(UnitSystem.metric.visibility(miles: 10).value - 16.09) < 0.01)
     }
 
-    @Test("apply to the numbers that the user types", arguments: UnitSystem.allCases)
-    func convertTypedNumbers(units: UnitSystem) throws {
+    @Test(
+        "apply to the numbers that the user types",
+        arguments: zip(
+            [UnitSystem.aviation, .metric, .imperial],
+            [(3000, 500, 10), (9842.52, 269.98, 5.4), (3000, 434.49, 8.69)]
+        )
+    )
+    func convertTypedNumbers(units: UnitSystem, _ expected: (feet: Feet, knots: Knots, miles: NauticalMiles)) throws {
         var number: Double?
         number[feetIn: units] = 3000
-        #expect(abs(try #require(number) - (units == .metric ? 9842.52 : 3000)) < 0.01)
+        #expect(abs(try #require(number) - expected.feet) < 0.01)
         #expect(abs(try #require(number[feetIn: units]) - 3000) < 1e-9)
         number[knotsIn: units] = 500
-        #expect(abs(try #require(number) - [.aviation: 500, .metric: 269.98, .imperial: 434.49][units]!) < 0.02)
+        #expect(abs(try #require(number) - expected.knots) < 0.02)
         #expect(abs(try #require(number[knotsIn: units]) - 500) < 1e-9)
         number[nauticalMilesIn: units] = 10
-        #expect(abs(try #require(number) - [.aviation: 10, .metric: 5.4, .imperial: 8.69][units]!) < 0.01)
+        #expect(abs(try #require(number) - expected.miles) < 0.01)
         #expect(abs(try #require(number[nauticalMilesIn: units]) - 10) < 1e-9)
         number[nauticalMilesIn: units] = nil
         #expect(number == nil)
