@@ -19,9 +19,7 @@ struct SpaceStationScreen: View {
                     ContentUnavailableView(
                         "No visible pass",
                         systemImage: "sparkle",
-                        description: Text(
-                            "For the next ten days, the Space Station does not pass while it is dark here."
-                        )
+                        description: Text("For the next ten days, the Space Station cannot be seen from here.")
                     )
                 case .unknown:
                     ContentUnavailableView(
@@ -60,6 +58,8 @@ struct SpaceStationScreen: View {
                 PassTitle(pass: pass, date: timeline.date, chosenDate: chosenDate)
                 let drawing = SpaceStationDrawing(of: pass, at: chosenDate ?? timeline.date).drawing
                 LineDrawingCanvas(drawing: drawing, size: SpaceStationDrawing.size)
+                    // In landscape, it would be higher than the screen.
+                    .frame(maxWidth: SpaceStationDrawing.size.width)
                     .overlay { finger(on: pass) }
                     .accessibilityHidden(true)
             }
@@ -80,7 +80,7 @@ struct SpaceStationScreen: View {
             Color.clear
                 .contentShape(.rect)
                 .gesture(
-                    PanGesture { pan in
+                    PanGesture(directions: .all) { pan in
                         let point = CGPoint(x: pan.location.x * scale, y: pan.location.y * scale)
                         chosenDate = SpaceStationDrawing.date(on: pass, closestTo: point)
                     } onEnd: { _ in
@@ -110,9 +110,12 @@ private struct PassTitle: View {
                 } else if pass.start.date < date + 86_400 {
                     Text(timerInterval: date...pass.start.date, countsDown: true)
                 } else {
-                    Text(pass.start.date, format: .dateTime.weekday(.wide).hour().minute())
+                    // It can be more than a week until then.
+                    Text(pass.start.date, format: .dateTime.weekday().month().day().hour().minute())
                 }
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             .font(.system(.largeTitle, design: .rounded, weight: .semibold).monospacedDigit())
             .contentTransition(.numericText())
             Text(place(at: chosenDate ?? date)).font(.subheadline).foregroundStyle(.secondary)

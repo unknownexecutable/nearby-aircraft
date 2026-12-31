@@ -170,4 +170,19 @@ struct ScopeBackgroundTests {
         #expect(layout.viewport.bounds.contains(layout.viewport.center))
         #expect(layout.viewport.bounds.height > 0.4 * height)
     }
+
+    @Test("uses the whole width in landscape, but writes nothing beside the camera")
+    func fitsLandscape() {
+        let layout = ScopeLayout(
+            .init(size: CGSize(width: 874, height: 402), topInset: 0, bottomInset: 80, sideInset: 62),
+            range: 25
+        )
+        #expect(layout.viewport.center.x == 437)
+        #expect(layout.viewport.bounds.width == 874)
+        for area in [layout.sideView, layout.list, layout.leadingCaption, layout.trailingCaption] {
+            #expect(area.minX >= 62)
+            #expect(area.maxX <= 874 - 62)
+        }
+        #expect(layout.leadingCaption.maxX < layout.trailingCaption.minX)
+    }
 }

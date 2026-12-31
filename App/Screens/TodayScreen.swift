@@ -153,10 +153,12 @@ private struct SkySection: View {
                         if (pass.start.date...pass.end.date).contains(date) {
                             Text("Look up now").foregroundStyle(Color(.flash))
                         } else {
-                            Text(pass.start.date, format: .dateTime.weekday().hour().minute())
+                            Text(pass.start.date, format: .dateTime.weekday().month().day().hour().minute())
                         }
                     }
                 }
+                // The page is about the sky above the user.
+                .disabled(model.isVisitingFriend)
             }
             if let track = sky.militaryAircraft {
                 Button {

@@ -114,6 +114,7 @@ struct ScopeScreen: View {
         .sensoryFeedback(.selection, trigger: model.radarSound)
         .padding()
         .padding(.bottom, scope.lowerAreaHeight)
+        .padding(.trailing, scope.sideInset)
     }
 }
 

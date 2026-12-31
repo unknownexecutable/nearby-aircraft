@@ -99,12 +99,6 @@ struct SettingsScreen: View {
             }
             .navigationTitle("Settings")
         }
-        .alert("Notifications are turned off", isPresented: $model.isNotificationPermissionMissing) {
-            SettingsButton()
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Allow them in the Settings app.")
-        }
     }
 
     @ViewBuilder

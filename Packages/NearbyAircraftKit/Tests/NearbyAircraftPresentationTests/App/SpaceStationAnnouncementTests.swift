@@ -131,6 +131,24 @@ struct SpaceStationAnnouncementTests {
         }
     }
 
+    @Test("has a page that shows the pass over the place where the user is now")
+    func followsUser() throws {
+        try phone.run { [phone] in
+            phone.openApp()
+            try await phone.wait(5)
+            var forecasts = phone.app.core.spaceStationForecasts().makeAsyncIterator()
+            guard case .pass(let old) = await forecasts.next() else {
+                Issue.record("There is no pass.")
+                return
+            }
+            let arrival = phone.date
+            phone.location = .known(Coordinate(clampingLatitude: 40.7, longitude: -74))
+            let new = await forecasts.next()
+            #expect(new != .pass(old))
+            #expect(phone.date.timeIntervalSince(arrival) < 60)
+        }
+    }
+
     @Test("has a page that shows the pass as soon as there is a connection")
     func waitsForConnection() throws {
         phone.device.network[.orbits] = .unreachable

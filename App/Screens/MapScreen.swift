@@ -18,7 +18,10 @@ struct MapScreen: View {
         .accessibilityChildren { ClosestFlights() }
         .overlay(alignment: .bottomTrailing) {
             // As high as on the radar. There, the button for the map is in the same place as the one for the radar here.
-            views.padding().padding(.bottom, max(220, model.scope.lowerAreaHeight))
+            views
+                .padding()
+                .padding(.bottom, max(220, model.scope.lowerAreaHeight))
+                .padding(.trailing, model.scope.sideInset)
         }
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) { tools.padding() }

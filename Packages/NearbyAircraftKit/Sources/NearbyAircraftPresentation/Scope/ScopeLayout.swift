@@ -8,11 +8,14 @@ public struct ScopeLayout: Sendable, Equatable {
         let size: CGSize
         let topInset: Double
         let bottomInset: Double
+        /// In landscape, the camera is on one side.
+        let sideInset: Double
 
-        public init(size: CGSize, topInset: Double, bottomInset: Double) {
+        public init(size: CGSize, topInset: Double, bottomInset: Double, sideInset: Double = 0) {
             self.size = size
             self.topInset = topInset
             self.bottomInset = bottomInset
+            self.sideInset = sideInset
         }
     }
 
@@ -36,12 +39,18 @@ public struct ScopeLayout: Sendable, Equatable {
 
     init(_ screen: Screen, range: NauticalMiles) {
         let size = screen.size
+        let margin = screen.sideInset + Self.margin
         let listHeight = Self.rowHeight * Double(Self.rowCount)
         // Even on the smallest screens, most of the room is for the map.
         let sideViewHeight = min(84, 0.1 * size.height)
         let listTop = max(size.height / 2, size.height - screen.bottomInset - listHeight - 8)
-        list = CGRect(x: Self.margin, y: listTop, width: size.width - 2 * Self.margin, height: listHeight)
-        sideView = CGRect(x: 0, y: listTop - 22 - sideViewHeight, width: size.width, height: sideViewHeight)
+        list = CGRect(x: margin, y: listTop, width: size.width - 2 * margin, height: listHeight)
+        sideView = CGRect(
+            x: screen.sideInset,
+            y: listTop - 22 - sideViewHeight,
+            width: size.width - 2 * screen.sideInset,
+            height: sideViewHeight
+        )
         let bounds = CGRect(x: 0, y: 0, width: size.width, height: max(1, sideView.minY - 14))
         lowerArea = CGRect(x: 0, y: bounds.maxY, width: size.width, height: max(0, size.height - bounds.maxY))
         viewport = ScopeViewport(
@@ -50,7 +59,7 @@ public struct ScopeLayout: Sendable, Equatable {
             range: range
         )
         let captionSize = CGSize(width: 0.32 * size.width, height: 40)
-        leadingCaption = CGRect(origin: CGPoint(x: Self.margin, y: screen.topInset + 4), size: captionSize)
-        trailingCaption = leadingCaption.offsetBy(dx: size.width - 2 * Self.margin - captionSize.width, dy: 0)
+        leadingCaption = CGRect(origin: CGPoint(x: margin, y: screen.topInset + 4), size: captionSize)
+        trailingCaption = leadingCaption.offsetBy(dx: size.width - 2 * margin - captionSize.width, dy: 0)
     }
 }

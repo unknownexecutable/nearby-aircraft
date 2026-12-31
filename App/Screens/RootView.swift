@@ -78,13 +78,15 @@ private struct RadarTab: View {
         .sensoryFeedback(.impact(flexibility: .soft), trigger: model.isMapShown)
         // The buttons on the map are in the places that they have on the radar, also after the user has turned the device.
         .onGeometryChange(for: ScopeLayout.Screen.self) { geometry in
-            ScopeLayout.Screen(
+            let insets = geometry.safeAreaInsets
+            return ScopeLayout.Screen(
                 size: CGSize(
-                    width: geometry.size.width,
-                    height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
+                    width: geometry.size.width + insets.leading + insets.trailing,
+                    height: geometry.size.height + insets.top + insets.bottom
                 ),
-                topInset: geometry.safeAreaInsets.top,
-                bottomInset: geometry.safeAreaInsets.bottom
+                topInset: insets.top,
+                bottomInset: insets.bottom,
+                sideInset: max(insets.leading, insets.trailing)
             )
         } action: {
             model.scope.resize(to: $0)
@@ -94,8 +96,20 @@ private struct RadarTab: View {
 
 private struct PageView: View {
     let page: AppModel.Page
+    @Environment(AppModel.self) private var model
 
-    var body: some View { content.presentationDetents(page.detents) }
+    var body: some View {
+        @Bindable var model = model
+        content
+            .presentationDetents(page.detents)
+            // Several pages have a toggle that needs the permission.
+            .alert("Notifications are turned off", isPresented: $model.isNotificationPermissionMissing) {
+                SettingsButton()
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Allow them in the Settings app.")
+            }
+    }
 
     @ViewBuilder
     private var content: some View {

@@ -129,32 +129,46 @@ extension AircraftCore {
     /// Returns a stream with the next pass of the Space Station over the observed place, and after its end the one that follows.
     public func spaceStationForecasts() -> AsyncStream<SpaceStationForecast> {
         environment.stream(of: SpaceStationForecast.self) { [self] send in
-            var delay: Seconds
-            repeat {
-                let forecast = await spaceStationForecast()
-                send(forecast)
-                delay =
-                    switch forecast {
-                    // With a newer orbit, the times change by up to a few minutes. After the end, the page still says for a
-                    // moment that it is over.
-                    case .pass(let pass):
-                        min(3600, max(0, pass.end.date.timeIntervalSince(environment.clock.date)) + 30)
-                    case .notVisible: 3600
-                    case .unknown: 10
+            var last: (location: Coordinate, expiry: Timestamp)?
+            while !Task.isCancelled {
+                let (inputs, now) = (inputs.revision, environment.clock.now)
+                var location = inputs.value.observedLocation
+                // Until iOS knows where the user is.
+                if location == nil { location = await lastKnownLocation() }
+                if let location {
+                    let isUpToDate = last.map { $0.location.distance(to: location) < 10 && now < $0.expiry }
+                    if isUpToDate != true {
+                        let forecast = await spaceStationForecast(over: location)
+                        send(forecast)
+                        last = (location, now + lifetime(of: forecast))
                     }
-            } while (try? await environment.clock.sleep(for: delay)) != nil
+                } else {
+                    send(.unknown)
+                }
+                await self.inputs.waitForChange(
+                    after: inputs.number,
+                    timeout: last.map { $0.expiry - now } ?? 10,
+                    environment.clock
+                )
+            }
         }
     }
 
-    private func spaceStationForecast() async -> SpaceStationForecast {
-        var location = inputs.revision.value.observedLocation
-        if location == nil { location = await lastKnownLocation() }
-        guard let location else { return .unknown }
+    private func spaceStationForecast(over location: Coordinate) async -> SpaceStationForecast {
         do {
             return try await nextSpaceStationPass(over: location).map { .pass($0) } ?? .notVisible
         } catch {
             // The next attempt follows after some seconds.
             return .unknown
+        }
+    }
+
+    private func lifetime(of forecast: SpaceStationForecast) -> Seconds {
+        switch forecast {
+        // With a newer orbit, the times change a little. After the end, the page still says for a moment that it is over.
+        case .pass(let pass): min(3600, max(0, pass.end.date.timeIntervalSince(environment.clock.date)) + 30)
+        case .notVisible: 3600
+        case .unknown: 10
         }
     }
 

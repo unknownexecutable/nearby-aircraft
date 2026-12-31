@@ -41,6 +41,9 @@ public final class ScopeModel {
     /// Of the side view and the list, below the map.
     public var lowerAreaHeight: Double { layout.map { $0.lowerArea.height } ?? 0 }
 
+    /// How far the buttons are from the edge of the screen in landscape.
+    public var sideInset: Double { screen?.sideInset ?? 0 }
+
     /// Of the captions above the map, from the top of the screen.
     public var captionsHeight: Double { layout.map { $0.leadingCaption.maxY } ?? 0 }
 
