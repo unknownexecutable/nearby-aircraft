@@ -19,6 +19,35 @@ extension AircraftGroup {
     }
 }
 
+extension AlertSuggestion {
+    var name: LocalizedStringResource {
+        switch self {
+        case .emergencies: "Emergencies"
+        case .military: "Military aircraft"
+        case .giants: "Giants"
+        case .lowHelicopters: "Low helicopters"
+        }
+    }
+}
+
+extension AlertRule {
+    /// Its conditions, such as `Helicopters, up to 1,500 ft, within 3 mi`.
+    func summary(_ units: UnitSystem) -> String {
+        var parts = AircraftGroup.allCases.filter { filter[includes: $0] }.map { String(localized: $0.name) }
+        if filter.isInDistress { parts.append(String(localized: "Emergencies")) }
+        parts += filter.typeNames + filter.flightNames + filter.airlineCodes + filter.countryCodes
+        let (heights, speeds) = (units.text(length:), units.text(speed:))
+        parts += [
+            filter.minimumAltitude.map { String(localized: "from \(heights($0))") },
+            filter.maximumAltitude.map { String(localized: "up to \(heights($0))") },
+            filter.minimumSpeed.map { String(localized: "from \(speeds($0))") },
+            filter.maximumSpeed.map { String(localized: "up to \(speeds($0))") },
+            maximumDistance.map { String(localized: "within \(units.text(distance: $0))") },
+        ].compactMap(\.self)
+        return parts.formatted(.list(type: .and, width: .narrow))
+    }
+}
+
 extension Rarity {
     var name: LocalizedStringResource {
         switch self {

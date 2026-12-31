@@ -95,6 +95,16 @@ public struct DayLight: Sendable {
     /// - Parameter part: Of the day, from 0 to 1.
     public func date(at part: Double) -> Date { interval.start + part.clamped(to: 0...1) * interval.duration }
 
+    /// Returns the colors at the horizon during a part of the day, with the same time between them.
+    public func colors(from start: Date, to end: Date) -> [SIMD3<Double>] {
+        let (first, last) = (part(of: start), part(of: end))
+        return (0...8).map { index in
+            let position = (first + (last - first) * Double(index) / 8) * Double(colors.count - 1)
+            let (before, after) = (Int(position.rounded(.down)), Int(position.rounded(.up)))
+            return colors[before] + (colors[after] - colors[before]) * (position - Double(before))
+        }
+    }
+
     public func sunElevation(at date: Date) -> Degrees {
         CelestialBody.sun.position(from: location, at: date).elevation
     }

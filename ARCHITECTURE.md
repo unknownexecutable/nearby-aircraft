@@ -132,22 +132,22 @@ The extra large widget of iOS 27 needs Xcode 27 and one more family in `RadarWid
 
 ## Where the look comes from
 
-Each page is a view that gets everything from a model, so a new look only changes the view. Except for the settings and the camera on the Lock Screen, every page has drawings of its own. The package calculates them as data, so tests can check them on any computer. Lists, forms and controls are the standard components of iOS, which bring Liquid Glass, larger text and VoiceOver along. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
+Each page is a view that gets everything from a model, so a new look only changes the view. Except for the camera on the Lock Screen, every page has drawings of its own. The package calculates them as data, so tests can check them on any computer. Lists, forms and controls are the standard components of iOS, which bring Liquid Glass, larger text and VoiceOver along. The tests take the pictures of the pages, also on GitHub, as the [README](README.md#tests) describes. They do not compare them with older ones.
 
 | Page | View | Drawing | Test |
 | --- | --- | --- | --- |
 | First launch | `WelcomeScreen`, `IntroductionPanel` | `Lettering`, `YearRing` | `AppTests` |
 | Radar | `ScopeScreen`, `ScopeCanvas` | `ScopeRenderer`, `BeamTurn` | `testRadar` |
-| Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `HeightRangeSlider`, `RecordingsScreen` | `Shared/MapDrawing.swift`, `HeightRange` | `testRadar` |
+| Map, filter, playback | `MapScreen`, `MapCanvas`, `FilterScreen`, `HeightRangeSlider`, `RecordingsScreen` | `Shared/MapDrawing.swift`, `HeightRange`, `DayLight` | `testRadar` |
 | Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing`, `EventPicture` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
 | Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |
 | Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial`, `RaceLine` | `testFriendsAndSettings` |
-| Settings | `SettingsScreen` | | `testFriendsAndSettings` |
+| Settings | `SettingsScreen`, `RangeSection` | `RangeDial` | `testFriendsAndSettings` |
 | Search, an airport | `SearchScreen`, `AirportScreen` | `SkyRecords`, `AirportPlan` | `testSearch` |
 | An aircraft | `FlightDetailsScreen`, `FlightHeader` | `AircraftPortrait`, `RouteArc`, `SkyDome` | `testLinks` |
-| Alerts, sound | `AlertsScreen`, `SoundScreen` | `SoundPicture` | `testLinks` |
+| Alerts, sound | `AlertsScreen`, `SoundScreen` | `AircraftSymbol`, `SoundPicture` | `testLinks` |
 | Look up, photos, a sighting | `SightScreen`, `PhotosScreen`, `SightingScreen` | `SightRenderer`, `SightSky`, `CardFace` | `testSight` |
 | Widgets, Live Activity, Siri's card | `RadarWidget`, `LockScreenView`, `FlightActivityWidget`, `AircraftSnippet` | `Shared/MapDrawing.swift`, `SkyDome`, `AircraftSymbol` | `testLinks` |
 | Camera on the Lock Screen | `Capture/CaptureScreen.swift` | | None, because the simulator has no camera |

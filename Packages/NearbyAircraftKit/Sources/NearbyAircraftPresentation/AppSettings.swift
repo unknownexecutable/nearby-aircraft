@@ -3,6 +3,9 @@ import NearbyAircraftCore
 
 /// The settings of the user, which the app shares with its widgets.
 public struct AppSettings: Sendable, Equatable {
+    /// The distances that the user can choose for the surroundings, in nautical miles.
+    public static let radii = [5, 10, 25, 50, 100]
+
     public var units = UnitSystem.aviation
     public var core = CoreSettings()
     public var mapFilter = TrackFilter()

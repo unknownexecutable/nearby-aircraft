@@ -92,7 +92,7 @@ package struct NamePattern: Sendable, Hashable, Codable, ExpressibleByStringLite
 
     package init(stringLiteral value: String) { self.init(value) }
 
-    func matches(_ name: ShortCode) -> Bool {
+    package func matches(_ name: ShortCode) -> Bool {
         let name = name.string
         let pattern = text.prefix { $0 != "*" }
         guard !name.isEmpty, text.hasSuffix("*") ? name.count >= pattern.count : name.count == pattern.count else {

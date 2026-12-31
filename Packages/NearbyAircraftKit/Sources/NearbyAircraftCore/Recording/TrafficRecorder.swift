@@ -6,6 +6,7 @@ public struct RecordedPeriod: Sendable, Hashable, Identifiable {
     public let end: Date
 
     public var id: Date { start }
+    public var duration: Seconds { end.timeIntervalSince(start) }
 }
 
 /// Records the traffic and returns it for a playback.

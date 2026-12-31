@@ -10,46 +10,71 @@ struct SettingsScreen: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section("Surroundings") {
-                    Picker("Radius", selection: $model.settings.core.radius) {
-                        ForEach([5, 10, 25, 50, 100], id: \.self) { radius in
-                            Text(model.settings.units.text(distance: Double(radius))).tag(radius)
-                        }
-                    }
-                    Toggle("Aircraft on the ground", isOn: $model.settings.core.includesGroundTraffic)
+                Section { RangeSection() }
+                Section {
+                    Toggle(
+                        "Aircraft on the ground",
+                        systemImage: "road.lanes",
+                        isOn: $model.settings.core.includesGroundTraffic
+                    )
                     fixedLocation
                 }
+                .labelStyle(.setting(0))
                 Section {
-                    Picker("Units", selection: $model.settings.units) {
+                    Picker(selection: $model.settings.units) {
                         ForEach(UnitSystem.allCases, id: \.self) { Text($0.name).tag($0) }
+                    } label: {
+                        Label("Units", systemImage: "ruler")
                     }
-                    Toggle("Keep the screen on", isOn: $model.settings.keepsScreenOn)
-                    Toggle("Sounds", isOn: $model.settings.playsSounds)
+                    Toggle("Keep the screen on", systemImage: "sun.max", isOn: $model.settings.keepsScreenOn)
+                    Toggle("Sounds", systemImage: "speaker.wave.2", isOn: $model.settings.playsSounds)
                 } header: {
                     Text("Display and sound")
                 } footer: {
                     Text("There are no sounds while your iPhone is in silent mode.")
                 }
+                .labelStyle(.setting(0.2))
                 Section {
-                    Toggle("Aircraft that cross the sun", isOn: $model.settings.showsSunCrossings)
+                    Toggle(
+                        "Aircraft that cross the sun",
+                        systemImage: "sun.horizon",
+                        isOn: $model.settings.showsSunCrossings
+                    )
                 } footer: {
                     Text.sunWarning
                 }
+                .labelStyle(.setting(0.35))
                 Section {
-                    Picker("Keep the traffic for", selection: $model.settings.core.recordedHours) {
+                    Picker(selection: $model.settings.core.recordedHours) {
                         Text("Off").tag(0)
                         ForEach([1, 6, 24], id: \.self) { Text("^[\($0) hour](inflect: true)").tag($0) }
+                    } label: {
+                        Label("Keep the traffic for", systemImage: "clock.arrow.circlepath")
                     }
                 } header: {
                     Text("Playback")
                 } footer: {
                     Text("The recording stays on this device. The picture of the day needs 24 hours.")
                 }
+                .labelStyle(.setting(0.5))
                 Section("Notifications") {
-                    Toggle("Visible passes of the Space Station", isOn: $model.settings.announcesSpaceStation)
-                    Toggle("Rare types that you have not seen", isOn: $model.settings.announcesNewTypes)
-                    Toggle("The picture of the day in the evening", isOn: $model.settings.announcesDay)
+                    Toggle(
+                        "Visible passes of the Space Station",
+                        systemImage: "sparkle",
+                        isOn: $model.settings.announcesSpaceStation
+                    )
+                    Toggle(
+                        "Rare types that you have not seen",
+                        systemImage: "square.grid.2x2",
+                        isOn: $model.settings.announcesNewTypes
+                    )
+                    Toggle(
+                        "The picture of the day in the evening",
+                        systemImage: "photo",
+                        isOn: $model.settings.announcesDay
+                    )
                 }
+                .labelStyle(.setting(0.7))
                 Section {
                     TextField(
                         "Address",
@@ -70,7 +95,7 @@ struct SettingsScreen: View {
                         "A receiver with tar1090 or PiAware in your network. It also finds aircraft that no server knows."
                     )
                 }
-                dataSources
+                dataSources.labelStyle(.setting(1))
             }
             .navigationTitle("Settings")
         }
@@ -119,6 +144,23 @@ extension Text {
             """
         )
     }
+}
+
+/// The symbols have the colors of the evening sky, from the horizon at the top of the page to the zenith.
+private struct SettingLabelStyle: LabelStyle {
+    let color: LineDrawing.Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        Label {
+            configuration.title
+        } icon: {
+            configuration.icon.foregroundStyle(Color(color))
+        }
+    }
+}
+
+extension LabelStyle where Self == SettingLabelStyle {
+    fileprivate static func setting(_ position: Double) -> SettingLabelStyle { .init(color: .evening(position)) }
 }
 
 extension UnitSystem {
