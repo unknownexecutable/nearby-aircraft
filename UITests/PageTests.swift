@@ -181,7 +181,7 @@ final class PageTests: XCTestCase {
         attachScreenshot(named: "Rule")
         closePage(in: app)
         for (link, title) in [
-            ("sounds", "Sound"), ("station", "Space Station"), ("card/B738", "Boeing 737-800"),
+            ("sounds", "Sound"), ("card/B738", "Boeing 737-800"),
         ] {
             try open(link, in: app, waitingFor: app.navigationBars[title])
             attachScreenshot(named: title, after: 3)

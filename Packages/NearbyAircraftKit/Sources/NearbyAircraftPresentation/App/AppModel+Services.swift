@@ -91,7 +91,6 @@ extension AppModel {
             if let previous, state != previous, state.isOnline {
                 friends.startSynchronization()
                 await core.deviceDidConnect()
-                await announceSpaceStation()
             }
             previous = state
         }

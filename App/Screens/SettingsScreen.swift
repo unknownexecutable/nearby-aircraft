@@ -59,11 +59,6 @@ struct SettingsScreen: View {
                 .labelStyle(.setting(0.5))
                 Section("Notifications") {
                     Toggle(
-                        "Visible passes of the Space Station",
-                        systemImage: "sparkle",
-                        isOn: $model.settings.announcesSpaceStation
-                    )
-                    Toggle(
                         "Rare types that you have not seen",
                         systemImage: "square.grid.2x2",
                         isOn: $model.settings.announcesNewTypes
@@ -98,6 +93,12 @@ struct SettingsScreen: View {
                 dataSources.labelStyle(.setting(1))
             }
             .navigationTitle("Settings")
+        }
+        .alert("Notifications are turned off", isPresented: $model.isNotificationPermissionMissing) {
+            SettingsButton()
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Allow them in the Settings app.")
         }
     }
 

@@ -14,7 +14,6 @@ struct NotificationFilter: SetFocusFilterIntent {
     @Parameter(title: "Rare types", default: false) var showsRareTypes: Bool
     @Parameter(title: "Followed flight", default: true) var showsFollowedFlight: Bool
     @Parameter(title: "Friends", default: true) var showsHandoffs: Bool
-    @Parameter(title: "Space Station", default: true) var showsSpaceStation: Bool
     @Parameter(title: "Picture of the day", default: false) var showsDay: Bool
 
     private var kinds: [NotificationKind] {
@@ -24,7 +23,6 @@ struct NotificationFilter: SetFocusFilterIntent {
             case .rareType: showsRareTypes
             case .followedFlight: showsFollowedFlight
             case .handoff: showsHandoffs
-            case .spaceStation: showsSpaceStation
             case .day: showsDay
             }
         }

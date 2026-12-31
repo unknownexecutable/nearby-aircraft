@@ -12,8 +12,6 @@ public enum DeepLink: Sendable, Hashable {
     case sounds
     /// The last photos, for example those from the Lock Screen. They can arrive a moment later.
     case photos
-    /// The next pass, and its way across the sky.
-    case spaceStation
     /// The sky in the direction in which the user holds the device.
     ///
     /// - Parameter aircraft: What the user is looking for, or `nil` for anything.
@@ -34,7 +32,6 @@ public enum DeepLink: Sendable, Hashable {
         case ("day", nil): self = .dayPicture
         case ("sounds", nil): self = .sounds
         case ("photos", nil): self = .photos
-        case ("station", nil): self = .spaceStation
         case ("sight", nil): self = .sight(nil)
         case ("sight", let text?):
             guard let address = AircraftAddress(text) else { return nil }
@@ -59,7 +56,6 @@ public enum DeepLink: Sendable, Hashable {
         case .dayPicture: components.host = "day"
         case .sounds: components.host = "sounds"
         case .photos: components.host = "photos"
-        case .spaceStation: components.host = "station"
         case .sight(let address): (components.host, components.path) = ("sight", address.map { "/\($0)" } ?? "")
         case .aircraft(let address): (components.host, components.path) = ("aircraft", "/\(address)")
         case .card(let type): (components.host, components.path) = ("card", "/\(type)")

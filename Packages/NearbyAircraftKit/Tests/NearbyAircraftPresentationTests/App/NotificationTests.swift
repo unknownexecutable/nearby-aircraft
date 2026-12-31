@@ -172,7 +172,7 @@ struct NotificationTests {
             #expect(try await phone.app.core.follower.follow("SWA1"))
             #expect(try await isRefreshNeeded())
             try await phone.app.core.follower.stop()
-            phone.app.settings.announcesSpaceStation = true
+            phone.app.settings.announcesNewTypes = true
             #expect(try await isRefreshNeeded())
         }
     }
@@ -195,7 +195,7 @@ struct NotificationTests {
     func respectTimeLimit(behavior: Behavior) throws {
         try phone.run { [phone] in
             phone.openApp()
-            phone.app.settings.announcesSpaceStation = true
+            phone.app.settings.announcesNewTypes = true
             _ = try await phone.app.setAlertRule(Self.rule)
             #expect(try await phone.app.core.follower.follow("SWA1"))
             try await phone.wait(5)

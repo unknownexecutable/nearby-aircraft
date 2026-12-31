@@ -7,7 +7,7 @@ import Foundation
 struct ObserverFrame {
     typealias Vector = SIMD3<Double>
 
-    let zenith: Vector
+    private let zenith: Vector
     private let north: Vector
     private let east: Vector
     private let location: Vector

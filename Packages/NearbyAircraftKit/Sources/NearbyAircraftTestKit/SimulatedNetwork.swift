@@ -13,7 +13,6 @@ package final class SimulatedNetwork: HTTPTransport {
         case adsbLol = "api.adsb.lol"
         case adsbFi = "opendata.adsb.fi"
         case routes = "vrs-standing-data.adsb.lol"
-        case orbits = "celestrak.org"
         case weather = "aviationweather.gov"
         case baseMaps = "postpass.geofabrik.de"
         /// The receiver of the user, in San Francisco.
@@ -300,7 +299,6 @@ package final class SimulatedNetwork: HTTPTransport {
                 || text.wholeMatch(of: /\/api\/v2\/(callsign|registration|hex|sqk)\/[A-Za-z0-9_-]{1,8}/) != nil
                 || text == "/api/v2/mil"
         case .routes: text.wholeMatch(of: /\/routes\/([A-Z0-9]{2})\/\1[A-Z0-9]{1,6}\.json/) != nil
-        case .orbits: text == "/NORAD/elements/gp.php?CATNR=25544&FORMAT=json"
         case .weather:
             text.wholeMatch(of: /\/api\/data\/metar\?format=json&ids=[A-Z0-9]{4}/) != nil
                 || text.hasPrefix("/api/data/metar?format=json&bbox=") && isBox(url.queryItem("bbox") ?? "")
@@ -340,7 +338,6 @@ package final class SimulatedNetwork: HTTPTransport {
         case .receiver:
             let isRightPlace = url.port == nil && url.path() == receiverFolder + "/data/aircraft.json"
             return isRightPlace ? (200, receivedAircraft(behavior)) : (404, Data())
-        case .orbits: return (200, Self.spaceStationOrbit(at: date))
         case .weather:
             if airportsWithoutWeather.contains(where: { url.absoluteString.hasSuffix("ids=\($0)") }) {
                 return (204, Data())
@@ -434,24 +431,6 @@ package final class SimulatedNetwork: HTTPTransport {
             "{",
         ]
         return Data((texts.randomElement(using: &random) ?? "").utf8)
-    }
-
-    /// The orbit of the International Space Station in the format of CelesTrak, determined six hours ago.
-    private static func spaceStationOrbit(at date: Date) -> Data {
-        let epoch = date - 21_600
-        // The elements of a real orbit, moved forward to the simulated time.
-        let days = (epoch.timeIntervalSince1970 - 1_798_300_000) / 86_400
-        let time = epoch.formatted(
-            Date.ISO8601FormatStyle().year().month().day().time(includingFractionalSeconds: true)
-        )
-        let orbit: JSON = [
-            "OBJECT_NAME": "ISS (ZARYA)", "EPOCH": .string(time), "MEAN_MOTION": 15.50007816,
-            "ECCENTRICITY": 0.00065658, "INCLINATION": 51.6322,
-            "RA_OF_ASC_NODE": .number(compassDegrees(67.3895 - 5 * days)), "ARG_OF_PERICENTER": 170.3643,
-            "MEAN_ANOMALY": .number(compassDegrees(189.7473 + 15.50007816 * 360 * days)),
-            "MEAN_MOTION_DOT": 0.00005637, "BSTAR": 0.00010663696,
-        ]
-        return JSON.array([orbit]).data
     }
 
     /// Weather reports in the format of the Aviation Weather Center, for a single airport or an area.

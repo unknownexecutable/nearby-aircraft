@@ -81,7 +81,6 @@ final class SimulatedPhone {
     private(set) var lookUpNotification: (view: UpcomingView, flight: String, date: Date)?
     /// The names of the flights.
     private(set) var notifiedLandings: [String] = []
-    private(set) var spaceStationNotification: (pass: SpaceStationPass, date: Date)?
     private(set) var dayNotification: (report: DailyReport, date: Date)?
     private(set) var notifiedHandoffs: [FriendsModel.IncomingHandoff] = []
     private(set) var spokenCalls: [TrafficCall] = []
@@ -225,7 +224,6 @@ final class SimulatedPhone {
                 }
             }
         case .sounds: return startTask { _ = await core.heardAircraft() }
-        case .spaceStation: return startTask { for await _ in core.spaceStationForecasts() {} }
         case .photos:
             let photos = app.photos
             // Every photo has a view of its own.
@@ -516,10 +514,6 @@ extension SimulatedPhone: DeviceServices {
         if acceptsNotifications { notifiedLandings.append(flight.name) }
     }
 
-    func scheduleNotification(for pass: SpaceStationPass, at date: Date) async {
-        if acceptsNotifications { spaceStationNotification = (pass, date) }
-    }
-
     func scheduleNotification(for day: DailyReport, at date: Date) async {
         if acceptsNotifications { dayNotification = (day, date) }
     }
@@ -527,7 +521,6 @@ extension SimulatedPhone: DeviceServices {
     func removeNotification(of kind: NotificationKind) {
         switch kind {
         case .followedFlight: lookUpNotification = nil
-        case .spaceStation: spaceStationNotification = nil
         case .day: dayNotification = nil
         // They appear at once.
         case .alert, .rareType, .handoff: break

@@ -88,8 +88,6 @@ public protocol DeviceServices: AnyObject {
     func scheduleNotification(for view: UpcomingView, of flight: String, at date: Date) async
     /// Tells the user that the followed flight has landed.
     func notify(ofLandingOf flight: FollowedFlight) async
-    /// Notifies the user at a date. The notification takes the place of the one for another pass.
-    func scheduleNotification(for pass: SpaceStationPass, at date: Date) async
     /// Notifies the user of the day at a date. The notification takes the place of an earlier one.
     func scheduleNotification(for day: DailyReport, at date: Date) async
     /// Removes the scheduled notification of a kind, if there is one.

@@ -6,7 +6,6 @@ public enum NotificationKind: String, Sendable, CaseIterable {
     /// The followed flight comes into view in a minute, or has landed.
     case followedFlight
     case handoff
-    case spaceStation
     case day
 
     /// Whether it is worth nothing later. iOS then shows it at once, even if the user receives the others as a summary.

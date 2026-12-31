@@ -96,20 +96,8 @@ private struct RadarTab: View {
 
 private struct PageView: View {
     let page: AppModel.Page
-    @Environment(AppModel.self) private var model
 
-    var body: some View {
-        @Bindable var model = model
-        content
-            .presentationDetents(page.detents)
-            // Several pages have a toggle that needs the permission.
-            .alert("Notifications are turned off", isPresented: $model.isNotificationPermissionMissing) {
-                SettingsButton()
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Allow them in the Settings app.")
-            }
-    }
+    var body: some View { content.presentationDetents(page.detents) }
 
     @ViewBuilder
     private var content: some View {
@@ -124,7 +112,6 @@ private struct PageView: View {
         case .photos: PhotosScreen()
         case .sounds: SoundScreen()
         case .upperAir: UpperAirScreen()
-        case .spaceStation: SpaceStationScreen()
         case .invitation: InvitationScreen()
         case .alerts: AlertsScreen()
         case .settings: SettingsScreen()
@@ -138,7 +125,7 @@ extension AppModel.Page {
         switch self {
         case .aircraft, .airport, .mapFilter, .recordings: [.medium, .large]
         case .invitation: [.fraction(0.72), .large]
-        case .card, .sighting, .dayPicture, .photos, .sounds, .upperAir, .spaceStation, .alerts, .settings: [.large]
+        case .card, .sighting, .dayPicture, .photos, .sounds, .upperAir, .alerts, .settings: [.large]
         }
     }
 

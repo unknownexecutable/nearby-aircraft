@@ -120,7 +120,6 @@ final class DemoServices: DeviceServices {
     func notify(of view: UpcomingView, at date: Date) async {}
     func scheduleNotification(for view: UpcomingView, of flight: String, at date: Date) async {}
     func notify(ofLandingOf flight: FollowedFlight) async {}
-    func scheduleNotification(for pass: SpaceStationPass, at date: Date) async {}
     func scheduleNotification(for day: DailyReport, at date: Date) async {}
     func removeNotification(of kind: NotificationKind) {}
     func notify(of handoff: FriendsModel.IncomingHandoff) async {}

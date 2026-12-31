@@ -4,7 +4,7 @@ import Foundation
 
 /// The files that belong to the tests.
 enum TestFiles {
-    /// - Parameter path: The path in the resources, such as `Fixtures/iss.json`.
+    /// - Parameter path: The path in the resources, such as `Fixtures/sf-map.json`.
     static func data(_ path: String) throws -> Data {
         try Data(contentsOf: Bundle.module.bundleURL.appending(path: "Resources/" + path))
     }

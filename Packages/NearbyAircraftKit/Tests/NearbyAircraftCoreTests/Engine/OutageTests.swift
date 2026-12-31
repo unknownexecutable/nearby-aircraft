@@ -109,7 +109,7 @@ struct OutageTests {
             #expect(core.follower.flight.value?.status == .noConnection)
             #expect(board.value.coverage == .failing)
             #expect(details.value?.reception == .noConnection)
-            #expect(sky.value?.cloudBase == nil)
+            #expect(sky.value?.isEmpty == true)
 
             for server in SimulatedNetwork.Server.allCases { device.network[server] = .normal }
             try device.simulation.run { await core.deviceDidConnect() }
@@ -122,7 +122,7 @@ struct OutageTests {
             #expect(board.value.weather != nil)
             #expect(details.value?.reception == .received)
             #expect(details.value?.route != .unavailable)
-            #expect(sky.value?.spaceStationPass != nil)
+            #expect(sky.value?.isEmpty == false)
         }
         for page in pages { page.cancel() }
         try device.simulation.run { for page in pages { await page.value } }

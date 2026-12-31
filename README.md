@@ -96,6 +96,5 @@ The simulator has no camera, compass, Camera Control or Action button, and does 
 | The user's own receiver | Aircraft | Any software with a list like that of readsb or PiAware |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Roads, shores and towns around the user | Open Database License |
 | [Aviation Weather Center](https://aviationweather.gov) | Weather at airports | Public domain |
-| [CelesTrak](https://celestrak.org) | Orbit of the Space Station | Free of charge |
 
 A commercial version has to do without adsb.fi, or needs its permission. The app credits all sources in its settings.

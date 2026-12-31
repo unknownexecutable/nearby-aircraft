@@ -126,58 +126,11 @@ extension AircraftCore {
         }
     }
 
-    /// Returns a stream with the next pass of the Space Station over the observed place, and after its end the one that follows.
-    public func spaceStationForecasts() -> AsyncStream<SpaceStationForecast> {
-        environment.stream(of: SpaceStationForecast.self) { [self] send in
-            var last: (location: Coordinate, expiry: Timestamp)?
-            while !Task.isCancelled {
-                let (inputs, now) = (inputs.revision, environment.clock.now)
-                var location = inputs.value.observedLocation
-                // Until iOS knows where the user is.
-                if location == nil { location = await lastKnownLocation() }
-                if let location {
-                    let isUpToDate = last.map { $0.location.distance(to: location) < 10 && now < $0.expiry }
-                    if isUpToDate != true {
-                        let forecast = await spaceStationForecast(over: location)
-                        send(forecast)
-                        last = (location, now + lifetime(of: forecast))
-                    }
-                } else {
-                    send(.unknown)
-                }
-                await self.inputs.waitForChange(
-                    after: inputs.number,
-                    timeout: last.map { $0.expiry - now } ?? 10,
-                    environment.clock
-                )
-            }
-        }
-    }
-
-    private func spaceStationForecast(over location: Coordinate) async -> SpaceStationForecast {
-        do {
-            return try await nextSpaceStationPass(over: location).map { .pass($0) } ?? .notVisible
-        } catch {
-            // The next attempt follows after some seconds.
-            return .unknown
-        }
-    }
-
-    private func lifetime(of forecast: SpaceStationForecast) -> Seconds {
-        switch forecast {
-        // With a newer orbit, the times change a little. After the end, the page still says for a moment that it is over.
-        case .pass(let pass): min(3600, max(0, pass.end.date.timeIntervalSince(environment.clock.date)) + 30)
-        case .notVisible: 3600
-        case .unknown: 10
-        }
-    }
-
     /// Loads everything at the same time. Whatever is not available is missing in the result, which is then not complete.
     private func skyConditions(around location: Coordinate) async -> (SkyConditions, isComplete: Bool) {
         async let loadedWeather = Self.result { try await self.weather(near: location) }
-        async let loadedPass = Self.result { try await self.nextSpaceStationPass(over: location) }
         async let loadedAircraft = Self.result { try await self.nearestMilitaryAircraft(to: location) }
-        let (weather, pass, aircraft) = await (loadedWeather, loadedPass, loadedAircraft)
+        let (weather, aircraft) = await (loadedWeather, loadedAircraft)
         let conditions = SkyConditions(
             location: location,
             isWeatherKnown: weather.value != nil,
@@ -186,10 +139,9 @@ extension AircraftCore {
                 // Weather reports contain statute miles.
                 weather.isVisibilityMinimum ? nil : weather.visibility.map { $0 / 1.151 }
             },
-            spaceStationPass: pass.value,
             militaryAircraft: aircraft.value
         )
-        return (conditions, weather.isLoaded && pass.isLoaded && aircraft.isLoaded)
+        return (conditions, weather.isLoaded && aircraft.isLoaded)
     }
 
     private static func result<Value: Sendable>(
@@ -221,11 +173,5 @@ extension AircraftCore {
     /// - Throws: ``FeedError/notFound`` if there is no weather station nearby.
     func weather(near location: Coordinate) async throws -> WeatherReport {
         try await WeatherService(gateway: gateway).report(near: location)
-    }
-
-    /// Returns the next pass of the International Space Station that is visible to the naked eye, or `nil` if there is none
-    /// within 10 days.
-    package func nextSpaceStationPass(over location: Coordinate) async throws -> SpaceStationPass? {
-        try await SpaceStationService(gateway: gateway).nextPass(over: location, after: environment.clock.date)
     }
 }

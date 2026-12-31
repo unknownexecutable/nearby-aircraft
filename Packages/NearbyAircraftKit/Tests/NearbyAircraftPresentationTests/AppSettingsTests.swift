@@ -21,7 +21,6 @@ struct AppSettingsTests {
         settings.core.fixedLocation = .sanFrancisco
         settings.mapFilter.groups = [.military]
         settings.keepsScreenOn = true
-        settings.announcesSpaceStation = true
         settings.announcesNewTypes = true
         settings.announcesDay = true
         settings.showsSunCrossings = true

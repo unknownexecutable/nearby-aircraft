@@ -92,7 +92,7 @@ All of it is written, but only a device can show whether it works.
 | Live Activity, Dynamic Island | The followed flight, with countdowns until it is in view and until it lands. Also on an Apple Watch and in CarPlay | `Widgets/FlightActivityWidget.swift` |
 | Widgets | The radar on the Home Screen, in StandBy and in CarPlay, and the closest aircraft on the Lock Screen in all three sizes. iOS brings them to the top of a stack when something special flies by | `Widgets/RadarWidget.swift`, `LockScreenView.swift` |
 | Controls | Three buttons for Control Center, the Lock Screen and the Action button | `Widgets/NearbyAircraftWidgets.swift` |
-| Notifications | For alerts, rare types, the followed flight, handoffs, the Space Station and the picture of the day. Those about a single aircraft show its card. Alerts, rare types and handoffs have the buttons "Look up" and "Follow", and the reminder of the followed flight opens the sight itself. All but the picture of the day are worth nothing later, so they may break through a Focus | `App/Services/NotificationService.swift` |
+| Notifications | For alerts, rare types, the followed flight, handoffs and the picture of the day. Those about a single aircraft show its card. Alerts, rare types and handoffs have the buttons "Look up" and "Follow", and the reminder of the followed flight opens the sight itself. All but the picture of the day are worth nothing later, so they may break through a Focus | `App/Services/NotificationService.swift` |
 | Focus | The user chooses for each Focus which notifications appear | `App/Intents/NotificationFilter.swift` |
 | Spotlight | Finds the cards | `App/Intents/CardEntity.swift` |
 | Visual intelligence | Names the aircraft in view when the user aims it at the sky | `App/Intents/VisualSearch.swift` |
@@ -142,7 +142,6 @@ Each page is a view that gets everything from a model, so a new look only change
 | Today | `TodayScreen`, `SkyHeader`, `EventsScreen` | `CardFace+Targets`, `YearRing`, `EventPicture` | `testToday` |
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
-| Space Station | `SpaceStationScreen` | `SpaceStationDrawing`, `SkyMap` | `testLinks` |
 | Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |
 | Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial`, `RaceLine` | `testFriendsAndSettings` |
 | Settings | `SettingsScreen`, `RangeSection` | `RangeDial` | `testFriendsAndSettings` |

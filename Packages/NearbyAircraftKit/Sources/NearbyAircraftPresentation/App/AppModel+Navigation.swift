@@ -41,7 +41,6 @@ extension AppModel {
         case .dayPicture: page = .dayPicture
         case .sounds: page = .sounds
         case .photos: page = .photos
-        case .spaceStation: page = .spaceStation
         case .sight(let address): openSight(for: address)
         case .aircraft(let address): page = .aircraft(address)
         case .card(let type): page = .card(type)
@@ -132,7 +131,7 @@ extension DeepLink {
     /// Whether it leads to something that is only known for the place where the user is.
     fileprivate var isAboutOwnSky: Bool {
         switch self {
-        case .sight, .sounds, .dayPicture, .spaceStation: true
+        case .sight, .sounds, .dayPicture: true
         case .radar, .nearby, .alerts, .photos, .aircraft, .card: false
         }
     }

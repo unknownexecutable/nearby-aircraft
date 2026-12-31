@@ -120,27 +120,6 @@ struct QueryTests {
         #expect(throws: FeedError.noResponse) { try cloudBase() }
     }
 
-    @Test("know the next visible pass of the Space Station, and load its orbit once a day")
-    func findsSpaceStation() throws {
-        func nextPass() throws -> SpaceStationPass? {
-            try device.simulation.run { [core] in try await core.nextSpaceStationPass(over: .sanFrancisco) }
-        }
-        let pass = try #require(try nextPass())
-        #expect(pass.points.count >= 5)
-        #expect(pass.peak.elevation >= 19.5)
-        #expect(pass.points.allSatisfy { $0.date > core.environment.clock.date })
-        try device.advance(by: 3600)
-        #expect(try nextPass() != nil)
-        #expect(device.network.requests(to: .orbits).count == 1)
-        #expect(device.network.violations.isEmpty)
-
-        device.network[.orbits] = .unreachable
-        try device.advance(by: 10 * 86_400)
-        #expect(try nextPass() != nil, "After ten days, the orbit is still good enough.")
-        try device.advance(by: 10 * 86_400)
-        #expect(throws: FeedError.noResponse) { try nextPass() }
-    }
-
     @Test("load the conditions around the user again after a minute if something is missing")
     func retriesSkyConditions() throws {
         device.network[.weather] = .unreachable
@@ -165,7 +144,6 @@ struct QueryTests {
         }
         try device.advance(by: 290)
         #expect(conditions.value.count == 1)
-        #expect(conditions.value.first?.spaceStationPass != nil)
         #expect(conditions.value.first?.militaryAircraft != nil)
         core.setLocation(.known(Coordinate(clampingLatitude: 37.8, longitude: -122.4)))
         try device.advance(by: 5)

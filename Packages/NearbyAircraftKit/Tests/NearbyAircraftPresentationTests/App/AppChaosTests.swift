@@ -288,7 +288,7 @@ struct AppChaosTests {
     private func openLink(on phone: SimulatedPhone, _ random: inout SeededGenerator) {
         let aircraft = phone.app.scene.value?.flights.randomElement(using: &random)?.track.address ?? .test
         let links: [DeepLink] = [
-            .radar, .nearby, .alerts, .dayPicture, .sounds, .photos, .spaceStation, .sight(nil), .sight(aircraft),
+            .radar, .nearby, .alerts, .dayPicture, .sounds, .photos, .sight(nil), .sight(aircraft),
             .aircraft(aircraft), .card("B738"),
         ]
         if let link = links.randomElement(using: &random) {
@@ -402,7 +402,6 @@ struct AppChaosTests {
         settings.core.includesGroundTraffic = .random(using: &random)
         settings.core.recordedHours = [0, 1, 24].randomElement(using: &random) ?? 24
         settings.mapFilter[includes: AircraftGroup.allCases.randomElement(using: &random) ?? .military].toggle()
-        settings.announcesSpaceStation = .random(using: &random)
         settings.announcesNewTypes = .random(using: &random)
         settings.announcesDay = .random(using: &random)
         settings.showsSunCrossings = .random(using: &random)

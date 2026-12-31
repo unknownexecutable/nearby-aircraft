@@ -10,8 +10,6 @@ public struct AppSettings: Sendable, Equatable {
     public var core = CoreSettings()
     public var mapFilter = TrackFilter()
     public var keepsScreenOn = false
-    /// Whether to notify the user before a visible pass of the Space Station.
-    public var announcesSpaceStation = false
     /// Whether to notify the user of rare types that they have not seen yet, before such an aircraft comes into view.
     public var announcesNewTypes = false
     /// Whether to notify the user in the evening of what the day has brought.
@@ -43,7 +41,7 @@ extension AppSettings {
 extension AppSettings: Codable {
     private enum CodingKeys: CodingKey {
         case units, fixedLocation, radius, includesGroundTraffic, recordedHours, mapFilter, keepsScreenOn
-        case announcesSpaceStation, announcesNewTypes, announcesDay, showsSunCrossings, listeningPlace
+        case announcesNewTypes, announcesDay, showsSunCrossings, listeningPlace
         case receiverAddress, usesCamera, playsSounds, hasTurnedBeam
     }
 
@@ -59,7 +57,6 @@ extension AppSettings: Codable {
         core.receiverAddress = value(.receiverAddress) ?? core.receiverAddress
         mapFilter = value(.mapFilter) ?? mapFilter
         keepsScreenOn = value(.keepsScreenOn) ?? keepsScreenOn
-        announcesSpaceStation = value(.announcesSpaceStation) ?? announcesSpaceStation
         announcesNewTypes = value(.announcesNewTypes) ?? announcesNewTypes
         announcesDay = value(.announcesDay) ?? announcesDay
         showsSunCrossings = value(.showsSunCrossings) ?? showsSunCrossings
@@ -79,7 +76,6 @@ extension AppSettings: Codable {
         try container.encode(core.receiverAddress, forKey: .receiverAddress)
         try container.encode(mapFilter, forKey: .mapFilter)
         try container.encode(keepsScreenOn, forKey: .keepsScreenOn)
-        try container.encode(announcesSpaceStation, forKey: .announcesSpaceStation)
         try container.encode(announcesNewTypes, forKey: .announcesNewTypes)
         try container.encode(announcesDay, forKey: .announcesDay)
         try container.encode(showsSunCrossings, forKey: .showsSunCrossings)

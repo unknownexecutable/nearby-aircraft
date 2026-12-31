@@ -277,7 +277,6 @@ extension NotificationKind {
         case .rareType: "Rare types"
         case .followedFlight: "Followed flight"
         case .handoff: "Friends"
-        case .spaceStation: "Space Station"
         case .day: "Picture of the day"
         }
     }

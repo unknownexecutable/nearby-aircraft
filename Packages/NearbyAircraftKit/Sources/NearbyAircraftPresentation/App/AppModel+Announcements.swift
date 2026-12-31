@@ -140,48 +140,7 @@ extension AppModel {
         // The device does not accept a notification before the user has answered.
         guard await !services.requestNotificationPermission() else { return }
         isNotificationPermissionMissing = true
-        settings.announcesSpaceStation = false
         settings.announcesNewTypes = false
         settings.announcesDay = false
-    }
-
-    // MARK: Space Station
-
-    func announcesSpaceStationDidChange() async {
-        if settings.announcesSpaceStation { await requestNotificationPermission() }
-        await announceSpaceStation()
-    }
-
-    /// Announces the next pass for every new place of the user.
-    func keepSpaceStationAnnounced() async {
-        var lastLocation: Coordinate?
-        for await scene in core.scene.values {
-            guard let location = scene?.area.center else { continue }
-            if let lastLocation, lastLocation.distance(to: location) < 20 { continue }
-            lastLocation = location
-            await announceSpaceStation()
-        }
-    }
-
-    /// Schedules a notification ten minutes before the next pass.
-    func announceSpaceStation() async {
-        guard settings.announcesSpaceStation else { return services.removeNotification(of: .spaceStation) }
-        // In the background, there may have been no reason to determine the location.
-        var location = core.ownLocation
-        if location == nil { location = await core.lastKnownLocation() }
-        guard let location else { return }
-        do {
-            let pass = try await core.nextSpaceStationPass(over: location)
-            // The user can have turned it off in the meantime.
-            guard settings.announcesSpaceStation else { return }
-            if let pass, pass.start.date - 600 > clock.date {
-                await services.scheduleNotification(for: pass, at: pass.start.date - 600)
-            } else {
-                // There can still be one for the place where the user was before.
-                services.removeNotification(of: .spaceStation)
-            }
-        } catch {
-            core.environment.logError("The next pass of the Space Station is unknown: \(error)")
-        }
     }
 }

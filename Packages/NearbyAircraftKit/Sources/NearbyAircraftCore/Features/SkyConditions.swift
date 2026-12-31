@@ -8,8 +8,9 @@ public struct SkyConditions: Sendable {
     public let cloudBase: Feet?
     /// How far one can see. `nil` if it is unknown, or farther than the weather station measures.
     let visibility: NauticalMiles?
-    /// The next one that is visible to the naked eye.
-    public let spaceStationPass: SpaceStationPass?
     /// The nearest one within 400 miles.
     public let militaryAircraft: Track?
+
+    /// Whether there is nothing to tell the user, for example because the sky is clear.
+    public var isEmpty: Bool { cloudBase == nil && militaryAircraft == nil }
 }

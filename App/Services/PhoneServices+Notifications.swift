@@ -86,23 +86,6 @@ extension PhoneServices {
         )
     }
 
-    func scheduleNotification(for pass: SpaceStationPass, at date: Date) async {
-        let direction = pass.start.azimuth.directionName
-        let time = pass.start.date.formatted(date: .omitted, time: .shortened)
-        let elevation = Int(pass.peak.elevation.rounded())
-        await notifications.add(
-            AppNotification(
-                kind: .spaceStation,
-                identifier: NotificationKind.spaceStation.rawValue,
-                group: NotificationKind.spaceStation.rawValue,
-                title: String(localized: "The Space Station is about to pass"),
-                body: String(localized: "Look \(direction) at \(time). It rises to \(elevation)°."),
-                link: .spaceStation,
-                date: date
-            )
-        )
-    }
-
     func scheduleNotification(for day: DailyReport, at date: Date) async {
         let types = String(inflecting: "^[\(day.types.count) type](inflect: true)")
         var sentences = [String(localized: "\(day.log.aircraftCount) aircraft of \(types).")]

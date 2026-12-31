@@ -130,14 +130,16 @@ struct LocationPrivacyTests {
     @Test("what has been stored since then remains")
     func deletesOnlyOnce() throws {
         let device = try TestDevice()
+        device.network.routes = ["UAL1": ["LAX", "SFO"]]
         let core = device.makeCore()
         try device.run(core) { try device.advance(by: 10) }
         core.setLocation(.denied)
         for _ in 1...3 {
             try device.run(core) { try device.advance(by: 2) }
-            _ = try device.simulation.run { try await core.nextSpaceStationPass(over: Self.denver) }
+            _ = try device.simulation.run { try await core.routes.route(of: "UAL1") }
         }
-        #expect(device.network.requests(to: .orbits).count == 1)
+        let requests = device.network.requestedURLs(since: .distantPast).filter { $0.lastPathComponent == "UAL1.json" }
+        #expect(requests.count == 1)
     }
 
     @Test("the recording of other places is kept without the permission")

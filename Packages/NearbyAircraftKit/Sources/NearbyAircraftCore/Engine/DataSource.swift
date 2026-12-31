@@ -23,7 +23,6 @@ public struct DataSource: Sendable, Identifiable {
             license: "Open Database License 1.0"
         ),
         DataSource("Aviation Weather Center, NOAA", "https://aviationweather.gov", license: "Public domain"),
-        DataSource("CelesTrak", "https://celestrak.org", license: "Free of charge"),
         DataSource("OurAirports", "https://ourairports.com", license: "Public domain"),
         DataSource("Natural Earth", "https://www.naturalearthdata.com", license: "Public domain"),
         DataSource(

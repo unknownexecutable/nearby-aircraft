@@ -30,8 +30,6 @@ public final class AppModel {
         /// What the user has just heard, and when it will be quiet.
         case sounds
         case upperAir
-        /// The next pass, and its way across the sky.
-        case spaceStation
         /// The link to the group of the user.
         case invitation
         case alerts
@@ -282,7 +280,7 @@ public final class AppModel {
     private func startForegroundTasks() {
         let activities: [@MainActor () async -> Void] = [
             core.run, observeLocation, observeNetwork, observeEnergySaving, updateHighlights, keepFollowedFlightShown,
-            allowReminders, postAlerts, keepSpaceStationAnnounced, announceCollectedTypes, keepCardsFindable,
+            allowReminders, postAlerts, announceCollectedTypes, keepCardsFindable,
             keepCollectionsJoined, photos.retryOriginals, receiveLockedPictures, photos.keepIdentified,
             announceExpectedViews, announceEvents, announceCrossings, keepFriendsUpToDate, announceHandoffs,
             followScopeCalls, sight.observeMagneticVariation, speakTraffic, playNotes, introduce,
@@ -334,7 +332,6 @@ public final class AppModel {
         await checkTrafficInBackground()
         await flight
         await showFollowedFlight()
-        await announceSpaceStation()
         await announceDay()
         // Of all of these, iCloud can take the longest.
         await friends.waitForSynchronization()
@@ -346,8 +343,8 @@ public final class AppModel {
         // Before the first unlock of the device, the database is not available. The next refresh may find something.
         guard isFlightKnown, areRulesKnown else { return true }
         let isFollowingFlight = core.follower.flight.value.map { !$0.status.isOver } ?? false
-        return isFollowingFlight || !core.alerts.rules.value.isEmpty || settings.announcesSpaceStation
-            || settings.announcesNewTypes || settings.announcesDay || friends.hasJoined
+        return isFollowingFlight || !core.alerts.rules.value.isEmpty || settings.announcesNewTypes
+            || settings.announcesDay || friends.hasJoined
     }
 
     private func checkTrafficInBackground() async {
@@ -389,9 +386,6 @@ public final class AppModel {
             moveMapToUser()
             // The reminder belongs to the old place, and the user may close the app right after this.
             core.environment.startMainTask { await self.showFollowedFlight() }
-        }
-        if settings.announcesSpaceStation != old.announcesSpaceStation {
-            core.environment.startMainTask { await self.announcesSpaceStationDidChange() }
         }
         if settings.announcesNewTypes, !old.announcesNewTypes {
             core.environment.startMainTask { await self.requestNotificationPermission() }

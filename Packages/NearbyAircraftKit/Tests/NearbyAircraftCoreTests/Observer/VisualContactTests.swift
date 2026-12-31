@@ -20,7 +20,6 @@ struct VisualContactTests {
             isWeatherKnown: isWeatherKnown,
             cloudBase: cloudBase,
             visibility: visibility,
-            spaceStationPass: nil,
             militaryAircraft: nil
         )
         return VisualContact(
