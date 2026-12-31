@@ -193,7 +193,7 @@ public struct CardFace: Sendable, Equatable {
 
     /// The rings of a scope, on which the aircraft is the only echo.
     private static func addRings(around center: CGPoint, radius: Double, to drawing: inout LineDrawing) {
-        let rings = [1.0 / 3, 2.0 / 3, 1].flatMap { [LineDrawing.Element].circle(around: center, radius: $0 * radius) }
+        let rings = (1...3).flatMap { [LineDrawing.Element].circle(around: center, radius: radius * Double($0) / 3) }
         drawing.add(rings, .line(width: 0.6), .phosphor, opacity: 0.22)
         let marks = stride(from: 0.0, to: 360, by: 10).flatMap { direction in
             let angle = direction * .pi / 180

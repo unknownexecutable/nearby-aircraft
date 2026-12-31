@@ -173,10 +173,11 @@ extension FriendsDial {
     public func target(at offset: CGSize, among friends: some Sequence<FriendProfile.ID>) -> Place? {
         guard hypot(offset.width, offset.height) > 45 else { return nil }
         let (direction, friends) = (Self.direction(of: offset), Set(friends))
-        return places.filter { friends.contains($0.id) }
-            .map { ($0, deviation: abs(signedDegrees(Self.direction(of: Self.offset(of: $0.position)) - direction))) }
-            .filter { $0.deviation < 40 }
-            .min { $0.deviation < $1.deviation }?.0
+        func deviation(of place: Place) -> Degrees {
+            abs(signedDegrees(Self.direction(of: Self.offset(of: place)) - direction))
+        }
+        return places.filter { friends.contains($0.id) && deviation(of: $0) < 40 }
+            .min { deviation(of: $0) < deviation(of: $1) }
     }
 
     /// Returns where a friend is, from the middle.

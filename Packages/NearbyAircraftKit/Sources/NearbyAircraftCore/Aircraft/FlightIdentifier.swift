@@ -69,11 +69,12 @@ enum FlightIdentifier {
     ///
     /// - Parameter isCertain: Whether to leave out partners that fly for several airlines.
     private static func withPartners(_ callsigns: [String], isCertain: Bool) -> [String] {
-        let partners = callsigns.map(ShortCode.init).filter { $0.isAirlineCallsign && $0.count == 7 }.flatMap {
-            callsign in
-            Airlines.partners[callsign.prefix(3), default: []]
+        let complete = callsigns.map(ShortCode.init).filter { $0.isAirlineCallsign && $0.count == 7 }
+        let partners = complete.flatMap { callsign -> [String] in
+            let number = callsign.dropFirst(3).string
+            return Airlines.partners[callsign.prefix(3), default: []]
                 .filter { !isCertain || Airlines.sellers(for: $0).count == 1 }
-                .map { $0.string + callsign.dropFirst(3).string }
+                .map { $0.string + number }
         }
         return callsigns + partners
     }
