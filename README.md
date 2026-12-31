@@ -40,7 +40,7 @@ Builds from TestFlight and the App Store use the production environment of iClou
 
 App Review will ask why the app accepts connections without encryption. It only does so for devices in the network of the user or in their VPN, because the software for receivers has no certificates.
 
-The project is generated from `project.yml`, so run `xcodegen` after changing that file or adding files to the app.
+The project is generated from `project.yml`, so run `xcodegen` (2.48 or later, which knows the format of the app icon) after changing that file or adding files to the app. The app icon is `App/AppIcon.icon`, which Icon Composer opens.
 
 ## Structure
 

@@ -12,6 +12,8 @@ public actor AircraftCollection {
 
     /// If somebody observes a larger area, their collection does not grow faster.
     static let maximumDistance: NauticalMiles = 25
+    /// After this time, an aircraft is on another flight.
+    private static let meetingInterval: Seconds = 6 * 3600
 
     private static let contactColumns = """
         date REAL NOT NULL,
@@ -99,6 +101,17 @@ public actor AircraftCollection {
             return try connection.collectionContents()
         }
         self.contents.sendIfChanged(contents)
+    }
+
+    /// Returns when the user has last seen this very aircraft. The same flight does not count, so hours are in between.
+    func lastSighting(of address: AircraftAddress, before date: Date) async throws -> Date? {
+        let latestDate = date.timeIntervalSince1970 - Self.meetingInterval
+        return try await database.read { connection in
+            try connection.query(
+                "SELECT date FROM seen_aircraft WHERE address = ? AND date < ? ORDER BY date DESC LIMIT 1",
+                [.integer(Int(address.rawValue)), .real(latestDate)]
+            ) { Date(timeIntervalSince1970: $0.real(0)) }.first
+        }
     }
 
     func namesOfSeenAircraft(on day: LocalDay) async throws -> Set<String> {

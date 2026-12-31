@@ -159,6 +159,17 @@ extension AircraftType.Scarcity {
     }
 }
 
+extension SkyRecords.Kind {
+    var name: LocalizedStringResource {
+        switch self {
+        case .rarest: "Rarest"
+        case .oldest: "Oldest"
+        case .highest: "Highest"
+        case .fastest: "Fastest"
+        }
+    }
+}
+
 extension AircraftFamily {
     var name: LocalizedStringResource {
         switch self {

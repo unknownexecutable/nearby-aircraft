@@ -13,14 +13,17 @@ public struct FlightActivityContent: Sendable, Hashable, Codable {
     public struct Appearance: Sendable, Hashable, Codable {
         public let date: Date
         public let azimuth: Degrees
+        /// Above the horizon.
+        public let elevation: Degrees
     }
 
     public let name: String
     /// Empty if unknown.
-    public let type: String
+    public let type: ShortCode
     public let status: FollowedFlight.Status
     public let altitude: Altitude
     public let groundSpeed: Knots
+    let heading: Degrees?
     public let landing: Landing?
     /// `nil` if it is in view already, or if it will not come into view soon.
     public let appearance: Appearance?
@@ -30,15 +33,41 @@ public struct FlightActivityContent: Sendable, Hashable, Codable {
         [appearance?.date, landing?.date].compactMap(\.self).filter { $0 > date }.min()
     }
 
+    /// The aircraft as a small symbol, in the color of its height.
+    public var symbol: AircraftSymbol? { AircraftSymbol(of: type, heading: heading, in: .height(altitude)) }
+
+    /// The place in the sky where the aircraft comes into view, or else the aircraft itself.
+    public var picture: (drawing: LineDrawing, size: CGSize)? {
+        let aircraft = Atlas.bundled.aircraftType(type)
+        if let appearance {
+            let dome = SkyDome(
+                with: aircraft,
+                azimuth: appearance.azimuth,
+                elevation: appearance.elevation,
+                heading: heading,
+                in: .height(altitude)
+            )
+            return (dome.drawing, SkyDome.size)
+        }
+        return aircraft.map { (AircraftPortrait(of: $0, at: altitude).drawing, AircraftPortrait.size) }
+    }
+
     /// Returns `nil` as long as the flight has not been found.
     init?(_ flight: FollowedFlight, _ view: UpcomingView?, _ clock: CoreClock) {
         guard let track = flight.track else { return nil }
         name = flight.name
-        type = track.type.string
+        type = track.type
         status = flight.status
         altitude = track.altitude
         groundSpeed = track.groundSpeed
+        heading = track.heading
         landing = flight.landing.map { Landing(runway: $0.runway, date: clock.date(of: $0.time)) }
-        appearance = view.map { Appearance(date: clock.date(of: $0.time), azimuth: $0.position.azimuth) }
+        appearance = view.map { view in
+            Appearance(
+                date: clock.date(of: view.time),
+                azimuth: view.position.azimuth,
+                elevation: view.position.elevation
+            )
+        }
     }
 }

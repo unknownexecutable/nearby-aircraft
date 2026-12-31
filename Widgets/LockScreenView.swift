@@ -42,10 +42,19 @@ private struct ClosestFlightView: View {
     let units: UnitSystem
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(flight.track.typeName).font(.headline).widgetAccentable()
-            Text(verbatim: flight.track.name)
-            Text(verbatim: "\(position), \(units.text(altitude: flight.altitude))")
+        HStack(spacing: 6) {
+            if let symbol = AircraftSymbol(of: flight.track.type, heading: flight.track.heading, in: .ink) {
+                LineDrawingCanvas(drawing: symbol.drawing, size: AircraftSymbol.size)
+                    .frame(width: 40)
+                    .widgetAccentable()
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading) {
+                Text(flight.track.typeName).font(.headline).widgetAccentable()
+                Text(verbatim: flight.track.name)
+                Text(verbatim: "\(position), \(units.text(altitude: flight.altitude))")
+            }
+            .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

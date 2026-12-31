@@ -10,6 +10,7 @@ struct SearchScreen: View {
         @Bindable var search = model.search
         NavigationStack {
             List {
+                if search.text.isEmpty { SkyRecordsSection() }
                 switch search.worldwideSearch {
                 case .idle: EmptyView()
                 case .running: Section("Worldwide") { ProgressView() }
@@ -30,6 +31,66 @@ struct SearchScreen: View {
         .searchable(text: $search.text, prompt: "Flight, registration, airline or airport")
         .autocorrectionDisabled()
         .onSubmit(of: .search) { Task { await search.searchWorldwide() } }
+    }
+}
+
+/// What stands out in the sky at the moment, as long as the user has not typed anything.
+private struct SkyRecordsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        // The holders of the records change slowly.
+        TimelineView(.periodic(from: .now, by: 5)) { timeline in
+            let time = model.clock.timestamp(of: timeline.date)
+            let records = model.ownScene.map { SkyRecords(in: $0, at: time).records } ?? []
+            if !records.isEmpty {
+                Section("Above you at the moment") {
+                    ForEach(records) { record in
+                        Button {
+                            model.page = .aircraft(record.flight.id)
+                        } label: {
+                            SkyRecordRow(record: record, units: model.settings.units)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct SkyRecordRow: View {
+    let record: SkyRecords.Record
+    let units: UnitSystem
+
+    var body: some View {
+        let track = record.flight.track
+        LabeledContent {
+            Text(value).monospacedDigit().contentTransition(.numericText())
+        } label: {
+            HStack(spacing: 14) {
+                let color = LineDrawing.Color.height(record.flight.altitude)
+                if let symbol = AircraftSymbol(of: track.type, heading: track.heading, in: color) {
+                    LineDrawingCanvas(drawing: symbol.drawing, size: AircraftSymbol.size)
+                        .frame(width: 40, height: 40)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(record.kind.name).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: track.typeName).font(.headline)
+                }
+            }
+        }
+        .animation(.snappy, value: value)
+    }
+
+    private var value: String {
+        let track = record.flight.track
+        return switch record.kind {
+        case .rarest: String(localized: (Atlas.bundled.aircraftType(track.type)?.scarcity ?? .rare).name)
+        case .oldest: String(localized: "Built in \(track.details?.year ?? "")")
+        case .highest: units.text(altitude: record.flight.altitude)
+        case .fastest: units.text(speed: track.groundSpeed)
+        }
     }
 }
 

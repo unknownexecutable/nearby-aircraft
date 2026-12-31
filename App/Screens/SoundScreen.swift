@@ -40,6 +40,12 @@ struct SoundScreen: View {
         if let aircraft {
             let audible = aircraft.filter { $0.level > model.settings.listeningPlace.audibleLevel }
             if audible.isEmpty { Text("Probably no aircraft") }
+            if let loudest = audible.first {
+                SoundPictureView(picture: SoundPicture(of: loudest))
+                    .id(loudest.id)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color(.background))
+            }
             ForEach(audible.prefix(3)) { aircraft in
                 Button {
                     model.page = .aircraft(aircraft.id)
@@ -67,7 +73,38 @@ private struct HeardAircraftRow: View {
         } label: {
             Text(verbatim: [aircraft.track.name, aircraft.track.type.string].joined(separator: "  "))
             Text("\(age) ago, \(distance), \(units.text(length: aircraft.altitude))")
-            Text("The sound took \(Duration.seconds(aircraft.delay).formatted(.units(width: .wide)))")
+            let delay = Duration.seconds(aircraft.delay).formatted(.units(width: .wide))
+            let flownDistance = units.text(distance: SoundPicture(of: aircraft).flownDistance)
+            Text("The sound took \(delay). In that time, the aircraft flew \(flownDistance).")
+        }
+    }
+}
+
+/// Shows again and again how the sound has come to the user.
+private struct SoundPictureView: View {
+    let picture: SoundPicture
+    @State private var start = Date.now
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    private static let travelTime: Seconds = 2.6
+    /// Including the pause before the next time.
+    private static let period: Seconds = 5.2
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reducesMotion)) { timeline in
+            let time = timeline.date.timeIntervalSince(start).truncatingRemainder(dividingBy: Self.period)
+            LineDrawingCanvas(
+                drawing: picture.drawing(at: reducesMotion ? 1 : max(0, time) / Self.travelTime),
+                size: SoundPicture.size
+            )
+        }
+        .clipped()
+        .accessibilityHidden(true)
+        .task {
+            guard !reducesMotion else { return }
+            // The user feels the sound when it arrives, but only the first time.
+            guard (try? await Task.sleep(for: .seconds(Self.travelTime))) != nil else { return }
+            Haptics.play(.echo)
         }
     }
 }

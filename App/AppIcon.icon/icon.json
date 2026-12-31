@@ -1,0 +1,69 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.03000,0.08500,0.15000,1.00000",
+      "extended-srgb:0.00400,0.01200,0.02200,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "aircraft.svg",
+          "name": "Aircraft",
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:1.00000,0.36000,0.40000,1.00000",
+                  "extended-srgb:0.90000,0.10000,0.20000,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-gray:1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.25
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "scope.svg",
+          "name": "Scope"
+        },
+        {
+          "glass": false,
+          "image-name": "beam.png",
+          "name": "Beam"
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

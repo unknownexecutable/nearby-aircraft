@@ -10,30 +10,55 @@ struct AnnouncementView: View {
         Button {
             model.open(announcement)
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: symbolName)
+            HStack(spacing: 14) {
+                picture.accessibilityHidden(true)
                 VStack(alignment: .leading) {
                     Text(model.title(of: announcement)).font(.headline)
-                    Text(model.detail(of: announcement)).font(.subheadline)
+                    Text(model.detail(of: announcement)).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.leading, 14)
+            .padding(.trailing, 22)
             .padding(.vertical, 10)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive())
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 30))
         .padding()
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    private var symbolName: String {
+    /// The aircraft, or where the user has to look.
+    @ViewBuilder
+    private var picture: some View {
         switch announcement {
-        case .newTypes: "square.grid.2x2"
-        case .expectedView: "eye"
-        case .event(let event): event.kind.symbolName
-        case .crossing(let crossing): crossing.body == .sun ? "sun.max" : "moon"
-        case .handoff: "person.2"
+        case .newTypes(let types):
+            if let type = types.first { CardView(thumbnailOf: type, isSeen: false).frame(height: 64) }
+        case .expectedView(let view):
+            let dome = SkyDome(
+                with: Atlas.bundled.aircraftType(view.track.type),
+                azimuth: view.position.azimuth,
+                elevation: view.position.elevation,
+                heading: view.track.heading,
+                in: .height(view.track.altitude)
+            )
+            LineDrawingCanvas(drawing: dome.drawing, size: SkyDome.size).frame(width: 64)
+        case .event(let event): symbol(event.kind.symbolName, Color(.evening(0)))
+        case .crossing(let crossing):
+            switch crossing.body {
+            case .sun: symbol("sun.max", Color(.evening(0)))
+            case .moon: symbol("moon", Color(.flash))
+            }
+        case .handoff(let incoming):
+            if let aircraft = AircraftSymbol(of: incoming.handoff.type, heading: 45, in: .flash) {
+                LineDrawingCanvas(drawing: aircraft.drawing, size: AircraftSymbol.size).frame(width: 44)
+            } else {
+                symbol("person.2", Color(.flash))
+            }
         }
+    }
+
+    private func symbol(_ name: String, _ color: Color) -> some View {
+        Image(systemName: name).font(.title2).foregroundStyle(color).frame(minWidth: 40)
     }
 }
 

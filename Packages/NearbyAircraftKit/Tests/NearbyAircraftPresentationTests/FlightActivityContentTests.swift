@@ -38,12 +38,19 @@ struct FlightActivityContentTests {
         )
         let viewContent = try #require(FlightActivityContent(flight, view, clock))
         #expect(viewContent.appearance?.azimuth == -45)
+        #expect(viewContent.appearance?.elevation == view.position.elevation)
+        // Then, the picture shows where the user has to look.
+        #expect(viewContent.picture?.size == SkyDome.size)
+        #expect(content.picture?.size == AircraftPortrait.size)
         #expect(viewContent.nextDate(after: clock.date) == viewContent.appearance?.date)
         #expect(viewContent.nextDate(after: clock.date + 90) == viewContent.landing?.date)
         #expect(viewContent.nextDate(after: clock.date + 150) == nil)
 
-        flight.track = Track(.test { $0.altitude = .unknown })
-        #expect(FlightActivityContent(flight, nil, clock)?.altitude == .unknown)
+        flight.track = Track(.test { ($0.altitude, $0.type) = (.unknown, "") })
+        let unknown = try #require(FlightActivityContent(flight, nil, clock))
+        #expect(unknown.altitude == .unknown)
+        #expect(unknown.picture == nil)
+        #expect(unknown.symbol == nil)
         // iOS accepts up to 4 KB.
         #expect(try JSONEncoder().encode(viewContent).count < 500)
     }

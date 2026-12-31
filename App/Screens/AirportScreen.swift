@@ -7,12 +7,14 @@ struct AirportScreen: View {
     @Environment(AppModel.self) private var model
     @State private var board = AirportBoard()
     @State private var runways: [Atlas.Airport.Runway] = []
+    @State private var plan: AirportPlan?
 
     private var units: UnitSystem { model.settings.units }
 
     var body: some View {
         NavigationStack {
             List {
+                if let plan, !plan.isEmpty { planView(plan) }
                 if let weather = board.weather { WeatherSection(weather: weather, units: units) }
                 traffic
                 airportSection
@@ -35,9 +37,24 @@ struct AirportScreen: View {
         }
         .presentationDetents([.medium, .large])
         .foregroundTask {
+            plan = AirportPlan(of: airport)
             runways = Atlas.bundled.runways(of: airport)
             for await board in model.core.airportBoard(of: airport) { self.board = board }
         }
+    }
+
+    /// What it shows is also in the lists below.
+    private func planView(_ plan: AirportPlan) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            let time = model.clock.timestamp(of: timeline.date)
+            let wind = board.weather.flatMap { weather in
+                weather.windSpeed.map { units.text(wind: $0, from: weather.windDirection) }
+            }
+            LineDrawingCanvas(drawing: plan.drawing(of: board, at: time, windText: wind), size: AirportPlan.size)
+        }
+        .accessibilityHidden(true)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color(.background))
     }
 
     @ViewBuilder

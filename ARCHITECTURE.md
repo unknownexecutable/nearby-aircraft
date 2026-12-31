@@ -144,11 +144,11 @@ Each page is a view that gets everything from a model, so a new look only change
 | Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |
 | Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial` | `testFriendsAndSettings` |
 | Settings | `SettingsScreen` | | `testFriendsAndSettings` |
-| Search, an airport | `SearchScreen`, `AirportScreen` | | `testSearch` |
+| Search, an airport | `SearchScreen`, `AirportScreen` | `SkyRecords`, `AirportPlan` | `testSearch` |
 | An aircraft | `FlightDetailsScreen`, `FlightHeader` | `AircraftPortrait`, `RouteArc`, `SkyDome` | `testLinks` |
-| Alerts, sound | `AlertsScreen`, `SoundScreen` | | `testLinks` |
+| Alerts, sound | `AlertsScreen`, `SoundScreen` | `SoundPicture` | `testLinks` |
 | Look up, photos, a sighting | `SightScreen`, `PhotosScreen`, `SightingScreen` | `SightRenderer`, `SightSky`, `CardFace` | `testSight` |
-| Widgets, Live Activity, Siri's card | `RadarWidget`, `LockScreenView`, `FlightActivityWidget`, `AircraftSnippet` | `Shared/MapDrawing.swift` | `testLinks` |
+| Widgets, Live Activity, Siri's card | `RadarWidget`, `LockScreenView`, `FlightActivityWidget`, `AircraftSnippet` | `Shared/MapDrawing.swift`, `SkyDome`, `AircraftSymbol` | `testLinks` |
 | Camera on the Lock Screen | `Capture/CaptureScreen.swift` | | None, because the simulator has no camera |
 
 The colors are the cases of `LineDrawing.Color`, so a new one applies to the drawings, the pages and the widgets at once. `EveningSky` stands for height: what is low is amber, and what is high is blue. The beam and what it meets have the blue and green light of an old tube. Red is only for the closest aircraft. `CardInk` says which colors a type gets: the rarer it is, the more of the evening sky it has. Glass is only for controls, and never lies on other glass. `HapticPattern` contains everything that the user feels, and `Haptics` plays it. `StrokeFont` contains the letters of the drawings.

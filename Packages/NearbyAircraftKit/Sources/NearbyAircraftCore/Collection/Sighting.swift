@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the user has gained by seeing an aircraft.
 public struct Sighting: Sendable, Hashable {
     /// `nil` if it is unknown.
@@ -8,6 +10,8 @@ public struct Sighting: Sendable, Hashable {
     public let targets: [DailyTarget]
     /// Including those for the targets, but not those for a handoff.
     public let points: Int
+    /// When the user has seen the very same aircraft before.
+    public let lastMeeting: Date?
 }
 
 /// The aircraft is not high enough above the horizon, or not received any more.
@@ -29,6 +33,7 @@ extension AircraftCore {
     package func addSighting(of track: Track, _ contact: AircraftCard.Contact) async throws -> Sighting {
         await collection.load()
         let seenTypes = collection.contents.value?.seenTypes ?? []
+        let lastMeeting = try await collection.lastSighting(of: track.address, before: contact.date)
         let points = try await collection.addSighting(of: track, contact)
         let targets = try await dailyTargets.addSighting(of: track, at: contact.altitude, seenTypes: seenTypes)
         let card = collection.contents.value?.cards[track.type]
@@ -36,8 +41,19 @@ extension AircraftCore {
             type: card?.type,
             isNewType: card != nil && !seenTypes.contains(track.type),
             targets: targets,
-            points: targets.reduce(points) { $0 + $1.difficulty.points }
+            points: targets.reduce(points) { $0 + $1.difficulty.points },
+            lastMeeting: lastMeeting
         )
+    }
+
+    /// Returns when the user has last seen this very aircraft, before its current flight. `nil` if they never have.
+    public func lastSighting(of address: AircraftAddress) async -> Date? {
+        do {
+            return try await collection.lastSighting(of: address, before: environment.clock.date)
+        } catch {
+            environment.logError("The sightings of an aircraft cannot be loaded: \(error)")
+            return nil
+        }
     }
 }
 

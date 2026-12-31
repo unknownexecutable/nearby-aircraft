@@ -133,6 +133,12 @@ struct SightingScreen: View {
             }
             VStack(spacing: 8) {
                 if sighting.isNewType { Text("The first one that you have seen").font(.headline) }
+                if let date = sighting.lastMeeting {
+                    Text("You have met this very aircraft before, on \(date, format: .dateTime.month().day())")
+                        .font(.headline)
+                        .foregroundStyle(Color(.flash))
+                        .multilineTextAlignment(.center)
+                }
                 ForEach(sighting.targets) { target in
                     Label("Goal reached: \(target.name(model.settings.units))", systemImage: "checkmark")
                 }

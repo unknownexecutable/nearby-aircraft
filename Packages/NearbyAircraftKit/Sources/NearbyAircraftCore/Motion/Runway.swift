@@ -6,9 +6,9 @@ package struct Runway: Sendable, Hashable {
     package let threshold: LocalPoint
     package let heading: Degrees
     /// Of the whole runway.
-    let length: NauticalMiles
+    package let length: NauticalMiles
     /// From the end of the runway to the threshold. Before it, aircraft can only take off.
-    let displacement: NauticalMiles
+    package let displacement: NauticalMiles
     let elevation: Feet
     /// 0 for the largest airport in the area.
     let airportRank: Int

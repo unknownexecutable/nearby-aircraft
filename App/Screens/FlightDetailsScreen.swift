@@ -9,6 +9,7 @@ struct FlightDetailsScreen: View {
     @State private var details: FlightDetails?
     @State private var sky: SkyConditions?
     @State private var recipients: [FriendsModel.Recipient] = []
+    @State private var lastMeeting: Date?
 
     private var units: UnitSystem { model.settings.units }
 
@@ -22,7 +23,8 @@ struct FlightDetailsScreen: View {
                         FlightHeader(
                             track: track,
                             details: details,
-                            flight: model.ownScene?.nearbyFlight(address, at: time)
+                            flight: model.ownScene?.nearbyFlight(address, at: time),
+                            lastMeeting: lastMeeting
                         )
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -44,6 +46,7 @@ struct FlightDetailsScreen: View {
             for await details in model.core.flightDetails(of: address) { self.details = details }
         }
         .foregroundTask { for await conditions in model.core.skyConditions() { sky = conditions } }
+        .task { lastMeeting = await model.core.lastSighting(of: address) }
         .foregroundTask {
             repeat {
                 recipients = await model.friends.recipients(of: address)
@@ -111,7 +114,8 @@ struct FlightDetailsScreen: View {
                 HStack(spacing: 16) {
                     let dome = SkyDome(
                         with: Atlas.bundled.aircraftType(flight.track.type),
-                        at: position,
+                        azimuth: position.azimuth,
+                        elevation: position.elevation,
                         heading: flight.track.heading,
                         in: model.closestAircraft == address ? .highlight : .height(flight.altitude)
                     )

@@ -32,9 +32,21 @@ struct AircraftSnippetView: View {
     var body: some View {
         VStack(alignment: .leading) {
             if let summary {
-                HStack {
+                HStack(spacing: 14) {
                     if let type = summary.type { CardView(thumbnailOf: type, isSeen: summary.isSeen).frame(height: 96) }
                     AircraftSummaryText(flight: summary.flight, units: units)
+                    Spacer(minLength: 0)
+                    let position = summary.flight.skyPosition
+                    let dome = SkyDome(
+                        with: summary.type,
+                        azimuth: position.azimuth,
+                        elevation: position.elevation,
+                        heading: summary.flight.track.heading,
+                        in: .height(summary.flight.altitude)
+                    )
+                    LineDrawingCanvas(drawing: dome.drawing, size: SkyDome.size)
+                        .frame(width: 96)
+                        .accessibilityHidden(true)
                 }
                 HStack { AircraftSummaryButtons(summary: summary) }
             } else {

@@ -11,20 +11,23 @@ public struct SkyDome: Sendable, Equatable {
 
     /// - Parameters:
     ///   - type: `nil` if it is unknown.
+    ///   - azimuth: The direction in which the user has to look.
+    ///   - elevation: Above the horizon.
     ///   - color: Of the aircraft.
     public init(
         with type: AircraftType?,
-        at position: SkyPosition,
+        azimuth: Degrees,
+        elevation: Degrees,
         heading: Degrees?,
         in color: LineDrawing.Color
     ) {
         var drawing = LineDrawing()
-        for elevation in [0.0, 30, 60] {
+        for height in [0.0, 30, 60] {
             drawing.add(
-                .circle(around: Self.center, radius: Self.distance(at: elevation)),
-                .line(width: elevation == 0 ? 1.4 : 0.8),
-                .evening(elevation / 90),
-                opacity: elevation == 0 ? 0.9 : 0.5
+                .circle(around: Self.center, radius: Self.distance(at: height)),
+                .line(width: height == 0 ? 1.4 : 0.8),
+                .evening(height / 90),
+                opacity: height == 0 ? 0.9 : 0.5
             )
         }
         for direction in stride(from: 0.0, to: 360, by: 30) {
@@ -46,7 +49,7 @@ public struct SkyDome: Sendable, Equatable {
             )
         }
         // The user looks from the middle to the aircraft.
-        let place = Self.point(toward: position.azimuth, distance: Self.distance(at: position.elevation))
+        let place = Self.point(toward: azimuth, distance: Self.distance(at: elevation))
         drawing.add(.line(from: Self.center, to: place), .dashedLine, .flash, opacity: 0.8)
         drawing.add(.circle(around: Self.center, radius: 1.8), .silhouette, .ink)
 

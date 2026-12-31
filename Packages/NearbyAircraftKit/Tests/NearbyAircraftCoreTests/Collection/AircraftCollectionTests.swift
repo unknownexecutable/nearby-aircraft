@@ -34,6 +34,22 @@ struct AircraftCollectionTests {
         )
     }
 
+    @Test("knows when the user has last seen the very same aircraft, but not on the same flight")
+    func recognizesAircraft() async throws {
+        let collection = makeCollection()
+        let flights = [flight(1, type: "B738"), flight(2, type: "B738")]
+        let now = environment.clock.date
+        for (flight, hours) in [(flights[0], 48.0), (flights[0], 30), (flights[0], 1), (flights[1], 24)] {
+            let contact = try #require(flight.contact(at: .zero, on: now - hours * 3600))
+            _ = try await collection.addSighting(of: flight.track, contact)
+        }
+        let address = flights[0].track.address
+        let date = try #require(try await collection.lastSighting(of: address, before: now))
+        #expect(abs(date.timeIntervalSince(now) + 30 * 3600) < 1)
+        #expect(try await collection.lastSighting(of: address, before: now - 47 * 3600) == nil)
+        #expect(try await collection.lastSighting(of: .test, before: now) == nil)
+    }
+
     @Test("keeps the first aircraft of each type, with the time, the distance and the altitude")
     func recordsFirstContact() async throws {
         let collection = makeCollection()
@@ -386,6 +402,7 @@ struct SightingTests {
                 let second = try await core.addSighting(of: visible.id)
                 #expect(!second.isNewType)
                 #expect(second.points == 0)
+                #expect(second.lastMeeting == nil, "It is still the same flight.")
                 await #expect(throws: AircraftNotInViewError.self) { try await core.addSighting(of: hidden.id) }
                 await #expect(throws: AircraftNotInViewError.self) { try await core.addSighting(of: .test) }
             }

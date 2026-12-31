@@ -10,7 +10,7 @@ public typealias Degrees = Double
 public typealias FeetPerMinute = Double
 
 package let radiansPerDegree = Double.pi / 180
-let feetPerNauticalMile = 6076.0
+package let feetPerNauticalMile = 6076.0
 let feetPerMeter = 3.28084
 
 /// Wraps an angle to the range from -180 up to, but not including, 180.

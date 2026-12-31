@@ -10,24 +10,29 @@ struct FlightActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FlightActivityAttributes.self) { context in
             FlightActivityView(flight: context.state, isStale: context.isStale)
-                .opacity(context.isStale ? 0.5 : 1)
+                .opacity(context.isStale ? 0.6 : 1)
+                .activityBackgroundTint(Color(.background).opacity(0.6))
                 .widgetURL(DeepLink.aircraft(context.attributes.address).url)
         } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.center) {
-                    FlightSummary(flight: context.state, isStale: context.isStale)
-                }
-                DynamicIslandExpandedRegion(.bottom) { StopButton(flight: context.state) }
+            let flight = context.state
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) { FlightPicture(flight: flight).frame(width: 76) }
+                DynamicIslandExpandedRegion(.trailing) { StopButton(flight: flight) }
+                DynamicIslandExpandedRegion(.center) { FlightTitle(flight: flight) }
+                DynamicIslandExpandedRegion(.bottom) { FlightEvents(flight: flight, isStale: context.isStale) }
             } compactLeading: {
-                Text(context.state.name)
+                FlightSymbol(flight: flight)
             } compactTrailing: {
                 // A countdown takes all the width that it can get.
-                if let date = context.state.nextDate(after: .now) {
-                    CountdownText(date: date, isStale: context.isStale).frame(maxWidth: 48)
+                if let date = flight.nextDate(after: .now) {
+                    CountdownText(date: date, isStale: context.isStale)
+                        .foregroundStyle(Color(flight.appearance?.date == date ? .flash : .evening(0)))
+                        .frame(maxWidth: 48)
                 }
             } minimal: {
-                Image(systemName: "airplane")
+                FlightSymbol(flight: flight)
             }
+            .keylineTint(Color(.phosphor))
             .widgetURL(DeepLink.aircraft(context.attributes.address).url)
         }
         // The one for the watch and the car.
@@ -42,31 +47,66 @@ struct FlightActivityView: View {
 
     var body: some View {
         switch family {
-        case .small: FlightSummary(flight: flight, isStale: isStale)
-        default:
+        case .small:
             VStack(alignment: .leading) {
-                FlightSummary(flight: flight, isStale: isStale)
-                StopButton(flight: flight)
+                HStack {
+                    FlightSymbol(flight: flight)
+                    Text(verbatim: flight.name).font(.headline)
+                }
+                FlightEvents(flight: flight, isStale: isStale)
+            }
+        default:
+            HStack(spacing: 14) {
+                FlightPicture(flight: flight).frame(width: 104)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top) {
+                        FlightTitle(flight: flight)
+                        Spacer(minLength: 0)
+                        StopButton(flight: flight)
+                    }
+                    FlightEvents(flight: flight, isStale: isStale)
+                }
             }
             .padding()
         }
     }
 }
 
-private struct FlightSummary: View {
+/// Where in the sky the aircraft comes into view, or the aircraft itself.
+private struct FlightPicture: View {
     let flight: FlightActivityContent
-    let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
+        if let (drawing, size) = flight.picture {
+            LineDrawingCanvas(drawing: drawing, size: size).accessibilityHidden(true)
+        }
+    }
+}
+
+private struct FlightSymbol: View {
+    let flight: FlightActivityContent
+
+    var body: some View {
+        Group {
+            if let symbol = flight.symbol {
+                LineDrawingCanvas(drawing: symbol.drawing, size: AircraftSymbol.size)
+            } else {
+                Image(systemName: "airplane")
+            }
+        }
+        .frame(width: 24, height: 24)
+        .accessibilityLabel(Text(verbatim: flight.name))
+    }
+}
+
+private struct FlightTitle: View {
+    let flight: FlightActivityContent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: flight.name).font(.headline)
-                Text(verbatim: flight.type)
-                Spacer()
-                if let landing = flight.landing {
-                    Text(verbatim: landing.runway)
-                    CountdownText(date: landing.date, isStale: isStale)
-                }
+                Text(verbatim: flight.type.string).font(.subheadline).foregroundStyle(.secondary)
             }
             Text(
                 verbatim: AppSettings.stored.units.text(
@@ -75,14 +115,39 @@ private struct FlightSummary: View {
                     speed: flight.groundSpeed
                 )
             )
-            if let appearance = flight.appearance {
-                HStack {
-                    Label("In view, \(appearance.azimuth.compassText)", systemImage: "eye")
-                    Spacer()
-                    CountdownText(date: appearance.date, isStale: isStale)
-                }
-            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
+        .lineLimit(1)
+    }
+}
+
+/// When the flight comes into view, and when it lands.
+private struct FlightEvents: View {
+    let flight: FlightActivityContent
+    let isStale: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            if let appearance = flight.appearance {
+                event(at: appearance.date, "In view, \(appearance.azimuth.compassText)", Color(.flash))
+            }
+            // Low is amber and high is blue, as everywhere in the app.
+            if let landing = flight.landing { event(at: landing.date, "\(landing.runway)", Color(.evening(0))) }
+        }
+    }
+
+    private func event(at date: Date, _ title: LocalizedStringKey, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CountdownText(date: date, isStale: isStale)
+                .font(.system(.title, design: .rounded, weight: .semibold))
+                .foregroundStyle(color)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -90,6 +155,12 @@ private struct StopButton: View {
     let flight: FlightActivityContent
 
     var body: some View {
-        if !flight.status.isOver { Button(intent: StopFollowingIntent()) { Text("Stop following") } }
+        if !flight.status.isOver {
+            Button(intent: StopFollowingIntent()) {
+                Label("Stop following", systemImage: "xmark").labelStyle(.iconOnly).font(.footnote.weight(.bold))
+            }
+            .buttonBorderShape(.circle)
+            .tint(.secondary)
+        }
     }
 }

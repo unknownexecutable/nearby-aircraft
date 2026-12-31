@@ -8,6 +8,8 @@ struct FlightHeader: View {
     let details: FlightDetails
     /// `nil` if it is not close to the user.
     let flight: NearbyFlight?
+    /// When the user has seen this very aircraft before.
+    let lastMeeting: Date?
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -28,6 +30,10 @@ struct FlightHeader: View {
                     if let airline = details.airline { Text(verbatim: airline.name) }
                     if !track.registration.isEmpty {
                         Text(verbatim: track.registration.string).foregroundStyle(.secondary)
+                    }
+                    if let lastMeeting {
+                        Text("You have met before, on \(lastMeeting, format: .dateTime.month().day())")
+                            .foregroundStyle(Color(.flash))
                     }
                 }
                 .font(.subheadline)
