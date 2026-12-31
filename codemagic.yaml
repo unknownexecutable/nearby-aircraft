@@ -1,0 +1,34 @@
+# Uploads a build to TestFlight. README.md describes what has to be set up on codemagic.io before the first one.
+workflows:
+  testflight:
+    name: TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    integrations:
+      app_store_connect: Nearby Aircraft
+    environment:
+      # The same as on GitHub.
+      xcode: 26.6
+      ios_signing:
+        distribution_type: app_store
+        # Also finds the profiles of the extensions.
+        bundle_identifier: com.unknownexecutable.nearbyaircraft
+    triggering:
+      events: [tag]
+      tag_patterns: [{ pattern: "testflight-*", include: true }]
+      cancel_previous_builds: true
+    scripts:
+      - name: Use the certificate and the profiles
+        script: xcode-project use-profiles --custom-export-options='{"iCloudContainerEnvironment":"Production"}'
+      - name: Archive
+        script: |
+          set -e
+          xcode-project build-ipa --project NearbyAircraft.xcodeproj --scheme NearbyAircraft \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$(date -u +%y%m%d%H%M)"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/xcarchive/*.xcarchive/dSYMs/**
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration

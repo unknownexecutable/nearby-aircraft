@@ -2,7 +2,7 @@
 
 An iPhone app that shows what flies around you, tells you when to look up, and keeps a card for every type that you have seen. Swift 6, SwiftUI, iOS 26. It has no third-party dependencies and no server of its own.
 
-**Status:** The engine and the models of the app are complete, and the tests run them as a whole on a simulated phone. The views, the widgets and the code that talks to iOS were written without Xcode. They have only been checked against stand-ins for the iOS SDK, and have not been compiled with it or run on a device yet. The screens use standard components. The visual design is still to come.
+**Status:** The engine and the models of the app are complete, and the tests run them as a whole on a simulated phone. The views, the widgets and the code that talks to iOS were written without Xcode. They have only been checked against stand-ins for the iOS SDK, and have not been compiled with it or run on a device yet.
 
 ## What it does
 
@@ -60,7 +60,7 @@ The project is generated from `project.yml`, so run `xcodegen` after changing th
 
 ## Tests
 
-The package needs no Apple frameworks. So far, its tests have only been run on Linux, where they take about five minutes.
+The package needs no Apple frameworks. So far, its tests have only been run on Linux, where they take about five minutes, and on Windows.
 
 ```sh
 swift test --package-path Packages/NearbyAircraftKit
@@ -75,8 +75,11 @@ GitHub runs these workflows:
 | Workflow | When | What |
 | --- | --- | --- |
 | `Checks`, part `package` | Every push that changes more than a document, every pull request, or by hand | Checks the format and tests the package |
-| `Checks`, part `app` | Every pull request, or by hand | Builds the app, tests it in the simulator and takes pictures of the pages. With the name of a test, such as `testToday`, it only builds the demo and takes the pictures of that page |
+| `Checks`, part `compile` | Every pull request, or by hand | Compiles all targets for devices, and lists every error and warning |
+| `Checks`, part `app` | After `compile` | Tests the app in the simulator and takes pictures of the pages. With the name of a test, such as `testToday`, it only builds the demo and takes the pictures of that page |
 | `TestFlight` | By hand | Uploads a build. It needs the secrets `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID` and `APPLE_TEAM_ID` |
+
+`codemagic.yaml` uploads a build from [Codemagic](https://codemagic.io), whenever a tag such as `testflight-1` is pushed. There, the app needs an API key of App Store Connect with the name `Nearby Aircraft`, a certificate for distribution, and an App Store profile each for the app, `.widget` and `.capture`.
 
 In a private repository, a minute on a Mac counts as ten. GitHub only offers to start a workflow by hand if it is on the default branch, too.
 

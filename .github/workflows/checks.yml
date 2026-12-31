@@ -39,9 +39,39 @@ jobs:
         # In Swift 6.1 for Linux, the library for Observation refers to a function that no other library contains.
         run: swift test --package-path Packages/NearbyAircraftKit -Xlinker --allow-shlib-undefined
 
-  app:
+  # The version for devices, without a signature. It shows the mistakes in all targets at once.
+  compile:
     # In a private repository, a minute on a Mac counts as ten.
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && !inputs.page_test
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select the latest Xcode 26
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' ! -iname '*beta*' | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Compile everything
+        run: |
+          set -o pipefail
+          xcodebuild build -project NearbyAircraft.xcodeproj -scheme NearbyAircraft -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
+            | tee build.log | grep -E "error:|warning:|\*\* "
+      - name: Check that there are no warnings
+        run: |
+          if grep -E "$GITHUB_WORKSPACE/.*warning:" build.log | sort -u; then exit 1; fi
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compile
+          path: build.log
+          retention-days: 7
+
+  app:
+    needs: compile
+    if: ${{ !cancelled() && github.event_name != 'push' && contains(fromJSON('["success", "skipped"]'), needs.compile.result) }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -57,11 +87,7 @@ jobs:
               | {key, phones: [.value[] | select(.name | startswith("iPhone"))]} | select(.phones != [])]
             | sort_by(.key) | last | .phones[0].udid')
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
-          # The airport of Los Angeles, where the screenshots always show some traffic.
-          xcrun simctl boot "$id"
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl location "$id" set 33.9425,-118.4081
-      - name: Build and test the app
+      - name: Build the app and its tests
         env:
           PAGE_TEST: ${{ inputs.page_test }}
         run: |
@@ -69,15 +95,29 @@ jobs:
           tests=(-scheme NearbyAircraft)
           # The demo alone is built much faster.
           if [ -n "$PAGE_TEST" ]; then tests=(-scheme Demo "-only-testing:PageTests/PageTests/$PAGE_TEST"); fi
-          xcodebuild test -project NearbyAircraft.xcodeproj "${tests[@]}" \
-            -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath result.xcresult CODE_SIGN_IDENTITY=- \
+          echo "TESTS=${tests[*]}" >> "$GITHUB_ENV"
+          xcodebuild build-for-testing -project NearbyAircraft.xcodeproj "${tests[@]}" \
+            -destination "id=$SIMULATOR" -derivedDataPath build CODE_SIGN_IDENTITY=- \
+            | tee build.log | grep -E "error:|warning:|\*\* "
+      - name: Start the simulator
+        run: |
+          xcrun simctl boot "$SIMULATOR"
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          # The airport of Los Angeles, where the screenshots always show some traffic.
+          xcrun simctl location "$SIMULATOR" set 33.9425,-118.4081
+      - name: Test the app
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086
+          xcodebuild test-without-building -project NearbyAircraft.xcodeproj $TESTS \
+            -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath result.xcresult \
             -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
-            | tee build.log | grep -E "error:|warning:|Test Case|✘|Test run with|\*\* "
+            | tee test.log | grep -E "error:|Test Case|✘|Test run with|\*\* "
       - name: Pack the demo
         if: always() && hashFiles('build/Build/Products/Debug-iphonesimulator/Demo.app/Demo')
         run: ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/Demo.app Demo.zip
       - name: Export the screenshots
-        if: always()
+        if: always() && hashFiles('result.xcresult/Info.plist')
         run: |
           xcrun xcresulttool export attachments --path result.xcresult --output-path screenshots
           jq --raw-output '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' \
@@ -89,6 +129,7 @@ jobs:
           name: results
           path: |
             build.log
+            test.log
             result.xcresult
           retention-days: 7
       - name: Keep the screenshots
@@ -97,6 +138,7 @@ jobs:
         with:
           name: screenshots
           path: screenshots
+          if-no-files-found: ignore
           retention-days: 7
       - name: Keep the demo
         if: always()

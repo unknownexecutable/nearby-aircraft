@@ -58,6 +58,13 @@ jobs:
             -exportOptionsPlist ExportOptions.plist -exportPath build/export \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+      - name: Keep the symbols
+        # With them, a crash report shows the names of functions.
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols
+          path: build/NearbyAircraft.xcarchive/dSYMs
+          retention-days: 90
       - name: Delete the API key
         if: always()
         run: rm -f "$RUNNER_TEMP/key.p8"
