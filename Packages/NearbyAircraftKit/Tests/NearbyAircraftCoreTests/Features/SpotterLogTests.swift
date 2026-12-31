@@ -140,6 +140,7 @@ struct SpotterLogTests {
         let today = app.today.value
         #expect(today.aircraftCount == 1)
         #expect(today.lowest?.value == 2000)
+        #expect(today.lowest?.type == "B738")
         #expect(today.fastest?.value == 250)
         #expect(try await app.types() == [SpotterLog.TypeCount(type: "B738", count: 1)])
     }

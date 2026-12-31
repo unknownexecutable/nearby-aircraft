@@ -5,6 +5,8 @@ public actor SpotterLog {
     public struct Extreme: Sendable, Hashable {
         /// The name of the aircraft.
         public let name: String
+        /// Empty if it is unknown.
+        public let type: ShortCode
         public let value: Double
     }
 
@@ -215,11 +217,11 @@ extension SQLiteConnection {
         func extreme(_ column: String, _ order: String) throws -> SpotterLog.Extreme? {
             try query(
                 """
-                SELECT name, \(column) FROM sighting WHERE day = ? AND \(column) IS NOT NULL
+                SELECT name, type, \(column) FROM sighting WHERE day = ? AND \(column) IS NOT NULL
                 ORDER BY \(column) \(order), address LIMIT 1
                 """,
                 parameter
-            ) { SpotterLog.Extreme(name: $0.text(0), value: $0.real(1)) }.first
+            ) { SpotterLog.Extreme(name: $0.text(0), type: ShortCode($0.text(1)), value: $0.real(2)) }.first
         }
         summary.lowest = try extreme("lowest_altitude", "ASC")
         summary.fastest = try extreme("highest_speed", "DESC")
