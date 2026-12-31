@@ -15,6 +15,9 @@ public struct ScopeBeam: Sendable {
     /// Clockwise from north.
     public let direction: Degrees
 
+    /// Where it points at a time. On all devices it is the same.
+    public static func direction(at date: Date) -> Degrees { ScopeDisplay.beamDirection(at: date) }
+
     /// The ground is always visible, and brightest where the beam has just been.
     public static let groundGlow = stops { 0.4 + 0.6 * exp(-$0 / 1.3) }
     /// What the beam adds to the colors of the ground.

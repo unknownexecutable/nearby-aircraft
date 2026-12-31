@@ -38,6 +38,16 @@ public struct Handoff: Sendable, Codable, Hashable, Identifiable {
     package func isCurrent(at date: Date) -> Bool { date < viewDate + 900 }
 }
 
+extension FriendProfile {
+    /// Whether an aircraft heads for the user, and whether they could see it within half an hour.
+    package func isAhead(of track: Track) -> Bool {
+        guard let place, let heading = track.heading else { return false }
+        let distance = track.position.distance(to: place)
+        // Friends in the same town see the same aircraft.
+        return distance < 20 || distance < 250 && abs(signedDegrees(track.position.bearing(to: place) - heading)) < 60
+    }
+}
+
 extension AircraftCore {
     /// Returns when an aircraft comes into view of a friend, or `nil` if it will not within the next 25 minutes.
     package func upcomingView(of address: AircraftAddress, for friend: FriendProfile) async -> UpcomingView? {

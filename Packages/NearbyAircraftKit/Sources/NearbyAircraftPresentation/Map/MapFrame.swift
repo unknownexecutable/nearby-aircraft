@@ -17,6 +17,10 @@ public struct MapFrame: Sendable {
         public let heading: Degrees
 
         public var id: AircraftAddress { track.address }
+        /// From 0 on the ground to 1 as high as airliners fly. `nil` if it is unknown.
+        public var height: Double? {
+            track.altitude.isGround ? 0 : track.altitude.feet.map(EveningSky.position)
+        }
     }
 
     /// The most important ones are last, so that they are drawn on top of the others.

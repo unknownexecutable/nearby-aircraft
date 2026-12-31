@@ -16,12 +16,13 @@ struct SkyBackdrop: View {
     var body: some View {
         let light = day?.light(at: dial.shownDate ?? .now)
         let ground = LineDrawing.Color.background.components
-        // A little darker toward the horizon, so that all texts are easy to read.
-        let (zenith, horizon) = light.map { ($0.zenith, $0.horizon * 0.65 + ground * 0.35) } ?? (ground, ground)
         LinearGradient(
             stops: [
-                Gradient.Stop(color: Color(zenith), location: 0), Gradient.Stop(color: Color(horizon), location: 0.4),
-                Gradient.Stop(color: Color(ground), location: 0.62),
+                Gradient.Stop(color: Color(light?.zenith ?? ground), location: 0),
+                Gradient.Stop(color: Color(light?.middle ?? ground), location: 0.24),
+                // A little darker toward the horizon, so that all texts are easy to read.
+                Gradient.Stop(color: Color((light?.horizon ?? ground) * 0.75), location: 0.42),
+                Gradient.Stop(color: Color(ground), location: 0.68),
             ],
             startPoint: .top,
             endPoint: .bottom

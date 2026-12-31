@@ -2,6 +2,11 @@ import Foundation
 import NearbyAircraftCore
 import Observation
 
+extension FriendProfile {
+    /// From 0 to 1, which means a month without a gap.
+    public var streakFraction: Double { min(1, Double(streak) / 30) }
+}
+
 /// What the user and their friends know of each other. As long as the user has not joined, the app shares nothing.
 @MainActor @Observable
 public final class FriendsModel {
@@ -344,6 +349,42 @@ public final class FriendsModel {
             recipients.append(Recipient(friend: friend, view: view))
         }
         return recipients.sorted { ($0.view.time, $0.id) < ($1.view.time, $1.id) }
+    }
+
+    /// An aircraft that the user can hand off now.
+    public struct Offer: Sendable, Identifiable {
+        public let track: Track
+        /// The friends to whom it flies, the next one first.
+        public let recipients: [Recipient]
+
+        public var id: AircraftAddress { track.address }
+    }
+
+    /// Returns the aircraft around the user that fly to a friend, those in view first, and then the rarest.
+    public func offers() async -> [Offer] {
+        guard let scene = core.ownScene else { return [] }
+        let now = core.environment.clock.now
+        let candidates = scene.flights.filter { flight in friends.contains { $0.isAhead(of: flight.track) } }
+            .map { flight in
+                let dailyCount = Atlas.bundled.aircraftType(flight.track.type)?.dailyCount ?? .infinity
+                return (track: flight.track, order: (scene.isInView(flight, at: now) ? 0 : 1, dailyCount, flight.id))
+            }
+            .sorted { $0.order < $1.order }
+        var offers: [Offer] = []
+        // The app has to ask a server for the route of each of them.
+        for (track, _) in candidates.prefix(6) {
+            let recipients = await recipients(of: track.address)
+            guard !recipients.contains(where: { handoffState(of: track.address, to: $0.friend) != nil }) else {
+                continue
+            }
+            if !recipients.isEmpty { offers.append(Offer(track: track, recipients: recipients)) }
+        }
+        return offers
+    }
+
+    /// The friends who share their area, around the user.
+    public func dial(units: UnitSystem) -> FriendsDial {
+        FriendsDial(of: friends, around: core.ownLocation, units: units)
     }
 
     /// How far something is that the user has handed off.

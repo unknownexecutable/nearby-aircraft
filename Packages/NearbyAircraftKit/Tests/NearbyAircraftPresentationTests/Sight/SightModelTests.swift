@@ -247,7 +247,8 @@ struct SightModelTests {
         #expect(silhouettes.count == 2)
         let points = silhouettes.flatMap(\.elements).compactMap(\.end)
         #expect(points.allSatisfy { hypot($0.x - 220, $0.y - 478) < 80 })
-        #expect(silhouettes.allSatisfy { $0.color == .highlight || $0.color == .ink })
+        #expect(Set(silhouettes.map(\.color)).count == 1)
+        #expect(!silhouettes.contains { $0.color == .ink })
     }
 
     @Test("draws where the aircraft will be within the next minute", arguments: [false, true])
@@ -255,7 +256,8 @@ struct SightModelTests {
         let drawing = try frame(azimuth: 0, isOnPicture: isOnPicture).drawing
         let course = try #require(
             drawing.shapes.first { shape in
-                shape.style == .line(width: 0.8) && shape.color == .phosphor && shape.opacity == 0.5
+                shape.style == .line(width: 0.8) && shape.color == (isOnPicture ? .phosphor : .flash)
+                    && shape.opacity == 0.5
             }
         )
         let points = course.elements.compactMap(\.end)

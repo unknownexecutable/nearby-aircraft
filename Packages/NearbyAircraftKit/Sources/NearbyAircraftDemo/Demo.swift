@@ -49,6 +49,12 @@ public final class Demo {
         var friends = try [("Mia", 12, 200), ("Jonas", 5, 300), ("Sam", 3, 400)].map { name, dayCount, seed in
             try profile(of: name, dayCount: dayCount, before: now, seed: seed)
         }
+        // Modesto, Seattle and Fresno.
+        for (index, place) in [LocalPoint(x: 70, y: -8), LocalPoint(x: -20, y: 590), LocalPoint(x: 124, y: -62)]
+            .enumerated()
+        {
+            friends[index].place = LocalProjection(center: .sanFrancisco).coordinate(of: place)
+        }
         friends[0].handoffs = [SimulatedSky.handoff(to: "robin", at: now)]
         let days = (0...40).filter { $0 < 9 || $0.isMultiple(of: 3) }
         try collect(on: days, before: now, in: folder, sightingCount: 3, seed: 100)

@@ -61,6 +61,7 @@ extension DayPicture {
     private struct Path {
         let type: ShortCode
         let points: [CGPoint]
+        private let altitudes: [Altitude]
         let visibleLength: Double
         /// An aircraft leaves more light where it is slow.
         let light: Double
@@ -68,6 +69,7 @@ extension DayPicture {
         init(_ path: RecordedPath, in viewport: ScopeViewport) {
             type = path.type
             points = path.points.map(viewport.point)
+            altitudes = path.altitudes
             visibleLength = zip(points, points.dropFirst()).reduce(0) { length, line in
                 viewport.contains(line.1) ? length + hypot(line.1.x - line.0.x, line.1.y - line.0.y) : length
             }
@@ -75,6 +77,23 @@ extension DayPicture {
         }
 
         var elements: [LineDrawing.Element] { [.move(points[0])] + points.dropFirst().map { .line($0) } }
+
+        /// The path in the colors of its heights.
+        var parts: [(color: LineDrawing.Color, elements: [LineDrawing.Element])] {
+            var parts: [(color: LineDrawing.Color, elements: [LineDrawing.Element])] = []
+            for index in points.indices.dropFirst() {
+                let color = Self.color(at: altitudes[index - 1])
+                if parts.last?.color != color { parts.append((color, [.move(points[index - 1])])) }
+                parts[parts.count - 1].elements.append(.line(points[index]))
+            }
+            return parts
+        }
+
+        /// More colors would look the same and be slower to draw.
+        private static func color(at altitude: Altitude) -> LineDrawing.Color {
+            guard let feet = altitude.feet else { return .height(altitude) }
+            return .evening((16 * EveningSky.position(of: feet)).rounded() / 16)
+        }
     }
 
     private static func map(_ map: BaseMap?, around center: Coordinate, in viewport: ScopeViewport) -> LineDrawing {
@@ -84,8 +103,9 @@ extension DayPicture {
         let shores = ((map?.land ?? []) + (map?.water ?? [])).flatMap { line in
             [LineDrawing.Element].smoothLine(through: line.map { viewport.point(of: projection.point(of: $0)) })
         }
-        drawing.add(shores, .area, .phosphor, opacity: 0.06)
-        drawing.add(shores, .line(width: 0.7), .phosphor, opacity: 0.4)
+        guard !shores.isEmpty else { return drawing }
+        ScopeBackground.addSurface(with: shores, in: viewport, to: &drawing)
+        drawing.add(shores, .line(width: 0.7), .flash, opacity: 0.35)
         return drawing
     }
 
@@ -95,12 +115,15 @@ extension DayPicture {
         let light = paths.reduce(0) { $0 + $1.light * $1.visibleLength * lineWidth }
         let area = viewport.bounds.width * viewport.bounds.height
         // With more traffic, every aircraft has to leave less light. Otherwise, the picture would become white.
-        let brightness = 0.15 * area / max(1, light)
+        let brightness = 0.2 * area / max(1, light)
         return (0..<exposureCount).map { index in
             var drawing = LineDrawing()
             for path in paths[(paths.count * index / exposureCount)..<(paths.count * (index + 1) / exposureCount)] {
                 let opacity = (brightness * path.light).clamped(to: 0.04...0.55)
-                drawing.add(path.elements, .line(width: lineWidth), .ink, opacity: opacity)
+                // Round ends would shine twice where two parts meet.
+                for part in path.parts {
+                    drawing.add(part.elements, .line(width: lineWidth, isRounded: false), part.color, opacity: opacity)
+                }
             }
             return drawing
         }
@@ -133,7 +156,7 @@ extension DayPicture {
         let specialTypes = types.filter { type in type.scarcity > .common && paths.contains { $0.type == type.code } }
         for type in specialTypes.prefix(maximumSpecialPathCount) {
             let paths = paths.filter { $0.type == type.code }
-            for path in paths { drawing.add(path.elements, .line(width: 1.4), .ink) }
+            for path in paths { drawing.add(path.elements, .line(width: 1.4), .flash) }
             let points = paths.flatMap(\.points).sorted {
                 hypot($0.x - viewport.center.x, $0.y - viewport.center.y)
                     < hypot($1.x - viewport.center.x, $1.y - viewport.center.y)

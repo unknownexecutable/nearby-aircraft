@@ -378,7 +378,12 @@ struct FriendsModelTests {
             #expect((300...900).contains(delay))
             #expect(abs(signedDegrees(recipient.view.position.azimuth - 270)) < 20)
             #expect(friends.handoffState(of: Self.bomber.address, to: recipient.friend) == nil)
+            let offer = try #require(await friends.offers().first)
+            #expect(offer.id == Self.bomber.address)
+            #expect(offer.recipients.map(\.friend.name) == ["Alex"])
+            #expect(friends.dial(units: .aviation).places.map(\.friend.name) == ["Alex"])
             try await friends.handOff(to: recipient)
+            #expect(await friends.offers().isEmpty)
             #expect(friends.handoffState(of: Self.bomber.address, to: recipient.friend) == .shared)
         }
         try alex.run { [alex] in

@@ -18,7 +18,9 @@ struct DayPictureTests {
         length: Double = 20,
         speed: Knots = 250,
         type: ShortCode = "B738",
-        at time: Seconds = 0
+        at time: Seconds = 0,
+        altitude: Feet = 30_000,
+        climb: Feet = 0
     ) -> RecordedPath {
         let projection = LocalProjection(center: .sanFrancisco)
         var builder = RecordedPath.Builder(center: .sanFrancisco)
@@ -27,7 +29,10 @@ struct DayPictureTests {
         for index in 0...count {
             let elapsed = duration * Double(index) / Double(count)
             let point = LocalPoint(x: -length / 2 + speed * elapsed / 3600, y: y)
-            let report = PositionReport.test(at: projection.coordinate(of: point)) { $0.type = type }
+            let report = PositionReport.test(at: projection.coordinate(of: point)) {
+                $0.type = type
+                $0.altitude = .feet(altitude + climb * Double(index) / Double(count))
+            }
             builder.add(RecordedPosition(Track(report), date: start + time + elapsed))
         }
         return builder.paths()[0]
@@ -80,8 +85,24 @@ struct DayPictureTests {
         let withMap = await Self.picture([Self.path(y: 5)], on: map)
         #expect(try #require(withoutMap.layers.first).shapes.count == 1)
         let shapes = try #require(withMap.layers.first).shapes
-        #expect(shapes.map(\.color) == [.background, .phosphor, .phosphor])
+        #expect(shapes.contains { $0.color == .water })
+        #expect(shapes.last?.color == .flash)
         #expect(shapes.last?.elements.count ?? 0 > 3)
+    }
+
+    @Test("shows the heights of the aircraft in the colors of the evening sky")
+    func showsHeights() async {
+        let low = Self.exposures(of: await Self.picture([Self.path(y: 5, altitude: 0)]))
+        let high = Self.exposures(of: await Self.picture([Self.path(y: 5, altitude: 40_000)]))
+        #expect(low.map(\.color) == [.evening(0)])
+        #expect(high.map(\.color) == [.evening(1)])
+        let climbing = Self.exposures(of: await Self.picture([Self.path(y: 5, altitude: 0, climb: 40_000)]))
+        #expect(climbing.count > 3)
+        #expect(climbing.first?.color == .evening(0))
+        // The parts of the path follow each other without a gap.
+        for (part, next) in zip(climbing, climbing.dropFirst()) {
+            #expect(part.elements.last?.end == next.elements.first?.end)
+        }
     }
 
     @Test("shows slow aircraft brighter than fast ones")

@@ -69,6 +69,7 @@ public struct UpperAirDrawing: Sendable {
             .dimmedInk,
             alignment: .trailing
         )
+        Self.addScale(to: &drawing)
         Self.addContrails(in: air, texts, to: &drawing)
         for altitude in stride(
             from: UpperAir.altitudes.lowerBound,
@@ -98,7 +99,7 @@ public struct UpperAirDrawing: Sendable {
                     haloWidth: 5
                 )
             }
-            write(texts.altitude(altitude), Self.textFont, .dimmedInk, x: Self.left)
+            write(texts.altitude(altitude), Self.textFont, .height(.feet(altitude)), x: Self.left)
             write(texts.temperature(air.temperature(at: altitude)), Self.valueFont, .ink, x: 158, isTrailing: true)
             guard let wind = air.wind(at: altitude) else { continue }
             // What is only calculated is less certain.
@@ -108,7 +109,7 @@ public struct UpperAirDrawing: Sendable {
             drawing.add(barb.triangles, .silhouette, color)
             write(texts.wind(wind), Self.valueFont, color, x: Self.right, isTrailing: true)
         }
-        Self.add(traffic, .phosphor, opacity: 0.55, to: &drawing)
+        for altitude in traffic { Self.add([altitude], .height(.feet(altitude)), opacity: 0.8, to: &drawing) }
         Self.add([highlighted].compactMap(\.self), .highlight, opacity: 1, to: &drawing)
         self.drawing = drawing
     }
@@ -117,7 +118,24 @@ public struct UpperAirDrawing: Sendable {
         top + (UpperAir.altitudes.upperBound - altitude) / step * rowHeight
     }
 
-    /// Every aircraft is a short line beside the altitudes.
+    /// The colors of the heights, beside the altitudes.
+    private static func addScale(to drawing: inout LineDrawing) {
+        let count = 40
+        let (top, bottom) = (y(of: UpperAir.altitudes.upperBound + 2000), y(of: UpperAir.altitudes.lowerBound - 1000))
+        let height = (bottom - top) / Double(count)
+        for index in 0..<count {
+            let y = top + (Double(index) + 0.5) * height
+            let altitude = UpperAir.altitudes.upperBound - (y - Self.top) / rowHeight * step
+            drawing.add(
+                .line(from: CGPoint(x: 84, y: y), to: CGPoint(x: 96, y: y)),
+                .line(width: height, isRounded: false),
+                .height(.feet(altitude)),
+                opacity: 0.22
+            )
+        }
+    }
+
+    /// Every aircraft is a short line on the scale.
     private static func add(
         _ altitudes: [Feet],
         _ color: LineDrawing.Color,
@@ -136,7 +154,7 @@ public struct UpperAirDrawing: Sendable {
     private static func addContrails(in air: UpperAir, _ texts: Texts, to drawing: inout LineDrawing) {
         let altitudes = stride(from: UpperAir.altitudes.lowerBound, through: UpperAir.altitudes.upperBound, by: 100)
         for (contrail, name, opacity) in [
-            (Contrail.certain, texts.contrails, 0.34), (.possible, texts.possibleContrails, 0.13),
+            (Contrail.certain, texts.contrails, 0.5), (.possible, texts.possibleContrails, 0.2),
         ] {
             let layer = altitudes.filter { air.contrail(at: $0) == contrail }
             guard let bottom = layer.first, let top = layer.last, top - bottom >= 1000 else { continue }
@@ -145,7 +163,7 @@ public struct UpperAirDrawing: Sendable {
             let maximumY = y(of: bottom == UpperAir.altitudes.lowerBound ? bottom - step / 2 : bottom)
             let (left, right) = (field.lowerBound, field.upperBound)
             let frame = CGRect(x: left, y: minimumY, width: right - left, height: maximumY - minimumY)
-            drawing.add(hatching(of: frame), .line(width: 0.7), .phosphor, opacity: opacity)
+            drawing.add(hatching(of: frame), .line(width: 0.7), .flash, opacity: opacity)
             // Between two of the lines, there is room for the name.
             let nameY = y(of: (bottom / step).rounded(.up) * step + step / 2) - textFont.height / 2
             guard nameY > minimumY else { continue }

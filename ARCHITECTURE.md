@@ -142,12 +142,12 @@ Each page is a view that gets everything from a model, so a new look only change
 | Picture of the day | `DayPictureScreen` | `DayPicture` | `testToday` |
 | Upper air | `UpperAirScreen` | `UpperAirDrawing` | `testToday` |
 | Collection, a card, the log | `CollectionScreen`, `CardScreen`, `CardView`, `TiltingCard`, `SpotterLogScreen` | `CollectionPoster`, `CardFace`, `Engraving`, `Silhouette` | `testCollection`, `testLinks` |
-| Friends | `FriendsScreen`, `InvitationScreen` | | `testFriendsAndSettings` |
+| Friends | `FriendsScreen`, `FriendsDialView`, `InvitationScreen` | `FriendsDial` | `testFriendsAndSettings` |
 | Settings | `SettingsScreen` | | `testFriendsAndSettings` |
 | Search, an airport | `SearchScreen`, `AirportScreen` | | `testSearch` |
-| An aircraft | `FlightDetailsScreen`, `FlightHeader` | `AircraftPortrait`, `RouteArc` | `testLinks` |
+| An aircraft | `FlightDetailsScreen`, `FlightHeader` | `AircraftPortrait`, `RouteArc`, `SkyDome` | `testLinks` |
 | Alerts, sound | `AlertsScreen`, `SoundScreen` | | `testLinks` |
-| Look up, photos, a sighting | `SightScreen`, `PhotosScreen`, `SightingScreen` | `SightRenderer`, `CardFace` | `testSight` |
+| Look up, photos, a sighting | `SightScreen`, `PhotosScreen`, `SightingScreen` | `SightRenderer`, `SightSky`, `CardFace` | `testSight` |
 | Widgets, Live Activity, Siri's card | `RadarWidget`, `LockScreenView`, `FlightActivityWidget`, `AircraftSnippet` | `Shared/MapDrawing.swift` | `testLinks` |
 | Camera on the Lock Screen | `Capture/CaptureScreen.swift` | | None, because the simulator has no camera |
 

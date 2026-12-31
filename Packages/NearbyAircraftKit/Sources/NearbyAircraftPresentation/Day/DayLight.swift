@@ -5,18 +5,22 @@ import NearbyAircraftCore
 public struct SkyLight: Sendable {
     /// Red, green and blue in sRGB.
     public let zenith: SIMD3<Double>
+    /// In between, the blue of the night and the light of the sun meet.
+    public let middle: SIMD3<Double>
     public let horizon: SIMD3<Double>
     /// From 0 by day to 1 at night.
     public let starOpacity: Double
 
+    private typealias Color = SIMD3<Double>
+
     /// Darker than the real sky, so that white text is easy to read in front of it.
-    private static let steps: [(elevation: Degrees, zenith: SIMD3<Double>, horizon: SIMD3<Double>)] = [
-        (-18, SIMD3(0.009, 0.013, 0.042), SIMD3(0.026, 0.034, 0.088)),
-        (-11, SIMD3(0.016, 0.032, 0.10), SIMD3(0.20, 0.125, 0.16)),
-        (-5, SIMD3(0.04, 0.09, 0.24), SIMD3(0.80, 0.40, 0.19)),
-        (1, SIMD3(0.07, 0.17, 0.37), SIMD3(0.84, 0.57, 0.31)),
-        (10, SIMD3(0.07, 0.21, 0.44), SIMD3(0.44, 0.52, 0.57)),
-        (28, SIMD3(0.07, 0.22, 0.47), SIMD3(0.30, 0.47, 0.62)),
+    private static let steps: [(elevation: Degrees, zenith: Color, middle: Color, horizon: Color)] = [
+        (-18, SIMD3(0.012, 0.018, 0.060), SIMD3(0.018, 0.028, 0.085), SIMD3(0.028, 0.040, 0.098)),
+        (-11, SIMD3(0.018, 0.040, 0.130), SIMD3(0.080, 0.070, 0.190), SIMD3(0.260, 0.140, 0.190)),
+        (-5, SIMD3(0.035, 0.100, 0.290), SIMD3(0.330, 0.180, 0.350), SIMD3(0.860, 0.400, 0.180)),
+        (1, SIMD3(0.050, 0.190, 0.450), SIMD3(0.380, 0.330, 0.460), SIMD3(0.880, 0.560, 0.280)),
+        (10, SIMD3(0.040, 0.240, 0.560), SIMD3(0.150, 0.420, 0.660), SIMD3(0.480, 0.620, 0.680)),
+        (28, SIMD3(0.030, 0.240, 0.600), SIMD3(0.100, 0.400, 0.720), SIMD3(0.260, 0.560, 0.780)),
     ]
 
     init(sunElevation: Degrees) {
@@ -25,6 +29,7 @@ public struct SkyLight: Sendable {
         let distance = max(1, upper.elevation - lower.elevation)
         let part = ((sunElevation - lower.elevation) / distance).clamped(to: 0...1)
         zenith = lower.zenith + (upper.zenith - lower.zenith) * part
+        middle = lower.middle + (upper.middle - lower.middle) * part
         horizon = lower.horizon + (upper.horizon - lower.horizon) * part
         // The brightest stars appear when the sun is six degrees below the horizon, and the faintest ones at 18.
         starOpacity = ((-6 - sunElevation) / 12).clamped(to: 0...1)

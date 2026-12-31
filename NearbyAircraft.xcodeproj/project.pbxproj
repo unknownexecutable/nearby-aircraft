@@ -14,6 +14,7 @@
 		06683855578722EC539E3301 /* MapDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 294471A16B5B12577BD7DF3B /* MapDrawing.swift */; };
 		08E10477D1888354A902C413 /* CardEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF135010BAEC0853301B510B /* CardEntity.swift */; };
 		098BB7E9875FBA3079D35F88 /* LineDrawing+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8832262A1C865EAB2D01ACF8 /* LineDrawing+SwiftUI.swift */; };
+		753DAD65C9E74281FF1ABC71 /* ProgressRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */; };
 		0B8CC466CEBD6B0D2EEF5557 /* InvitationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130A9F5D683AAE68B28B3021 /* InvitationScreen.swift */; };
 		0CDBD3A4BEB50206B1EC714B /* SoundScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB76F5EDD0B4D89A372075E /* SoundScreen.swift */; };
 		0E24E6CDBA37237A0B532BF6 /* StopFollowingIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15D448791E7F9B4B9BF3DBF /* StopFollowingIntent.swift */; };
@@ -57,6 +58,7 @@
 		45BAA86665BA6738F2F70914 /* AircraftEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7CC41923403A78C925E0E77 /* AircraftEntity.swift */; };
 		462D83FF224B2E4202723BE3 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77784A8BAB81436124B3F73F /* AppShortcuts.swift */; };
 		46E8BE40677D4794ACD58CD8 /* FriendsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A592A8E451776A7DAB0DB96 /* FriendsScreen.swift */; };
+		516B3A7CECF5D08C2AEDC965 /* FriendsDialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94448CAE3C2DBAEA68337D34 /* FriendsDialView.swift */; };
 		47AFAB2CDE87822A19C43657 /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E44B6EB44B311D841083540 /* Camera.swift */; };
 		4977158B6900FC5809580A2C /* EventsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B19411DFBD6A37A725364C1 /* EventsScreen.swift */; };
 		498C10A111B1E1211E54EEC5 /* RefreshIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49AB49F5149397F1AA0A2C19 /* RefreshIntent.swift */; };
@@ -150,6 +152,7 @@
 		AA66DDDA31076252D156BF03 /* SettingsButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BEEB2FD2AC98D66BFFDA2EB /* SettingsButton.swift */; };
 		AB83EAD016809C4E6D310AD6 /* MapCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5253CD6A9629AB5E676EB5 /* MapCanvas.swift */; };
 		AC8CE8A52364613034D082ED /* LineDrawing+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8832262A1C865EAB2D01ACF8 /* LineDrawing+SwiftUI.swift */; };
+		5A72C07AA416609F1959CC3D /* ProgressRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */; };
 		ACA5A22157C6ED46441F1A31 /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 34E86D65464180AD3CF16097 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AD4701DFDF5DAD5DE3DB05FD /* SightIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35440816281948AC1798CA7B /* SightIntent.swift */; };
 		AE1B0A750C6D5BA77DAC8259 /* NearbyAircraftCapture in Frameworks */ = {isa = PBXBuildFile; productRef = 7429EC3E97F26C8451BC8ED3 /* NearbyAircraftCapture */; };
@@ -167,6 +170,7 @@
 		B97A3DFB211EF333C080DA1D /* Inflection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC952705725A69C7C1106F6C /* Inflection.swift */; };
 		BACABB85E4B98535AA42A4B4 /* MapCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5253CD6A9629AB5E676EB5 /* MapCanvas.swift */; };
 		BE3FB73BE6ED9BBCC9B5200D /* FriendsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A592A8E451776A7DAB0DB96 /* FriendsScreen.swift */; };
+		03382215C1533591276E64D0 /* FriendsDialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94448CAE3C2DBAEA68337D34 /* FriendsDialView.swift */; };
 		BF4371F62B0D11E540E576B6 /* SkyQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A67344AA98A7032B29977E7 /* SkyQuestions.swift */; };
 		BF7AA0D5ABCCAA04D0AF954A /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE8186F83556135916B83A1 /* CameraPreview.swift */; };
 		C105C1351A67441B84546B16 /* PhoneServices+SharePlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC8F9570801649DFF491EC01 /* PhoneServices+SharePlay.swift */; };
@@ -338,11 +342,13 @@
 		832C2947C806F7BD1DC6F3B8 /* CaptureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureScreen.swift; sourceTree = "<group>"; };
 		87194051EF011284E03B2907 /* PageTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8832262A1C865EAB2D01ACF8 /* LineDrawing+SwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LineDrawing+SwiftUI.swift"; sourceTree = "<group>"; };
+		76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressRing.swift; sourceTree = "<group>"; };
 		8D65C885BE52AEDDFC394C99 /* Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatting.swift; sourceTree = "<group>"; };
 		8E2EBC5EA619EE1C3EDF01EF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		903E885319FF3C44F6B30425 /* AirportScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirportScreen.swift; sourceTree = "<group>"; };
 		99613C9D51EB27B15DDF4046 /* Voice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
 		9A592A8E451776A7DAB0DB96 /* FriendsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsScreen.swift; sourceTree = "<group>"; };
+		94448CAE3C2DBAEA68337D34 /* FriendsDialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsDialView.swift; sourceTree = "<group>"; };
 		9D138E17FBBE27600475F1CD /* NearbyAircraftWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyAircraftWidgets.swift; sourceTree = "<group>"; };
 		A131001419901CAC49BA75E3 /* TodayScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayScreen.swift; sourceTree = "<group>"; };
 		A15D448791E7F9B4B9BF3DBF /* StopFollowingIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopFollowingIntent.swift; sourceTree = "<group>"; };
@@ -731,6 +737,7 @@
 			isa = PBXGroup;
 			children = (
 				9A592A8E451776A7DAB0DB96 /* FriendsScreen.swift */,
+				94448CAE3C2DBAEA68337D34 /* FriendsDialView.swift */,
 				F4EEF0FA77CB69AB1C5EACD4 /* HandoffSection.swift */,
 				130A9F5D683AAE68B28B3021 /* InvitationScreen.swift */,
 			);
@@ -742,6 +749,7 @@
 			children = (
 				09BEFF38F25E37608F38B8B2 /* LineDrawing+CoreGraphics.swift */,
 				8832262A1C865EAB2D01ACF8 /* LineDrawing+SwiftUI.swift */,
+				76BA28AC8826CE75C22B9F55 /* ProgressRing.swift */,
 			);
 			path = Drawing;
 			sourceTree = "<group>";
@@ -1042,12 +1050,14 @@
 				568365B26CF445D05BB263DE /* ForegroundTask.swift in Sources */,
 				C7D4DC8DB1FA040BCC73CF4A /* Formatting.swift in Sources */,
 				BE3FB73BE6ED9BBCC9B5200D /* FriendsScreen.swift in Sources */,
+				03382215C1533591276E64D0 /* FriendsDialView.swift in Sources */,
 				E17D451E9426F7D92434E152 /* HandoffSection.swift in Sources */,
 				B97A3DFB211EF333C080DA1D /* Inflection.swift in Sources */,
 				2BF0713C22EF20B2BA67FD4E /* InstrumentSections.swift in Sources */,
 				0B8CC466CEBD6B0D2EEF5557 /* InvitationScreen.swift in Sources */,
 				75E6C0B8688C21D332B66F9A /* LineDrawing+CoreGraphics.swift in Sources */,
 				098BB7E9875FBA3079D35F88 /* LineDrawing+SwiftUI.swift in Sources */,
+				753DAD65C9E74281FF1ABC71 /* ProgressRing.swift in Sources */,
 				6372CEBB363E2F307D991B4B /* LockScreenView.swift in Sources */,
 				AB83EAD016809C4E6D310AD6 /* MapCanvas.swift in Sources */,
 				3A3742844036D149A328B5E7 /* MapDrawing.swift in Sources */,
@@ -1156,12 +1166,14 @@
 				8B749914997AFD6CF6160CC8 /* ForegroundTask.swift in Sources */,
 				05EBBD77CB8B4863D8538D88 /* Formatting.swift in Sources */,
 				46E8BE40677D4794ACD58CD8 /* FriendsScreen.swift in Sources */,
+				516B3A7CECF5D08C2AEDC965 /* FriendsDialView.swift in Sources */,
 				3B3670E6A4233D330721A4C4 /* HandoffSection.swift in Sources */,
 				EA0B8469F66ECD29BEC3682A /* Inflection.swift in Sources */,
 				B52A9239ADD3A2098B687929 /* InstrumentSections.swift in Sources */,
 				21D9B088199E8F2E7BEDE80F /* InvitationScreen.swift in Sources */,
 				C363E7E2EFF00C6AF8104FBB /* LineDrawing+CoreGraphics.swift in Sources */,
 				AC8CE8A52364613034D082ED /* LineDrawing+SwiftUI.swift in Sources */,
+				5A72C07AA416609F1959CC3D /* ProgressRing.swift in Sources */,
 				BACABB85E4B98535AA42A4B4 /* MapCanvas.swift in Sources */,
 				06683855578722EC539E3301 /* MapDrawing.swift in Sources */,
 				EACFFEC617A5045D1B586644 /* MapGestures.swift in Sources */,

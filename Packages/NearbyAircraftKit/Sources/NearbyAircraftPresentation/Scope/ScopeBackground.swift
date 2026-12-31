@@ -82,6 +82,21 @@ public struct ScopeBackground: Sendable, Equatable {
     /// The rest follows from the contents.
     public static func == (lhs: ScopeBackground, rhs: ScopeBackground) -> Bool { lhs.contents == rhs.contents }
 
+    /// Fills the water and the land.
+    static func addSurface(
+        with shores: [LineDrawing.Element],
+        in viewport: ScopeViewport,
+        to surface: inout LineDrawing
+    ) {
+        // The water is what the land leaves free. It is brighter at the shore.
+        surface.add(.rectangle(viewport.bounds) + shores, .area, .water, opacity: 0.6)
+        for (width, opacity) in [(36.0, 0.2), (18, 0.3), (7, 0.4)] {
+            surface.add(shores, .line(width: width), .water, opacity: opacity)
+        }
+        surface.add(shores, .area, .background)
+        surface.add(shores, .area, country, opacity: 0.075)
+    }
+
     private static func drawings(
         of map: BaseMap,
         on projection: LocalProjection,
@@ -94,13 +109,7 @@ public struct ScopeBackground: Sendable, Equatable {
         let roadLines = roads.flatMap { [LineDrawing.Element].smoothLine(through: $0) }
 
         var surface = LineDrawing()
-        // The water is what the land leaves free. It is brighter at the shore.
-        surface.add(.rectangle(viewport.bounds) + shores, .area, .water, opacity: 0.6)
-        for (width, opacity) in [(36.0, 0.2), (18, 0.3), (7, 0.4)] {
-            surface.add(shores, .line(width: width), .water, opacity: opacity)
-        }
-        surface.add(shores, .area, .background)
-        surface.add(shores, .area, country, opacity: 0.075)
+        addSurface(with: shores, in: viewport, to: &surface)
 
         var ground = LineDrawing()
         let returns = GroundReturns(from: land, roads, in: viewport)

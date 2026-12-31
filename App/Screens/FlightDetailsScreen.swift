@@ -26,30 +26,11 @@ struct FlightDetailsScreen: View {
                         )
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        RouteSection(route: details.route, clock: model.clock, units: units)
-                        surroundings(at: time)
-                        if !recipients.isEmpty { HandoffSection(aircraft: address, recipients: recipients) }
-                        PositionSection(track: track, reception: details.reception, time: time, units: units)
-                        if let air = model.upperAir.value, air.isKnown(at: track.position),
-                            let altitude = track.altitude.feet
-                        {
-                            AirSection(
-                                air: air,
-                                altitude: altitude,
-                                // The wind that the aircraft has measured itself is below.
-                                wind: details.instruments?.windSpeed == nil ? air.wind(at: altitude) : nil,
-                                units: units
-                            )
-                        }
-                        AircraftSection(track: track, details: details)
-                        if let instruments = details.instruments {
-                            InstrumentSections(instruments: instruments, heading: track.heading, units: units)
-                        }
-                        if details.history.count > 1 {
-                            HistorySections(history: details.history, clock: model.clock, units: units)
-                        }
+                        // The glass of the sheet is behind the sections.
+                        Group { sections(track, details, at: time) }.listRowBackground(Color.primary.opacity(0.07))
                     }
                 }
+                .scrollContentBackground(.hidden)
             }
             .overlay { if details?.track == nil { placeholder } }
             .navigationTitle(details?.track?.name ?? address.digits.uppercased())
@@ -67,6 +48,33 @@ struct FlightDetailsScreen: View {
             repeat {
                 recipients = await model.friends.recipients(of: address)
             } while (try? await Task.sleep(for: .seconds(30))) != nil
+        }
+    }
+
+    @ViewBuilder
+    private func sections(_ track: Track, _ details: FlightDetails, at time: Timestamp) -> some View {
+        surroundings(at: time)
+        if !recipients.isEmpty { HandoffSection(aircraft: address, recipients: recipients) }
+        switch details.route {
+        case .loading: Section("Route") { ProgressView() }
+        case .unavailable: Section("Route") { Text("Not available at the moment") }
+        // The header shows it.
+        case .found, .notApplicable, .notFound, .implausible: EmptyView()
+        }
+        if details.history.count > 1 { HistorySections(history: details.history, clock: model.clock, units: units) }
+        AircraftSection(track: track, details: details)
+        PositionSection(track: track, reception: details.reception, time: time, units: units)
+        if let air = model.upperAir.value, air.isKnown(at: track.position), let altitude = track.altitude.feet {
+            AirSection(
+                air: air,
+                altitude: altitude,
+                // The wind that the aircraft has measured itself is below.
+                wind: details.instruments?.windSpeed == nil ? air.wind(at: altitude) : nil,
+                units: units
+            )
+        }
+        if let instruments = details.instruments {
+            InstrumentSections(instruments: instruments, heading: track.heading, units: units)
         }
     }
 
@@ -100,14 +108,37 @@ struct FlightDetailsScreen: View {
         if let flight = model.ownScene?.nearbyFlight(address, at: time) {
             let position = flight.skyPosition
             Section("In the sky") {
-                if position.elevation > 1 {
+                HStack(spacing: 16) {
+                    let dome = SkyDome(
+                        with: Atlas.bundled.aircraftType(flight.track.type),
+                        at: position,
+                        heading: flight.track.heading,
+                        in: model.closestAircraft == address ? .highlight : .height(flight.altitude)
+                    )
+                    LineDrawingCanvas(drawing: dome.drawing, size: SkyDome.size)
+                        .frame(width: 132)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(position.azimuth.compassText).font(.title2.weight(.semibold))
+                        Text("\(position.elevation.angleText) above the horizon")
+                        let delay = Duration.seconds(position.soundDelay).formatted(.units(width: .wide))
+                        Text("You hear it \(delay) later").foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline)
+                    .monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+                if model.isInView(address, at: time) {
+                    HStack {
+                        Button("Find it", systemImage: "viewfinder") { model.openSight(for: address) }
+                            .buttonStyle(.bordered)
+                        SightingButton(address: address, isProminent: true)
+                    }
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+                } else if position.elevation > 1 {
                     Button("Find it in the sky", systemImage: "viewfinder") { model.openSight(for: address) }
                 }
-                if model.isInView(address, at: time) { SightingButton(address: address) }
-                ValueRow("Distance", units.text(distance: flight.distance))
-                ValueRow("Direction", position.azimuth.compassText)
-                ValueRow("Above the horizon", position.elevation.angleText)
-                ValueRow("Sound arrives after", Duration.seconds(position.soundDelay).formatted(.units(width: .wide)))
                 if let contact = model.visualContact(with: flight, at: time, in: sky) {
                     let visibility: LocalizedStringResource =
                         !contact.isWeatherKnown
@@ -115,31 +146,6 @@ struct FlightDetailsScreen: View {
                     ValueRow("Visible", String(localized: contact.obstacle?.name ?? visibility))
                     ValueRow("Size", "\(contact.size.formatted(.percent.precision(.fractionLength(0)))) of the Moon")
                 }
-            }
-        }
-    }
-}
-
-private struct RouteSection: View {
-    let route: FlightDetails.Route
-    let clock: CoreClock
-    let units: UnitSystem
-
-    var body: some View {
-        switch route {
-        case .notApplicable, .notFound, .implausible: EmptyView()
-        case .loading: Section("Route") { ProgressView() }
-        case .unavailable: Section("Route") { Text("Not available at the moment") }
-        case .found(_, let leg):
-            Section("Route") {
-                ValueRow("From", "\(leg.origin.city) (\(leg.origin.code))")
-                ValueRow("To", "\(leg.destination.city) (\(leg.destination.code))")
-                ProgressView(value: leg.progress)
-                ValueRow("Remaining", units.text(distance: leg.remainingDistance))
-                ValueRow(
-                    "Estimated arrival, your time",
-                    leg.arrivalTime.map { clock.date(of: $0).formatted(date: .omitted, time: .shortened) }
-                )
             }
         }
     }
@@ -159,10 +165,8 @@ private struct PositionSection: View {
             case .unknown, .received: EmptyView()
             }
             if track.isReceivedByUser(at: time) { ValueRow("Received by", String(localized: "Your receiver")) }
-            ValueRow("Altitude", units.text(altitude: track.altitude))
-            ValueRow("Speed", units.text(speed: track.groundSpeed))
             ValueRow("Vertical rate", units.text(verticalRate: track.verticalRate))
-            ValueRow("Direction", track.heading?.headingText)
+            ValueRow("Heading", track.heading?.headingText)
             ValueRow("Transponder code", track.squawk?.description)
         }
     }
@@ -219,20 +223,31 @@ private struct HistorySections: View {
     }
 
     var body: some View {
-        chart("Altitude in the last half hour") { point in
+        let altitudes = history.compactMap { $0.altitude.isGround ? 0 : $0.altitude.feet }
+        let heights = LineDrawing.Color.heights(from: altitudes.min() ?? 0, to: altitudes.max() ?? 0)
+        chart("Altitude in the last half hour", heights) { point in
             point.altitude.isGround ? 0 : point.altitude.feet.map { units.length($0).value }
         }
-        chart("Speed in the last half hour") { units.speed($0.groundSpeed).value }
+        chart("Speed in the last half hour", [.phosphor, .flash]) { units.speed($0.groundSpeed).value }
     }
 
-    /// - Parameter value: Returns `nil` for a point without a known value.
-    private func chart(_ title: LocalizedStringKey, value: (HistoryPoint) -> Double?) -> some View {
+    /// - Parameters:
+    ///   - colors: From the lowest value to the highest one.
+    ///   - value: Returns `nil` for a point without a known value.
+    private func chart(
+        _ title: LocalizedStringKey,
+        _ colors: [LineDrawing.Color],
+        value: (HistoryPoint) -> Double?
+    ) -> some View {
         let points = history.compactMap { point in
             value(point).map { ChartPoint(date: clock.date(of: point.timestamp), value: $0) }
         }
+        let gradient = LinearGradient(colors: colors.map { Color($0) }, startPoint: .bottom, endPoint: .top)
         return Section(title) {
             Chart(points) { point in
                 LineMark(x: .value("Time", point.date), y: .value("Value", point.value))
+                    .foregroundStyle(gradient)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             }
             .frame(height: 120)
         }

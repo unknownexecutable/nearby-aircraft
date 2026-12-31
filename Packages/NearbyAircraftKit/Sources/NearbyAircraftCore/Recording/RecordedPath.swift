@@ -7,6 +7,8 @@ package struct RecordedPath: Sendable {
     package fileprivate(set) var end: Date
     /// Relative to the center of the area. At least two.
     package fileprivate(set) var points: [LocalPoint]
+    /// Of each point.
+    package fileprivate(set) var altitudes: [Altitude]
     /// On average.
     package fileprivate(set) var groundSpeed: Knots = 0
 }
@@ -28,10 +30,16 @@ extension RecordedPath {
             let (report, date) = (position.report, position.date)
             let point = projection.point(of: report.position)
             if let end = current[report.address]?.end, date.timeIntervalSince(end) <= Self.maximumGap {
-                current[report.address]?.append(point, at: date, report.type)
+                current[report.address]?.append(point, report.altitude, at: date, report.type)
             } else {
                 finish(report.address)
-                current[report.address] = RecordedPath(type: report.type, start: date, end: date, points: [point])
+                current[report.address] = RecordedPath(
+                    type: report.type,
+                    start: date,
+                    end: date,
+                    points: [point],
+                    altitudes: [report.altitude]
+                )
             }
         }
 
@@ -51,8 +59,9 @@ extension RecordedPath {
         }
     }
 
-    fileprivate mutating func append(_ point: LocalPoint, at date: Date, _ type: ShortCode) {
+    fileprivate mutating func append(_ point: LocalPoint, _ altitude: Altitude, at date: Date, _ type: ShortCode) {
         points.append(point)
+        altitudes.append(altitude)
         end = date
         if !type.isEmpty { self.type = type }
     }
@@ -61,9 +70,10 @@ extension RecordedPath {
 extension RecordedPath {
     /// Returns what is inside of a circle around the center.
     func parts(within radius: NauticalMiles) -> [RecordedPath] {
-        var parts: [[LocalPoint]] = []
+        var parts: [RecordedPath] = []
         var continues = false
-        for (start, end) in zip(points, points.dropFirst()) {
+        for index in points.indices.dropLast() {
+            let (start, end) = (points[index], points[index + 1])
             guard let range = LocalPoint.visibleRange(from: start, to: end, within: radius) else {
                 continues = false
                 continue
@@ -71,15 +81,22 @@ extension RecordedPath {
             func point(at fraction: Double) -> LocalPoint {
                 LocalPoint(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction)
             }
-            if !continues || range.lowerBound > 0 { parts.append([point(at: range.lowerBound)]) }
-            parts[parts.count - 1].append(point(at: range.upperBound))
+            func altitude(at fraction: Double) -> Altitude {
+                guard let start = altitudes[index].feet, let end = altitudes[index + 1].feet else {
+                    return altitudes[fraction < 0.5 ? index : index + 1]
+                }
+                return .feet(start + (end - start) * fraction)
+            }
+            if !continues || range.lowerBound > 0 {
+                var part = self
+                (part.points, part.altitudes) = ([point(at: range.lowerBound)], [altitude(at: range.lowerBound)])
+                parts.append(part)
+            }
+            parts[parts.count - 1].points.append(point(at: range.upperBound))
+            parts[parts.count - 1].altitudes.append(altitude(at: range.upperBound))
             continues = range.upperBound == 1
         }
-        return parts.map { points in
-            var part = self
-            part.points = points
-            return part
-        }
+        return parts
     }
 }
 

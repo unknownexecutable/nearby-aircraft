@@ -4,6 +4,8 @@ import NearbyAircraftCore
 /// Draws the horizon, and scales for the direction and the height above it.
 struct SkyScale {
     let projection: SightProjection
+    /// In front of a picture, colors would be hard to see.
+    let isOnPicture: Bool
 
     private static let font = StrokeFont(height: 9, lineWidth: 1.1)
 
@@ -11,7 +13,12 @@ struct SkyScale {
         addGround(to: &drawing)
         for elevation in stride(from: 10.0, through: 80, by: 10) {
             let isMain = elevation.truncatingRemainder(dividingBy: 30) == 0
-            drawing.add(circle(at: elevation), .line(width: 0.7), .phosphor, opacity: isMain ? 0.45 : 0.2)
+            drawing.add(
+                circle(at: elevation),
+                .line(width: isMain ? 0.9 : 0.7),
+                isOnPicture ? .phosphor : .evening(elevation / 90),
+                opacity: isMain ? 0.6 : 0.3
+            )
         }
         addDirections(to: &drawing)
         addElevations(to: &drawing)
@@ -25,7 +32,8 @@ struct SkyScale {
 
     /// The ground is hatched as in a technical drawing.
     private func addGround(to drawing: inout LineDrawing) {
-        drawing.add(circle(at: 0), .line(width: 1.2), .phosphor, opacity: 0.9)
+        let color: LineDrawing.Color = isOnPicture ? .phosphor : .evening(0.03)
+        drawing.add(circle(at: 0), .line(width: 1.2), color, opacity: 0.9)
         let hatching = stride(from: 0, to: 360, by: 0.6).flatMap { azimuth in
             projection.line(
                 through: [
@@ -33,7 +41,7 @@ struct SkyScale {
                 ]
             )
         }
-        drawing.add(hatching, .line(width: 0.6), .phosphor, opacity: 0.35)
+        drawing.add(hatching, .line(width: 0.6), color, opacity: 0.4)
     }
 
     private func addDirections(to drawing: inout LineDrawing) {

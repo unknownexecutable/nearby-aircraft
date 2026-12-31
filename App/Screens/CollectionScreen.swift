@@ -169,7 +169,7 @@ private struct SetChooser: View {
                 }
             } label: {
                 HStack(spacing: 12) {
-                    ProgressRing(fraction: Double(seenCount) / Double(max(1, count)))
+                    ProgressRing(fraction: Double(seenCount) / Double(max(1, count))).frame(width: 28, height: 28)
                     VStack(alignment: .leading, spacing: 1) {
                         Group { if let set { Text(set.name) } else { Text("Everything") } }.font(.headline)
                         Text(seenCount == count ? "All \(count) seen" : "\(seenCount) of \(count) seen")
@@ -202,23 +202,6 @@ private struct SetChooser: View {
     private func move(by step: Int) {
         guard let index = choices.firstIndex(of: set) else { return }
         withAnimation(.snappy) { set = choices[(index + step + choices.count) % choices.count] }
-    }
-}
-
-private struct ProgressRing: View {
-    let fraction: Double
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(.quaternary, lineWidth: 3)
-            Circle()
-                .trim(from: 0, to: fraction)
-                .stroke(Color(.evening(fraction)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: 28, height: 28)
-        .animation(.spring(duration: 0.6, bounce: 0.2), value: fraction)
-        .accessibilityHidden(true)
     }
 }
 

@@ -35,7 +35,8 @@ struct FlightHeader: View {
             }
             if case .found(_, let leg) = details.route { RouteView(leg: leg, altitude: track.altitude) }
             HStack {
-                Reading("Altitude", units.text(altitude: flight?.altitude ?? track.altitude), .height)
+                let altitude = flight?.altitude ?? track.altitude
+                Reading("Altitude", units.text(altitude: altitude), Color(.height(altitude)))
                 Reading("Speed", units.text(speed: track.groundSpeed))
                 if let flight { Reading("Distance", units.text(distance: flight.distance)) }
             }
@@ -46,14 +47,12 @@ struct FlightHeader: View {
 
 /// A number that rolls to its next value.
 private struct Reading: View {
-    enum Style { case plain, height }
-
     private let title: LocalizedStringKey
     private let value: String
-    private let style: Style
+    private let color: Color
 
-    init(_ title: LocalizedStringKey, _ value: String, _ style: Style = .plain) {
-        (self.title, self.value, self.style) = (title, value, style)
+    init(_ title: LocalizedStringKey, _ value: String, _ color: Color = .primary) {
+        (self.title, self.value, self.color) = (title, value, color)
     }
 
     var body: some View {
@@ -65,7 +64,7 @@ private struct Reading: View {
                 .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: value)
-                .foregroundStyle(style == .height ? Color(.flash) : .primary)
+                .foregroundStyle(color)
             Text(title).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -79,6 +78,15 @@ private struct RouteView: View {
     let altitude: Altitude
 
     private static let margin = 10.0
+    @Environment(AppModel.self) private var model
+
+    /// How far it still is, and when it is over.
+    private var remainder: LocalizedStringResource {
+        let distance = model.settings.units.text(distance: leg.remainingDistance)
+        guard let time = leg.arrivalTime else { return "\(distance) to go" }
+        let arrival = model.clock.date(of: time).formatted(date: .omitted, time: .shortened)
+        return "\(distance) to go, lands at about \(arrival) your time"
+    }
 
     var body: some View {
         VStack(spacing: 4) {
@@ -113,6 +121,7 @@ private struct RouteView: View {
             }
             .font(.subheadline)
             .lineLimit(1)
+            Text(remainder).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(Text(leg.progress, format: .percent.precision(.fractionLength(0))))

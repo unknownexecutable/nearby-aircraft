@@ -89,16 +89,11 @@ private struct LineDrawingView: View, Equatable {
 }
 
 /// The turn that ends at the beam.
-private struct BeamGlow: View {
-    private let direction: Double
-    private let center: UnitPoint
-    private let stops: [ScopeBeam.GlowStop]
-
-    init(_ snapshot: ScopeSnapshot, stops: [ScopeBeam.GlowStop]) {
-        direction = snapshot.beam.direction
-        center = UnitPoint(snapshot.background.antenna)
-        self.stops = stops
-    }
+struct BeamGlow: View {
+    /// Clockwise from north.
+    let direction: Double
+    var center = UnitPoint.center
+    let stops: [ScopeBeam.GlowStop]
 
     var body: some View {
         AngularGradient(
@@ -110,6 +105,16 @@ private struct BeamGlow: View {
             // The angles of SwiftUI begin in the east.
             startAngle: .degrees(direction - 90 - 360),
             endAngle: .degrees(direction - 90)
+        )
+    }
+}
+
+extension BeamGlow {
+    fileprivate init(_ snapshot: ScopeSnapshot, stops: [ScopeBeam.GlowStop]) {
+        self.init(
+            direction: snapshot.beam.direction,
+            center: UnitPoint(snapshot.background.antenna),
+            stops: stops
         )
     }
 }

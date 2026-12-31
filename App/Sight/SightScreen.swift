@@ -169,6 +169,13 @@ private struct SightCanvas: View {
         TimelineView(.animation(minimumInterval: model.minimumFrameInterval)) { timeline in
             if let snapshot = model.sightSnapshot(at: model.clock.timestamp(of: timeline.date)) {
                 Canvas { @Sendable [renderer = model.sight.renderer] context, size in
+                    if let sky = snapshot.sky(on: size) {
+                        let stops = sky.stops.map { Gradient.Stop(color: Color($0.color), location: $0.location) }
+                        context.fill(
+                            Path(CGRect(origin: .zero, size: size)),
+                            with: .linearGradient(Gradient(stops: stops), startPoint: sky.start, endPoint: sky.end)
+                        )
+                    }
                     context.draw(renderer.frame(of: snapshot, size: size, captions).drawing)
                 }
             }

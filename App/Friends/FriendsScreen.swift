@@ -12,6 +12,9 @@ struct FriendsScreen: View {
         NavigationStack {
             if model.friends.hasJoined {
                 List {
+                    Section { FriendsDialView() }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                     if let failure = model.friends.failure { CloudFailureLabel(failure: failure) }
                     Section("This week") {
                         ForEach(model.friends.standings) { StandingRow(standing: $0) }
@@ -25,6 +28,8 @@ struct FriendsScreen: View {
                     MembershipSection()
                 }
                 .refreshable { await model.friends.synchronize() }
+                .scrollContentBackground(.hidden)
+                .background(Color(.background))
                 .navigationTitle("Friends")
             } else {
                 JoinForm().navigationTitle("Friends")
@@ -47,8 +52,13 @@ private struct StandingRow: View {
 
     var body: some View {
         let profile = standing.profile
-        HStack(alignment: .firstTextBaseline) {
-            Text(standing.rank, format: .number).foregroundStyle(.secondary).frame(minWidth: 24, alignment: .leading)
+        HStack(spacing: 14) {
+            Text(standing.rank, format: .number).foregroundStyle(.secondary).monospacedDigit()
+            Text(profile.initial)
+                .font(.system(.headline, design: .rounded))
+                .frame(width: 40, height: 40)
+                .overlay { ProgressRing(fraction: profile.streakFraction) }
+                .accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(profile.name).font(.headline)
                 Text("^[\(profile.typeCount) type](inflect: true), ^[\(profile.streak) day](inflect: true) in a row")
@@ -56,8 +66,12 @@ private struct StandingRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(standing.points, format: .number).font(.title3).monospacedDigit()
+            Text(standing.points, format: .number)
+                .font(.system(.title2, design: .rounded, weight: .semibold))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(standing.points)))
         }
+        .animation(.snappy, value: standing.points)
         .listRowBackground(standing.isUser ? Color.secondary.opacity(0.2) : nil)
         .accessibilityElement(children: .combine)
     }
@@ -67,20 +81,31 @@ private struct NewsRow: View {
     let news: FriendsModel.News
 
     var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                Text(news.friend.name).font(.headline)
-                Spacer()
-                Text(news.date, format: Date.RelativeFormatStyle(allowedFields: [.day], presentation: .named))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            if let type = news.types.first {
+                LineDrawingCanvas(drawing: PosterFigure(of: type).drawing, size: PosterFigure.size)
+                    .frame(width: 56)
+                    .accessibilityHidden(true)
             }
-            let names = news.types.prefix(2).map(\.name).formatted(.list(type: .and))
-            let otherCount = news.types.count - 2
-            Text(otherCount > 0 ? "\(names), and \(otherCount) more" : "\(names)")
+            VStack(alignment: .leading) {
+                HStack {
+                    Text(news.friend.name).font(.headline)
+                    Spacer()
+                    Text(news.date, format: Date.RelativeFormatStyle(allowedFields: [.day], presentation: .named))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                let names = news.types.prefix(2).map(\.name).formatted(.list(type: .and))
+                let otherCount = news.types.count - 2
+                Text(otherCount > 0 ? "\(names), and \(otherCount) more" : "\(names)")
+            }
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+extension FriendProfile {
+    var initial: String { name.prefix(1).uppercased() }
 }
 
 /// Shows the radar of the user to everybody in a FaceTime call.
@@ -168,6 +193,9 @@ private struct JoinForm: View {
 
     var body: some View {
         Form {
+            Section { FriendsDialView() }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
             Section {
                 TextField("Your name", text: $name)
                 Button("Continue", systemImage: "arrow.right") {
@@ -187,6 +215,8 @@ private struct JoinForm: View {
             }
             if let failure = model.friends.failure { CloudFailureLabel(failure: failure) }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(.background))
     }
 }
 

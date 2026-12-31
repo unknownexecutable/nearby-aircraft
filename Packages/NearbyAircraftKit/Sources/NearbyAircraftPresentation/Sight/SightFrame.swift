@@ -19,7 +19,7 @@ public struct SightFrame: Sendable {
         self.snapshot = snapshot
         self.memory = memory
         projection = SightProjection(snapshot.attitude, size: size, fieldOfView: snapshot.fieldOfView)
-        SkyScale(projection: projection).add(to: &drawing)
+        SkyScale(projection: projection, isOnPicture: snapshot.isOnPicture).add(to: &drawing)
         addLandmarks()
         addCelestialBodies(captions)
         addAircraft()
@@ -58,9 +58,10 @@ public struct SightFrame: Sendable {
                     toward: SIMD3(azimuth: position.azimuth, elevation: position.elevation)
                 ), projection.bounds.contains(point)
             else { continue }
+            let color: LineDrawing.Color = snapshot.isOnPicture ? .ink : body == .sun ? .evening(0.08) : .flash
             drawing.add(.circle(around: point, radius: 9), .area, .background)
-            drawing.add(.circle(around: point, radius: 9), .line(width: 1.2), .ink, opacity: 0.9)
-            if body == .sun { drawing.add(.circle(around: point, radius: 3), .area, .ink) }
+            drawing.add(.circle(around: point, radius: 9), .line(width: 1.4), color)
+            if body == .sun { drawing.add(.circle(around: point, radius: 3), .area, color) }
             for (index, line) in lines.enumerated() {
                 drawing.write(
                     line,
@@ -106,7 +107,12 @@ public struct SightFrame: Sendable {
             let visibleCourse = course.drop { direction in
                 snapshot.isOnPicture && projection.point(toward: direction).map(frame.contains) ?? false
             }
-            drawing.add(projection.line(through: visibleCourse), .line(width: 0.8), .phosphor, opacity: 0.5)
+            drawing.add(
+                projection.line(through: visibleCourse),
+                .line(width: 0.8),
+                snapshot.isOnPicture ? .phosphor : .flash,
+                opacity: 0.5
+            )
         }
         // The closest ones are in front of the others.
         for (aircraft, point) in visible.sorted(by: {
@@ -119,7 +125,9 @@ public struct SightFrame: Sendable {
     }
 
     private mutating func addSymbol(of aircraft: SightedAircraft, at point: CGPoint) {
-        let color: LineDrawing.Color = aircraft.track.address == snapshot.highlighted ? .highlight : .ink
+        let color: LineDrawing.Color =
+            aircraft.track.address == snapshot.highlighted
+            ? .highlight : snapshot.isOnPicture ? .ink : .height(aircraft.altitude)
         if snapshot.isOnPicture {
             // The aircraft itself is in the picture.
             let half = 0.5 * aircraft.drawnSize
@@ -155,7 +163,9 @@ public struct SightFrame: Sendable {
         let frame: CGRect
         if id == snapshot.aimedAt {
             let origin = CGPoint(x: projection.center.x - size.width / 2, y: projection.center.y + Self.radius + 16)
-            frame = CGRect(origin: origin, size: size)
+            let below = CGRect(origin: origin, size: size)
+            // If the user aims low, the scale of the horizon is there.
+            frame = grid.isFree(below) ? below : below.offsetBy(dx: 0, dy: -2 * (Self.radius + 16) - size.height)
         } else {
             let place = memory.textSides.place(
                 textOf: id,
@@ -180,10 +190,11 @@ public struct SightFrame: Sendable {
     private mutating func addReticle() {
         let center = projection.center
         let isAiming = snapshot.aimedAt != nil
+        let color: LineDrawing.Color = isAiming ? .flash : .ink
         drawing.add(
             .circle(around: center, radius: Self.radius),
             .line(width: isAiming ? 1.6 : 1),
-            .ink,
+            color,
             opacity: isAiming ? 1 : 0.55
         )
         func point(_ direction: SIMD2<Double>, _ distance: Double) -> CGPoint {
@@ -193,7 +204,7 @@ public struct SightFrame: Sendable {
         let marks = directions.flatMap { direction in
             [LineDrawing.Element].line(from: point(direction, Self.radius), to: point(direction, Self.radius + 8))
         }
-        drawing.add(marks, .line(width: isAiming ? 1.6 : 1), .ink, opacity: isAiming ? 1 : 0.55)
+        drawing.add(marks, .line(width: isAiming ? 1.6 : 1), color, opacity: isAiming ? 1 : 0.55)
     }
 
     /// Points to an aircraft that is not in the middle yet, with the angle that is left.

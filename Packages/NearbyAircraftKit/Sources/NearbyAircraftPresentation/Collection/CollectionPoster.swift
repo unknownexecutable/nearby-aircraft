@@ -93,23 +93,28 @@ public struct PosterFigure: Sendable, Equatable {
 
     public let drawing: LineDrawing
 
-    public init(of entry: CollectionOverview.Entry) {
+    public init(of entry: CollectionOverview.Entry) { self.init(of: entry.type, entry.scarcity, entry.state) }
+
+    /// A type that somebody has seen.
+    public init(of type: AircraftType) { self.init(of: type, type.scarcity, .seen) }
+
+    private init(of type: AircraftType, _ scarcity: AircraftType.Scarcity, _ state: CardFace.State) {
         var drawing = LineDrawing()
         // The largest wings have 211 feet. To scale, a light aircraft next to them would only be a dot.
-        let size = 72 * pow(min(1, entry.type.airframe.wingspan / 211), 0.45)
-        let silhouette = Silhouette(of: entry.type).elements(around: CGPoint(x: 39, y: 39), size: size)
-        let ink = CardInk(entry.scarcity)
-        if entry.state == .seen {
+        let size = 72 * pow(min(1, type.airframe.wingspan / 211), 0.45)
+        let silhouette = Silhouette(of: type).elements(around: CGPoint(x: 39, y: 39), size: size)
+        let ink = CardInk(scarcity)
+        if state == .seen {
             drawing.engrave(silhouette, spacing: 1.5, lineWidth: 0.8, color: ink.color)
         } else {
-            CardFace.add(silhouette, entry.state, lineWidth: 0.8, ink.outline, to: &drawing)
+            CardFace.add(silhouette, state, lineWidth: 0.8, ink.outline, to: &drawing)
         }
         drawing.write(
-            entry.type.code.string,
+            type.code.string,
             at: CGPoint(x: 39, y: 81),
             in: StrokeFont(height: 7.5, lineWidth: 1),
-            entry.state == .seen ? .ink : .dimmedInk,
-            opacity: entry.state == .missing ? 0.6 : 1,
+            state == .seen ? .ink : .dimmedInk,
+            opacity: state == .missing ? 0.6 : 1,
             alignment: .center,
             maximumWidth: Self.size.width - 8
         )

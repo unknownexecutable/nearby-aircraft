@@ -27,8 +27,14 @@ enum EveningSky {
 }
 
 extension LineDrawing.Color {
+    /// The colors from one height to another.
+    public static func heights(from lowest: Feet, to highest: Feet) -> [Self] {
+        let (start, end) = (EveningSky.position(of: lowest), EveningSky.position(of: highest))
+        return stride(from: 0, through: 1, by: 0.125).map { .evening(start + (end - start) * $0) }
+    }
+
     /// The color of an aircraft. Without an altitude, it has none.
-    static func height(_ altitude: Altitude) -> Self {
+    public static func height(_ altitude: Altitude) -> Self {
         switch altitude {
         case .feet(let feet): .evening(EveningSky.position(of: feet))
         case .ground: .evening(0)

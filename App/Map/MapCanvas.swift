@@ -66,11 +66,11 @@ private final class MapRenderer: Sendable {
                 snapshot.baseMap.map { state.baseMap.paths(of: $0) }
             )
         }
-        background.draw(in: context, viewport, with: baseMap)
+        background.draw(in: context, viewport, with: baseMap, .evening)
 
         var trail = Path()
         trail.addLines(snapshot.trail.map(viewport.point))
-        context.stroke(trail, with: .style(.tint), lineWidth: 1.5)
+        context.stroke(trail, with: .color(Color(.flash)), lineWidth: 1.5)
 
         let places = snapshot.places
         for airport in places where airport.airport != nil {
@@ -79,7 +79,7 @@ private final class MapRenderer: Sendable {
         }
 
         let frame = snapshot.frame
-        frame?.draw(in: context, highlighted: Set([snapshot.selection].compactMap(\.self)))
+        frame?.draw(in: context, highlighted: Set([snapshot.selection].compactMap(\.self)), .evening)
 
         for label in labels(for: places, frame?.symbols ?? [], selection: snapshot.selection, viewport, context) {
             context.draw(Text(verbatim: label.text).font(Self.font), at: label.frame.origin, anchor: .topLeading)

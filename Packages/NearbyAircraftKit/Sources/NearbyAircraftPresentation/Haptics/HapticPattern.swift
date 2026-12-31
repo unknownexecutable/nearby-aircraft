@@ -65,6 +65,11 @@ extension HapticPattern {
     public static let lock = Self([tap(0.55, 0.9), tap(at: 0.075, 0.9, 1)])
     /// A stamp comes down on a card, and the card settles.
     public static let stamp = Self([tap(1, 0.25), hum(from: 0, for: 0.06, 0.9, 0), tap(at: 0.13, 0.3, 0.1)])
+    /// An aircraft flies away from the finger, and arrives after half a second.
+    public static let handOff = Self(
+        [tap(0.5, 0.5), hum(from: 0.02, for: 0.46, 0.7, 0.35), tap(at: 0.52, 1, 0.4), tap(at: 0.62, 0.5, 0.8)],
+        envelope: [(0, 1), (0.42, 0.15), (0.5, 0.15), (0.51, 1)]
+    )
     /// A mark in the ring of the year lights up.
     public static let mark = Self([tap(0.35, 0.8), tap(at: 0.09, 0.5, 0.9), tap(at: 0.2, 0.8, 1)])
 }
