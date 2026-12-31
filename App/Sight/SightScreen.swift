@@ -2,12 +2,12 @@ import AVKit
 import NearbyAircraftCore
 import NearbyAircraftPresentation
 import SwiftUI
-import UIKit
 
 /// The sky in the direction in which the user holds the device, with everything that flies there.
 struct SightScreen: View {
     @Environment(AppModel.self) private var model
     @State private var arePhotosShown = false
+    @State private var photoCount = 0
     @State private var lastDrag: CGFloat = 0
     @State private var lastMagnification: CGFloat = 1
 
@@ -19,7 +19,9 @@ struct SightScreen: View {
                 .background {
                     if sight.isCameraOn {
                         // Darker, so that the drawing is easy to read.
-                        CameraPreview(camera: PhoneServices.shared.camera).overlay(.black.opacity(0.3))
+                        CameraPreview(camera: PhoneServices.shared.camera).overlay(.black.opacity(0.3)).overlay {
+                            ShutterBlink(count: photoCount)
+                        }
                     }
                 }
                 .contentShape(.rect)
@@ -53,30 +55,20 @@ struct SightScreen: View {
             Button("Close", systemImage: "xmark") { model.isSightShown = false }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
                 .padding()
         }
         .overlay(alignment: .bottom) {
-            VStack {
-                HintsView()
-                if let aircraft = sight.aimedAt { AimedAircraft(address: aircraft) }
-                HStack {
-                    PhotosButton(arePhotosShown: $arePhotosShown)
-                    Spacer()
-                    if sight.isCameraOn {
-                        Button("Take a photo", systemImage: "camera.shutter.button") { takePhoto() }
-                            .font(.largeTitle)
-                            .disabled(model.photos.isTakingPhoto)
+            // The spacing of the container is smaller, so that the glass of the parts does not flow together.
+            GlassEffectContainer(spacing: 8) {
+                VStack(spacing: 16) {
+                    HintsView()
+                    if let aircraft = sight.aimedAt {
+                        AimedAircraft(address: aircraft).id(aircraft).transition(.blurReplace)
                     }
-                    Spacer()
-                    Button(
-                        model.settings.usesCamera ? "Camera off" : "Camera on",
-                        systemImage: model.settings.usesCamera ? "camera.fill" : "camera"
-                    ) {
-                        model.settings.usesCamera.toggle()
-                    }
+                    SightControls(arePhotosShown: $arePhotosShown, takePhoto: takePhoto)
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
             }
             .padding()
         }
@@ -84,6 +76,7 @@ struct SightScreen: View {
         .sheet(isPresented: $arePhotosShown) { PhotosScreen().showsMessages() }
         .animation(.smooth, value: sight.aimedAt)
         .haptic(.lock, trigger: sight.aimedAt)
+        .sensoryFeedback(.impact(weight: .medium), trigger: photoCount)
         .onChange(of: sight.aimedAt) { if sight.aimedAt != nil { model.play(.lock) } }
         // The Camera Control and the volume buttons.
         .onCameraCaptureEvent(isEnabled: sight.isCameraOn && !arePhotosShown) { event in
@@ -93,7 +86,11 @@ struct SightScreen: View {
         .foregroundTask { await sight.run() }
     }
 
-    private func takePhoto() { Task { await model.takePhoto() } }
+    private func takePhoto() {
+        guard sight.isCameraOn, !model.photos.isTakingPhoto else { return }
+        photoCount += 1
+        Task { await model.takePhoto() }
+    }
 }
 
 /// Says what is missing in the picture, and why.
@@ -133,31 +130,6 @@ private struct HintView: View {
     }
 }
 
-/// The last photo. It opens the page on which the user sees which aircraft that is. Afterwards, they can take the next one.
-private struct PhotosButton: View {
-    @Binding var arePhotosShown: Bool
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let photo = model.photos.photos.last {
-            Button {
-                arePhotosShown = true
-            } label: {
-                Group {
-                    if case .loaded(let preview) = photo.preview, let image = UIImage(data: preview) {
-                        Image(uiImage: image).resizable().scaledToFill()
-                    } else {
-                        Image(systemName: "photo").font(.title2)
-                    }
-                }
-                .frame(width: 52, height: 52)
-                .clipShape(.rect(cornerRadius: 10))
-            }
-            .accessibilityLabel("The last photo")
-        }
-    }
-}
-
 private struct SightCanvas: View {
     @Environment(AppModel.self) private var model
 
@@ -194,19 +166,29 @@ private struct AimedAircraft: View {
             let time = model.clock.timestamp(of: timeline.date)
             if let flight = model.ownScene?.nearbyFlight(address, at: time) {
                 let units = model.settings.units
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(flight.track.typeName).font(.headline)
-                        Text("\(units.text(altitude: flight.altitude)), \(units.text(speed: flight.track.groundSpeed))")
-                        Text("You hear it \(Duration.seconds(flight.skyPosition.soundDelay).formatted(.units())) later")
-                            .foregroundStyle(.secondary)
+                VStack(spacing: 14) {
+                    HStack(spacing: 12) {
+                        AircraftSymbolView(track: flight.track, altitude: flight.altitude)
+                        VStack(alignment: .leading) {
+                            Text(flight.track.typeName).font(.headline)
+                            Text(
+                                "\(units.text(altitude: flight.altitude)), \(units.text(speed: flight.track.groundSpeed))"
+                            )
+                            let delay = Duration.seconds(flight.skyPosition.soundDelay).formatted(.units())
+                            Text("You hear it \(delay) later").foregroundStyle(.secondary)
+                        }
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .font(.subheadline)
-                    Spacer()
-                    if model.isInView(address, at: time) { SightingButton(address: address, isProminent: true) }
+                    .accessibilityElement(children: .combine)
+                    // At its full width, a thumb also finds it when the arm is stretched out.
+                    if model.isInView(address, at: time) {
+                        SightingButton(address: address, isProminent: true).buttonSizing(.flexible)
+                    }
                 }
                 .padding(18)
-                .glassEffect(in: .rect(cornerRadius: 30))
+                .glassEffect(in: .rect(cornerRadius: 34))
             }
         }
     }

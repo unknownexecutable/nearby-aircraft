@@ -168,6 +168,7 @@
 		B5006DC79F2EF753B811B507 /* MapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 521E27419EF55243368F576C /* MapScreen.swift */; };
 		B52A9239ADD3A2098B687929 /* InstrumentSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = F453BD79BD50C4C969400A8D /* InstrumentSections.swift */; };
 		B5A38752CFA08D73B086A831 /* SightScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E7423509F329F9156A0AEFB /* SightScreen.swift */; };
+		795A50605412A2381204CC2E /* SightControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94DED1E6F5503E2DC9E1614 /* SightControls.swift */; };
 		B5CBFF7D30EEE58E081C18E8 /* Color+LineDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFC7FF11B163C98218147A0 /* Color+LineDrawing.swift */; };
 		49C690D6C7DD7EF975E0F406 /* LineDrawing+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DB8FBCE875056465B036CB /* LineDrawing+SwiftUI.swift */; };
 		B6AA3F38FCDA6472454C80B7 /* ScopeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAD161C65F21B1213A18FAB2 /* ScopeScreen.swift */; };
@@ -203,6 +204,7 @@
 		E13F97A204743A7BB4BD0268 /* DayPictureCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF286C75B2059EF0E1B43C15 /* DayPictureCanvas.swift */; };
 		E17D451E9426F7D92434E152 /* HandoffSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4EEF0FA77CB69AB1C5EACD4 /* HandoffSection.swift */; };
 		E2EA3481B78C0848FD7637DD /* SightScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E7423509F329F9156A0AEFB /* SightScreen.swift */; };
+		2E09DCA41D575069060E3968 /* SightControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94DED1E6F5503E2DC9E1614 /* SightControls.swift */; };
 		E3D701EE53BB3B84CF53CF07 /* NearbyAircraftDemo in Frameworks */ = {isa = PBXBuildFile; productRef = 0E19205FB1AB0CCFFF7E6E4E /* NearbyAircraftDemo */; };
 		E41358B514ADB821EAABA0A3 /* Color+LineDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFC7FF11B163C98218147A0 /* Color+LineDrawing.swift */; };
 		09B49B8DCC94E0B743E160B4 /* LineDrawing+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DB8FBCE875056465B036CB /* LineDrawing+SwiftUI.swift */; };
@@ -302,6 +304,7 @@
 		0BEEB2FD2AC98D66BFFDA2EB /* SettingsButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsButton.swift; sourceTree = "<group>"; };
 		0C5A45E1904427506CC618B8 /* PageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTests.swift; sourceTree = "<group>"; };
 		0E7423509F329F9156A0AEFB /* SightScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SightScreen.swift; sourceTree = "<group>"; };
+		E94DED1E6F5503E2DC9E1614 /* SightControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SightControls.swift; sourceTree = "<group>"; };
 		1258F22921DBD86394F401D8 /* AircraftSnippet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AircraftSnippet.swift; sourceTree = "<group>"; };
 		130A9F5D683AAE68B28B3021 /* InvitationScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvitationScreen.swift; sourceTree = "<group>"; };
 		1A3FC6BF845587B38CDF4054 /* Names.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Names.swift; sourceTree = "<group>"; };
@@ -594,6 +597,7 @@
 			isa = PBXGroup;
 			children = (
 				0E7423509F329F9156A0AEFB /* SightScreen.swift */,
+				E94DED1E6F5503E2DC9E1614 /* SightControls.swift */,
 			);
 			path = Sight;
 			sourceTree = "<group>";
@@ -1111,6 +1115,7 @@
 				8225FE43C1AFD9F4FA621CDE /* SettingsScreen.swift in Sources */,
 				654280BE99FC772BECAEB682 /* SightIntent.swift in Sources */,
 				E2EA3481B78C0848FD7637DD /* SightScreen.swift in Sources */,
+				2E09DCA41D575069060E3968 /* SightControls.swift in Sources */,
 				BF4371F62B0D11E540E576B6 /* SkyQuestions.swift in Sources */,
 				38B3F0F6501AF343A7741DEA /* SoundScreen.swift in Sources */,
 				614C54B28604714E19BC727A /* SpokenText.swift in Sources */,
@@ -1229,6 +1234,7 @@
 				3C9CCB276F414C239CDEC33C /* SettingsScreen.swift in Sources */,
 				7A4ABA07FE868AEA835463A8 /* SightIntent.swift in Sources */,
 				B5A38752CFA08D73B086A831 /* SightScreen.swift in Sources */,
+				795A50605412A2381204CC2E /* SightControls.swift in Sources */,
 				863D1202C6FE08EEF3E8D912 /* SkyQuestions.swift in Sources */,
 				0CDBD3A4BEB50206B1EC714B /* SoundScreen.swift in Sources */,
 				28D0BF16E95C8900E1ACBA8E /* SpokenText.swift in Sources */,
